@@ -9,6 +9,7 @@ import {
   type Selectable,
   type Updateable,
   type ExpressionBuilder,
+  type RawBuilder,
   sql
 } from 'kysely'
 import {
@@ -179,7 +180,25 @@ export function withRelations(eb: ExpressionBuilder<Database, 'pets'>) {
     .as('relations')
 }
 
-export function withAlerts(date?: string) {
+export interface AlertWindow {
+  // Omit either bound for an open-ended window; a string is a date literal, a
+  // RawBuilder is a column reference (a booking's own stay).
+  from?: string | RawBuilder<unknown>
+  to?: string | RawBuilder<unknown>
+}
+
+const alertDate = (value: string | RawBuilder<unknown>) =>
+  sql<string>`${value}::date`
+
+/**
+ * The alerts that apply to a window: a string is one day (the kennel board), an
+ * object is a range (a booking's stay). No argument returns every alert, which is
+ * what a pet's own record should show.
+ */
+export function withAlerts(window?: string | AlertWindow) {
+  const { from, to } =
+    typeof window === 'string' ? { from: window, to: window } : (window ?? {})
+
   return (eb: ExpressionBuilder<Database, 'pets'>) => {
     let subquery = eb
       .selectFrom('petAlerts')
@@ -191,15 +210,25 @@ export function withAlerts(date?: string) {
       ])
       .whereRef('petAlerts.petId', '=', 'pets.id')
 
-    if (date) {
-      subquery = subquery
-        .where('petAlerts.startDate', '<=', sql<string>`${date}::date`)
-        .where((eb) =>
-          eb.or([
-            eb('petAlerts.endDate', 'is', null),
-            eb('petAlerts.endDate', '>=', sql<string>`${date}::date`)
-          ])
-        )
+    // A null bound is an open end, so it never excludes the row.
+    if (to) {
+      const upper = alertDate(to)
+      subquery = subquery.where((eb) =>
+        eb.or([
+          eb('petAlerts.startDate', 'is', null),
+          eb('petAlerts.startDate', '<=', upper)
+        ])
+      )
+    }
+
+    if (from) {
+      const lower = alertDate(from)
+      subquery = subquery.where((eb) =>
+        eb.or([
+          eb('petAlerts.endDate', 'is', null),
+          eb('petAlerts.endDate', '>=', lower)
+        ])
+      )
     }
 
     return jsonArrayFrom(subquery).as('alerts')
