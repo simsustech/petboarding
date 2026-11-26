@@ -110,7 +110,10 @@ export interface BookingService {
   service: Service | null
 }
 
-export type BookingPets = Pick<ParsedPet, 'id' | 'name' | 'categoryId'>[]
+export type BookingPets = Pick<
+  ParsedPet,
+  'id' | 'name' | 'categoryId' | 'alerts'
+>[]
 interface BookingCustomer {
   id: number
   gender: string
@@ -391,7 +394,12 @@ function withPets(eb: ExpressionBuilder<Database, 'bookings'>) {
         'pets.medicines',
         'pets.food',
         withValidVaccinations,
-        withAlerts(),
+        // Scoped to the stay: an alert that closed before it is history, not a
+        // warning on this booking.
+        withAlerts({
+          from: sql`bookings.start_date`,
+          to: sql`bookings.end_date`
+        }),
         jsonObjectFrom(
           ceb
             .selectFrom('customers')
