@@ -8,9 +8,9 @@
     "preview": "vitepress preview ."
   },
   "devDependencies": {
-    "oxfmt": "^0.74.0",
-    "oxlint": "^1.89.0",
+    "oxfmt": "^0.80.0",
+    "oxlint": "^1.95.0",
     "vitepress": "2.0.0-alpha.16",
-    "vue": "3.5.44"
+    "vue": "3.5.46"
   }
 }
