@@ -586,6 +586,13 @@ const lang: Language = {
       edit: 'Bewerken',
       expired: 'Verlopen'
     },
+    helpers: {
+      status: {
+        paid: 'Betaald — deze dagen worden door dit abonnement gedekt.',
+        open: 'Betaling open — dit abonnement is nog niet te gebruiken.',
+        canceled: 'Geannuleerd — dit abonnement dekt geen dagen meer.'
+      }
+    },
     messages: {
       daycareSubscriptionRequired:
         'U dient een dagopvang abonnement af te nemen voordat u dagopvang datums kunt invullen.',

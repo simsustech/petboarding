@@ -538,6 +538,14 @@ export interface Language {
       checkout: string
       showAll: string
       edit: string
+      expired: string
+    }
+    helpers: {
+      status: {
+        paid: string
+        open: string
+        canceled: string
+      }
     }
     messages: {
       daycareSubscriptionRequired: string

@@ -16,6 +16,12 @@ import presetWind4 from '@unocss/preset-wind4'
 import { MaterialDesign3 } from 'unocss-preset-quasar/styles'
 import { loadEnv } from 'vite'
 import { PET_ALERT_CONDITIONS } from '@petboarding/tools/constants'
+// The kit's class names (`q-location__map`, `.phone-input-field`, …) never appear
+// in this app's sources — its components render from the package — so the preset
+// points the scan at the kit's own build and carries the rules its templates
+// cannot write. Nothing here lists a class name; adding one to a component is
+// enough.
+import { quasarComponentsPreset } from '@simsustech/quasar-components-preset'
 
 /**
  * ADR 005's status and alert tokens, as UnoCSS theme colours.
@@ -189,7 +195,9 @@ export default async function ({
               fonts: { roboto: 'Roboto' },
               timeouts: { warning: 10000, failure: 60000 }
             }
-          })
+          }),
+          // After the Quasar preset, so the kit's utilities read the tokens it emits.
+          quasarComponentsPreset()
         ],
         // ADR 005: the status and alert tokens. Their values live in
         // `src/theme-tokens.ts` as `--q-*` pairs written per scheme by

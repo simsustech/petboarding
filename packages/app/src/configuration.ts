@@ -4,7 +4,8 @@ import { useLang } from './lang/index.js'
 import type { Pet } from '@petboarding/api/zod'
 import {
   type PET_SPECIES,
-  PET_ALERT_CONDITIONS
+  PET_ALERT_CONDITIONS,
+  CUSTOMER_DAYCARE_SUBSCRIPTION_STATUS
 } from '@petboarding/tools/constants'
 import {
   alertToken,
@@ -152,6 +153,40 @@ export const BOOKING_ICON = ref({
   standby: 'i-mdi-hourglass-full',
   awaitingdownpayment: 'i-mdi-hourglass'
 })
+
+/**
+ * The subscription's own glyph per status. A row that only renders a mark for
+ * `paid` reads as "missing something" for every other status, so each one gets
+ * a value and the map is exhaustive (`Record<…>`) — a new status fails to
+ * compile until it has an icon. Literals, because UnoCSS scans this file and
+ * never generates a class that exists only as a value in `@petboarding/tools`.
+ *
+ * `open` is a bill issued and not yet paid — "money pending", the same
+ * awaiting state DESIGN.md's grey status names.
+ */
+export const CUSTOMER_DAYCARE_SUBSCRIPTION_ICONS: Record<
+  CUSTOMER_DAYCARE_SUBSCRIPTION_STATUS,
+  string
+> = {
+  [CUSTOMER_DAYCARE_SUBSCRIPTION_STATUS.PAID]: 'i-mdi-dollar',
+  [CUSTOMER_DAYCARE_SUBSCRIPTION_STATUS.OPEN]: 'i-mdi-cash-clock',
+  [CUSTOMER_DAYCARE_SUBSCRIPTION_STATUS.CANCELED]: 'i-mdi-clear'
+}
+
+/**
+ * The glyph colours: `icon-*` foreground tokens, not palette names. These sit on
+ * the surface, so each needs a value per scheme (5.9–7.5:1 light, 6.4–10:1
+ * dark); the `positive` palette name this list used measured 2.51:1 on the light
+ * paper surface, under the 3:1 floor for a non-text mark.
+ */
+export const CUSTOMER_DAYCARE_SUBSCRIPTION_ICON_COLORS: Record<
+  CUSTOMER_DAYCARE_SUBSCRIPTION_STATUS,
+  string
+> = {
+  [CUSTOMER_DAYCARE_SUBSCRIPTION_STATUS.PAID]: iconToken('approved'),
+  [CUSTOMER_DAYCARE_SUBSCRIPTION_STATUS.OPEN]: iconToken('pending'),
+  [CUSTOMER_DAYCARE_SUBSCRIPTION_STATUS.CANCELED]: iconToken('canceled')
+}
 
 /**
  * Booking-status glyphs — a *foreground* accent, not a fill. The icon sits on the

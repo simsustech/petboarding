@@ -573,6 +573,13 @@ const lang: Language = {
       edit: 'Edit',
       expired: 'Expired'
     },
+    helpers: {
+      status: {
+        paid: 'Paid — these days are covered by this subscription.',
+        open: 'Payment outstanding — this subscription is not usable yet.',
+        canceled: 'Canceled — this subscription no longer covers any days.'
+      }
+    },
     messages: {
       daycareSubscriptionRequired:
         'You need to purchase a daycare subscription before you can add daycare dates.',

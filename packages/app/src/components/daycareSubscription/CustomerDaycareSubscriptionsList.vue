@@ -32,13 +32,16 @@
       <template #header>
         <q-item-section avatar>
           <q-icon
-            v-if="
-              customerDaycareSubscription.status ===
-              CUSTOMER_DAYCARE_SUBSCRIPTION_STATUS.PAID
-            "
-            name="i-mdi-dollar"
-            color="positive"
-          />
+            v-if="subscriptionIcon(customerDaycareSubscription)"
+            :name="subscriptionIcon(customerDaycareSubscription)"
+            :color="subscriptionIconColor(customerDaycareSubscription)"
+            :data-testid="`daycare-subscription-icon-${customerDaycareSubscription.status}`"
+            :aria-label="subscriptionIconLabel(customerDaycareSubscription)"
+          >
+            <q-tooltip>
+              {{ subscriptionIconLabel(customerDaycareSubscription) }}
+            </q-tooltip>
+          </q-icon>
         </q-item-section>
         <q-item-section>
           <q-item-label overline class="row items-center q-gutter-xs">
@@ -131,8 +134,10 @@ export default {
 <script setup lang="ts">
 import { useLang } from '../../lang/index.js'
 import type { CustomerDaycareSubscription } from '@petboarding/api/zod'
-import { CUSTOMER_DAYCARE_SUBSCRIPTION_STATUS } from '@petboarding/tools/constants'
-// import { useConfiguration } from '../../configuration.js'
+import {
+  CUSTOMER_DAYCARE_SUBSCRIPTION_ICONS,
+  CUSTOMER_DAYCARE_SUBSCRIPTION_ICON_COLORS
+} from '../../configuration.js'
 import { useQuasar } from 'quasar'
 import InvoiceButton from '../InvoiceButton.vue'
 import { computed, ref, toRefs } from 'vue'
@@ -172,6 +177,37 @@ const formatDate = (date: string) => {
 const isExpired = (customerDaycareSubscription: CustomerDaycareSubscription) =>
   customerDaycareSubscription.expirationDate <
   new Date().toISOString().slice(0, 10)
+
+/**
+ * The row's glyph and its colour. Every status has a value now: the header used
+ * to render a mark for `paid` only, so an unpaid (`open`) or canceled pack read
+ * as a row with a hole in it. `undefined` (an unknown status from an older
+ * server) renders nothing rather than a wrong mark.
+ */
+const subscriptionIcon = (
+  customerDaycareSubscription: CustomerDaycareSubscription
+) =>
+  customerDaycareSubscription.status
+    ? CUSTOMER_DAYCARE_SUBSCRIPTION_ICONS[customerDaycareSubscription.status]
+    : undefined
+
+const subscriptionIconColor = (
+  customerDaycareSubscription: CustomerDaycareSubscription
+) =>
+  customerDaycareSubscription.status
+    ? CUSTOMER_DAYCARE_SUBSCRIPTION_ICON_COLORS[
+        customerDaycareSubscription.status
+      ]
+    : undefined
+
+const subscriptionIconLabel = (
+  customerDaycareSubscription: CustomerDaycareSubscription
+) =>
+  customerDaycareSubscription.status
+    ? lang.value.customerDaycareSubscription.helpers.status[
+        customerDaycareSubscription.status
+      ]
+    : undefined
 
 const showAll = ref(false)
 const filteredCustomerDaycareSubscriptions = computed(() =>
