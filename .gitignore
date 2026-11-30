@@ -20,9 +20,15 @@ docker-compose.*.override.yaml
 .pi/fff
 # Supervisor run file and gate evidence
 .pi/RUN.md
+.pi/runs/
 .pi/evidence/
 .pi/notes/
 .pi/research/
+.pi/plans/
+# Review-loop sessions: journals, certs and their status line
+.pi/review/
+.pi/review-loop-status.md
+handoff/
 
 # Local review/scratch artifacts (not for commit)
 .scratch/
@@ -30,5 +36,7 @@ docker-compose.*.override.yaml
 # Run artefacts — notes, research, reports. The report PDF and screenshots embed a
 # render date; none of these are part of the change.
 .pi/reports/
+# Forecast pages for a report: rendered images and the HTML they load.
+.pi/mockups/
 showcase/*/*.png
 showcase/*/!(*.md)
