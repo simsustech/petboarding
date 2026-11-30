@@ -84,6 +84,12 @@ services:
       caddy.encode: zstd gzip
     environment:
       # API env variables
+      # The API derives its OIDC issuer from API_HOST (`setup.ts`), and an unset
+      # API_HOST falls back to the compiled VITE_API_HOST from
+      # packages/api/.env.development (localhost:3000) — the discovery document
+      # then disagrees with the browser's origin and every login dies with
+      # "Incorrect issuer in meta data". Set it explicitly, next to the client's.
+      API_HOST: petboarding.localhost
       VITE_API_HOST: petboarding.localhost
       VITE_LICENSE_KEY: undefined
       VITE_TITLE: Petboarding

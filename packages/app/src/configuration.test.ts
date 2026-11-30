@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import {
   BOOKING_ICON_COLOR,
+  CUSTOMER_DAYCARE_SUBSCRIPTION_ICON_COLORS,
+  CUSTOMER_DAYCARE_SUBSCRIPTION_ICONS,
   DAYCARE_DATE_COLORS,
   DAYCARE_DATE_BUTTON_BG_CLASSES,
   PET_CHIP_BADGE_COLORS
 } from './configuration.js'
+import { CUSTOMER_DAYCARE_SUBSCRIPTION_STATUS } from '@petboarding/tools/constants'
 
 /**
  * `canceled` and `rejected` used to be the same red in every map, so the legend
@@ -60,5 +63,35 @@ describe('booking and daycare status colours', () => {
   it('keeps the pet chip badge hues distinct from one another', () => {
     const values = Object.values(PET_CHIP_BADGE_COLORS)
     expect(new Set(values).size).toBe(values.length)
+  })
+
+  it('maps a subscription glyph and colour for every status', () => {
+    // A row that renders no glyph reads as "an icon is missing", so every status
+    // has a value and the maps are exhaustive `Record<…>` — a new status fails
+    // to compile until it is listed in both.
+    const statuses = Object.values(CUSTOMER_DAYCARE_SUBSCRIPTION_STATUS)
+
+    expect(Object.keys(CUSTOMER_DAYCARE_SUBSCRIPTION_ICONS).sort()).toEqual(
+      [...statuses].sort()
+    )
+    expect(
+      Object.keys(CUSTOMER_DAYCARE_SUBSCRIPTION_ICON_COLORS).sort()
+    ).toEqual([...statuses].sort())
+
+    const icons = statuses.map(
+      (status) => CUSTOMER_DAYCARE_SUBSCRIPTION_ICONS[status]
+    )
+    expect(new Set(icons).size, 'no two statuses share a glyph').toBe(
+      statuses.length
+    )
+
+    // Foreground tokens, not palette names: `positive` measured 2.51:1 on the
+    // light paper surface, under the 3:1 floor for a non-text mark.
+    for (const status of statuses) {
+      expect(CUSTOMER_DAYCARE_SUBSCRIPTION_ICON_COLORS[status]).toMatch(
+        /^icon-(approved|pending|canceled)$/
+      )
+    }
+    expect(CUSTOMER_DAYCARE_SUBSCRIPTION_ICON_COLORS.open).toBe('icon-pending')
   })
 })
