@@ -2139,6 +2139,20 @@ describe('modification inside cancellation period — delta surcharge', () => {
 })
 
 describe('bookingCostsHandler — full cancellation branch', () => {
+  // The cancelation tier is chosen from `now` against the booking's start date,
+  // and these fixtures are 2027 dates: on the real clock they had drifted into
+  // the CANCELED_OUTSIDE_PERIOD branch, so a fixture written as a free cancel
+  // was asserting the 50 % tier. Pin the clock the way the status suite above
+  // does, and the fixtures mean what they say again.
+  beforeAll(() => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2025-11-01T12:00:00Z'))
+  })
+
+  afterAll(() => {
+    vi.useRealTimers()
+  })
+
   it('returns cancellation costs when bookingStatus is CANCELED_OUTSIDE_PERIOD', () => {
     const result = bookingCostsHandler({
       ...buildParams({
