@@ -304,26 +304,65 @@ export const currencySymbols: Record<
 
 export const useConfiguration = () => configuration
 
+/**
+ * Where the deployment's configuration is read from.
+ *
+ * A relative URL is right in the browser and unresolvable in Node, where the SSR render runs: the
+ * server rendered the defaults while the client rendered the fetched title, which is a hydration
+ * mismatch in every page that shows it. The SSR server is the process serving `/configuration`, so
+ * it asks itself on loopback.
+ */
+const configurationUrls = import.meta.env.SSR
+  ? [
+      '/configuration',
+      `http://127.0.0.1:${process.env.PORT ?? 3000}/configuration`
+    ]
+  : ['/configuration']
+
+/** The first source that answers with configuration; a relative URL only resolves where Vite does. */
+const fetchConfiguration = async () => {
+  let lastError: unknown
+  for (const url of configurationUrls) {
+    try {
+      const res = await fetch(url)
+      if (res.ok) return await res.json()
+      lastError = new Error(`${url} answered ${res.status}`)
+    } catch (err) {
+      lastError = err
+    }
+  }
+  throw lastError
+}
+
 export const loadConfiguration = async (locale: Ref<string>) => {
-  Loading.show({
-    message: lang.value.configuration.loading + '...',
-    boxClass: 'bg-grey-2 text-grey-9',
-    spinnerColor: 'primary'
-  })
-  return fetch('/configuration')
-    .then((res) => res.json())
+  // This runs before the app is mounted (a navigation guard) and during the server render; neither
+  // has a loading overlay to show, and touching one would write to the DOM.
+  if (!import.meta.env.SSR) {
+    Loading.show({
+      message: lang.value.configuration.loading + '...',
+      boxClass: 'bg-grey-2 text-grey-9',
+      spinnerColor: 'primary'
+    })
+  }
+  return fetchConfiguration()
     .then((res) => {
       configuration.value = { ...configuration.value, ...res }
       if (configuration.value.LANG) locale.value = configuration.value.LANG
     })
-    .then(() => Loading.hide())
+    .then(() => {
+      if (!import.meta.env.SSR) Loading.hide()
+    })
     .catch(() => {
-      Loading.hide()
-      Notify.create({
-        message: lang.value.configuration.errorLoading,
-        type: 'negative',
-        timeout: 5000
-      })
+      if (!import.meta.env.SSR) Loading.hide()
+      // No notification surface exists yet, and a throw here aborts the initial navigation, which
+      // would leave the page server-rendered and never hydrated.
+      if (typeof Notify.create === 'function') {
+        Notify.create({
+          message: lang.value.configuration.errorLoading,
+          type: 'negative',
+          timeout: 5000
+        })
+      }
     })
 }
 

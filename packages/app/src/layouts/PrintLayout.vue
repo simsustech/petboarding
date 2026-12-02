@@ -12,18 +12,13 @@ import { useQuasar } from 'quasar'
 import { useOAuthClient, user, oAuthClient } from '../oauth.js'
 import { useRoute, useRouter } from 'vue-router'
 import { loadLang } from '../lang/index.js'
-import {
-  loadConfiguration,
-  useConfiguration,
-  quasarLanguageMap
-} from '../configuration.js'
+import { useConfiguration, quasarLanguageMap } from '../configuration.js'
 
 import {
   loadLang as loadComponentsFormLang,
   type Locales
 } from '@simsustech/quasar-components/form'
 import { loadLang as loadModularApiQuasarComponentsCheckoutLang } from '@modular-api/quasar-components/checkout'
-import { initializeTRPCClient } from 'src/trpc.js'
 
 const router = useRouter()
 const route = useRoute()
@@ -49,10 +44,6 @@ watch(locale, (newVal, oldVal) => {
     })
   }
 })
-
-await loadConfiguration(locale)
-const configuration = useConfiguration()
-await initializeTRPCClient(configuration.value.API_HOST)
 
 const authenticatedRoutes = ['/account', '/employee', '/admin', '/user']
 const isAuthenticatedRoute = (route: string) => {

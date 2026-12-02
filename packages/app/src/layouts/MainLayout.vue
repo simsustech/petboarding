@@ -443,7 +443,6 @@ import { useRoute, useRouter } from 'vue-router'
 import { useLang, loadLang } from '../lang/index.js'
 import {
   useConfiguration,
-  loadConfiguration,
   languageImports,
   languageLocales,
   quasarLanguageMap
@@ -455,7 +454,6 @@ import {
 } from '@simsustech/quasar-components/form'
 import { loadLang as loadModularApiQuasarComponentsCheckoutLang } from '@modular-api/quasar-components/checkout'
 import NavigationTabs from './NavigationTabs.vue'
-import { initializeTRPCClient } from 'src/trpc.js'
 
 import { useAdminGetBookingsCount } from '../queries/admin/booking.js'
 import { useAdminGetDaycareCount } from '../queries/admin/daycare.js'
@@ -509,10 +507,6 @@ watch(locale, (newVal, oldVal) => {
     })
   }
 })
-
-await loadConfiguration(locale)
-const configuration = useConfiguration()
-await initializeTRPCClient(configuration.value.API_HOST)
 
 const accountExpansionItemRef = ref()
 const employeeExpansionItemRef = ref()
