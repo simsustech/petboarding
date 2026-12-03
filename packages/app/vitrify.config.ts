@@ -13,7 +13,7 @@ import {
   quasarWind4Options
 } from 'unocss-preset-quasar'
 import presetWind4 from '@unocss/preset-wind4'
-import { MaterialDesign3 } from 'unocss-preset-quasar/styles'
+import { Raster } from 'unocss-preset-quasar/styles'
 import { loadEnv } from 'vite'
 import { PET_ALERT_CONDITIONS } from '@petboarding/tools/constants'
 // The kit's class names (`q-location__map`, `.phone-input-field`, …) never appear
@@ -179,22 +179,21 @@ export default async function ({
           // wind4 is composed by the consumer here (`quasarWind4Options`: reset off, Quasar dark mapping).
           presetWind4(quasarWind4Options),
           QuasarPreset({
-            style: MaterialDesign3,
+            // One style, not two: Raster's rules emit unscoped, so a second entry
+            // would ship a token block nobody reads and double the sheet.
+            style: Raster,
             sourceColor: env.VITE_SOURCE_COLOR,
             plugins: quasarConf['framework']['plugins'],
             iconSet: 'mdi-v7',
             // ADR 0005: the preset ships this CSS; opt the extensions in here.
             appExtensions: ['qcalendar', 'qmarkdown'],
-            // The preset fetches Roboto from fonts.bunny.net at build time and
-            // UnoCSS aborts the build after 2s by default. Egress from this
-            // host's build containers needs ~5s to that origin (measured), so
-            // relax the client timer. Provider and font are the preset's own
-            // defaults, spelled out because the option replaces them wholesale.
-            presetWebFonts: {
-              provider: 'bunny',
-              fonts: { roboto: 'Roboto' },
-              timeouts: { warning: 10000, failure: 60000 }
-            }
+            // Raster names Geist and Geist Mono and declares both as its own faces
+            // (`StyleEntry.fonts`); the two files are copied into `public/fonts/`.
+            rasterFonts: 'asset',
+            // The preset always builds `presetWebFonts` and defaults it to Roboto from
+            // fonts.bunny.net — a build-time fetch for a face the style already ships.
+            // An empty `fonts` map is how it is turned off: no request, no emitted face.
+            presetWebFonts: { provider: 'bunny', fonts: {} }
           }),
           // After the Quasar preset, so the kit's utilities read the tokens it emits.
           quasarComponentsPreset()
