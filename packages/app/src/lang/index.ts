@@ -678,6 +678,10 @@ export interface Language {
     kennels: string
     queue: string
     more: string
+    frontDesk: string
+    backOffice: string
+    settings: string
+    allDestinations: string
     rail: string
     switchRole: string
     activeRole: string

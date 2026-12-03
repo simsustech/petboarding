@@ -1,92 +1,166 @@
 <template>
-  <md3-layout :ready="ready">
-    <template #header-toolbar>
-      <q-toolbar-title> {{ title }} </q-toolbar-title>
+  <!-- The shell is Raster's, not the kit's: the rail's width, row height and active marker are
+       design decisions, and inheriting them from Md3Layout meant inheriting MD3's chrome. -->
+  <q-layout v-if="ready" view="lHh Lpr lFf">
+    <q-header>
+      <q-toolbar>
+        <q-btn
+          v-if="!$q.screen.gt.sm"
+          flat
+          dense
+          round
+          aria-label="Menu"
+          icon="i-mdi-menu"
+          @click="leftDrawerOpen = !leftDrawerOpen"
+        />
+        <q-toolbar-title> {{ title }} </q-toolbar-title>
 
-      <user-menu-button
+        <user-menu-button
+          v-if="user"
+          :aria-label="lang.account.title"
+          color="accent"
+          :user-route="userRoute"
+          :icons="{ person: 'i-mdi-person' }"
+          @sign-out="logout"
+        />
+        <login-button v-else color="accent" @click="login" />
+        <q-btn icon="i-mdi-more-vert" flat :aria-label="lang.moreOptions">
+          <q-menu>
+            <q-list>
+              <q-item
+                clickable
+                href="/print/termsandconditions"
+                target="_blank"
+              >
+                <q-item-section avatar>
+                  <q-icon name="i-mdi-document" />
+                </q-item-section>
+                <q-item-section>
+                  <q-item-label>
+                    {{ lang.termsAndConditions }}
+                  </q-item-label>
+                </q-item-section>
+              </q-item>
+              <q-item clickable href="/print/privacypolicy" target="_blank">
+                <q-item-section avatar>
+                  <q-icon name="i-mdi-document" />
+                </q-item-section>
+                <q-item-section>
+                  <q-item-label>
+                    {{ lang.privacyPolicy }}
+                  </q-item-label>
+                </q-item-section>
+              </q-item>
+
+              <q-item
+                :href="`https://www.petboarding.app/${$q.lang.isoName === 'en-US' ? '' : $q.lang.isoName.slice(0, 2)}/guide/`"
+                target="_blank"
+              >
+                <q-item-section avatar>
+                  <q-icon name="i-mdi-link" />
+                </q-item-section>
+                <q-item-section>
+                  <q-item-label>{{ lang.documentation }}</q-item-label>
+                </q-item-section>
+              </q-item>
+              <q-item v-if="configuration.SUPPORT_EMAIL">
+                <q-item-section avatar>
+                  <q-icon name="i-mdi-email" />
+                </q-item-section>
+                <q-item-section>
+                  <q-item-label>
+                    {{ configuration.SUPPORT_EMAIL }}
+                  </q-item-label>
+                </q-item-section>
+              </q-item>
+
+              <q-language-select
+                :model-value="locale"
+                @update:model-value="updateLocale"
+                :language-imports="languageImports"
+                :locales="languageLocales"
+                is-item
+              />
+              <q-item>
+                <q-item-section>
+                  <q-item-label>
+                    {{ lang.darkMode }}
+                  </q-item-label>
+                </q-item-section>
+                <q-item-section side>
+                  <q-toggle
+                    :model-value="$q.dark.isActive"
+                    checked-icon="i-mdi-moon-and-stars"
+                    unchecked-icon="i-mdi-brightness-7"
+                    size="2em"
+                    @update:model-value="$q.dark.set"
+                  />
+                </q-item-section>
+              </q-item>
+            </q-list>
+          </q-menu>
+        </q-btn>
+      </q-toolbar>
+    </q-header>
+
+    <q-drawer
+      ref="drawerRef"
+      v-model="leftDrawerOpen"
+      :width="244"
+      :mini-width="64"
+      :mini="miniState"
+      mini-to-overlay
+      show-if-above
+      :breakpoint="1023"
+      class="raster-rail"
+    >
+      <template #mini>
+        <navigation-rail :role="signedInRole" />
+      </template>
+      <role-switch
         v-if="user"
-        :aria-label="lang.account.title"
-        color="accent"
-        :user-route="userRoute"
-        :icons="{ person: 'i-mdi-person' }"
-        @sign-out="logout"
+        :roles="user.roles"
+        :model-value="activeRole"
+        @update:model-value="setActiveRole"
       />
-      <login-button v-else color="accent" @click="login" />
-      <q-btn icon="i-mdi-more-vert" flat :aria-label="lang.moreOptions">
-        <q-menu>
-          <q-list>
-            <q-item clickable href="/print/termsandconditions" target="_blank">
-              <q-item-section avatar>
-                <q-icon name="i-mdi-document" />
-              </q-item-section>
-              <q-item-section>
-                <q-item-label>
-                  {{ lang.termsAndConditions }}
-                </q-item-label>
-              </q-item-section>
-            </q-item>
-            <q-item clickable href="/print/privacypolicy" target="_blank">
-              <q-item-section avatar>
-                <q-icon name="i-mdi-document" />
-              </q-item-section>
-              <q-item-section>
-                <q-item-label>
-                  {{ lang.privacyPolicy }}
-                </q-item-label>
-              </q-item-section>
-            </q-item>
-
+      <q-scroll-area class="fit">
+        <q-list class="raster-rail__list">
+          <template v-for="entry in railGroups" :key="entry.group">
+            <q-item-label header class="raster-rail__group">
+              {{ groupLabel(entry.group) }}
+            </q-item-label>
             <q-item
-              :href="`https://www.petboarding.app/${$q.lang.isoName === 'en-US' ? '' : $q.lang.isoName.slice(0, 2)}/guide/`"
-              target="_blank"
+              v-for="destination in entry.destinations"
+              :key="destination.to"
+              clickable
+              :to="destination.to"
+              class="raster-rail__dest"
+              :class="{
+                'raster-rail__dest--active': isActive(destination.to)
+              }"
             >
               <q-item-section avatar>
-                <q-icon name="i-mdi-link" />
+                <q-icon :name="destination.icon" size="16px" />
               </q-item-section>
               <q-item-section>
-                <q-item-label>{{ lang.documentation }}</q-item-label>
+                <q-item-label>{{ labelOf(destination) }}</q-item-label>
+              </q-item-section>
+              <q-item-section v-if="badgeFor(destination.to)" side>
+                <span class="raster-rail__count">{{
+                  badgeFor(destination.to)
+                }}</span>
               </q-item-section>
             </q-item>
-            <q-item v-if="configuration.SUPPORT_EMAIL">
-              <q-item-section avatar>
-                <q-icon name="i-mdi-email" />
-              </q-item-section>
-              <q-item-section>
-                <q-item-label>
-                  {{ configuration.SUPPORT_EMAIL }}
-                </q-item-label>
-              </q-item-section>
-            </q-item>
+          </template>
+        </q-list>
+        <div v-if="!configuration.HIDE_BRANDING" class="raster-rail__brand">
+          <petboarding-icon size="sm" />
+          <span>Petboarding</span>
+        </div>
+      </q-scroll-area>
+    </q-drawer>
 
-            <q-language-select
-              :model-value="locale"
-              @update:model-value="updateLocale"
-              :language-imports="languageImports"
-              :locales="languageLocales"
-              is-item
-            />
-            <q-item>
-              <q-item-section>
-                <q-item-label>
-                  {{ lang.darkMode }}
-                </q-item-label>
-              </q-item-section>
-              <q-item-section side>
-                <q-toggle
-                  :model-value="$q.dark.isActive"
-                  checked-icon="i-mdi-moon-and-stars"
-                  unchecked-icon="i-mdi-brightness-7"
-                  size="2em"
-                  @update:model-value="$q.dark.set"
-                />
-              </q-item-section>
-            </q-item>
-          </q-list>
-        </q-menu>
-      </q-btn>
-    </template>
-
-    <template #heading>
+    <q-page-container>
       <!-- Pages that render <page-header> declare meta.pageHeader and own the h1;
            every other route keeps this one, so a route has exactly one. -->
       <h1
@@ -97,76 +171,23 @@
       >
         {{ title }}
       </h1>
-    </template>
+      <router-view />
+      <router-view name="fabs" :show-sticky="true" />
+    </q-page-container>
 
-    <template #drawer-mini-navigation>
-      <navigation-rail :role="signedInRole" />
-    </template>
-
-    <template #drawer>
-      <q-scroll-area class="fit">
-        <div>
-          <role-switch
-            v-if="user"
-            :roles="user.roles"
-            :model-value="activeRole"
-            @update:model-value="setActiveRole"
-          />
-          <q-list>
-            <template v-for="entry in railGroups" :key="entry.group">
-              <q-item-label header class="text-overline">
-                {{ entry.group }}
-              </q-item-label>
-              <q-item
-                v-for="destination in entry.destinations"
-                :key="destination.to"
-                clickable
-                :to="destination.to"
-                :active="route.path.startsWith(destination.to)"
-                active-class="text-primary"
-              >
-                <q-item-section avatar>
-                  <q-icon :name="destination.icon" />
-                </q-item-section>
-                <q-item-section>
-                  <q-item-label>{{ labelOf(destination) }}</q-item-label>
-                </q-item-section>
-                <q-item-section v-if="badgeFor(destination.to)" side>
-                  <q-badge color="red">{{ badgeFor(destination.to) }}</q-badge>
-                </q-item-section>
-              </q-item>
-            </template>
-          </q-list>
-        </div>
-      </q-scroll-area>
-      <q-list
-        v-if="!configuration.HIDE_BRANDING"
-        class="items-end justify-end self-end"
-      >
-        <q-item>
-          <q-item-section avatar>
-            <petboarding-icon size="lg" />
-          </q-item-section>
-          <q-item-section>
-            <q-item-label> Petboarding </q-item-label>
-            <q-item-label caption> © simsustech </q-item-label>
-          </q-item-section>
-        </q-item>
-      </q-list>
-    </template>
-
-    <template #footer>
-      <navigation-bar :role="signedInRole" />
-    </template>
-
-    <template #fabs="{ showSticky }">
-      <router-view name="fabs" :show-sticky="showSticky" />
-    </template>
-  </md3-layout>
+    <!-- The phone projection of the rail: first three of the active role's order plus More. -->
+    <q-footer class="lt-md raster-phone-footer">
+      <navigation-bar
+        :role="signedInRole"
+        :account-roles="user?.roles as Role[] | undefined"
+      />
+    </q-footer>
+  </q-layout>
 </template>
 
 <script setup lang="ts">
 import { ref, onMounted, watch, computed } from 'vue'
+import { onClickOutside } from '@vueuse/core'
 import { useQuasar } from 'quasar'
 import {
   LoginButton,
@@ -193,8 +214,10 @@ import NavigationRail from './NavigationRail.vue'
 import NavigationBar from './NavigationBar.vue'
 import RoleSwitch from './RoleSwitch.vue'
 import {
+  GROUP_LABEL_KEY,
   groupedDestinations,
   HOME,
+  type NavGroup,
   labelFor,
   normalizeRole,
   type Destination,
@@ -210,6 +233,44 @@ const route = useRoute()
 const lang = useLang()
 const $q = useQuasar()
 
+// The rail's open/mini state. The kit's layout used to own this; the shell owns it now, with the
+// same behaviour a person expects: desktop keeps the rail visible and the toggle expands it over the
+// page, below 1023px the drawer is Quasar's own overlay with a backdrop.
+const drawerRef = ref()
+const leftDrawerOpen = ref(false)
+const miniState = ref(false)
+
+const toggleLeftDrawer = (value?: boolean) => {
+  if (!$q.screen.gt.sm) {
+    leftDrawerOpen.value = value ?? !leftDrawerOpen.value
+    miniState.value = false
+    return
+  }
+  leftDrawerOpen.value = true
+  if (value === true) miniState.value = false
+  else if (value === false) miniState.value = true
+  else miniState.value = !miniState.value
+}
+
+onClickOutside(drawerRef, () => {
+  if ($q.screen.gt.sm) toggleLeftDrawer(false)
+})
+
+const isActive = (to: string) =>
+  to === '/' ? route.path === '/' : route.path.startsWith(to)
+
+const groupLabel = (group: NavGroup) =>
+  String(
+    labelFor(
+      lang.value as unknown as Record<string, unknown>,
+      GROUP_LABEL_KEY[group]
+    )
+  )
+
+onMounted(() => {
+  if ($q.screen.gt.sm) toggleLeftDrawer(false)
+})
+
 const labelOf = (destination: Destination) =>
   labelFor(
     lang.value as unknown as Record<string, unknown>,
@@ -220,7 +281,9 @@ const labelOf = (destination: Destination) =>
 const roleStorageKey = computed(() => {
   // Keyed per account so two accounts on one browser do not share a role choice.
   const account = user.value as { sub?: string; id?: string } | undefined
-  return `activeRole:${account?.sub ?? account?.id ?? 'anonymous'}`
+  // v2: the default changed from administrator to employee for a two-role account, so a value
+  // stored before that would keep showing the back office to a front-desk user.
+  return `activeRole:v2:${account?.sub ?? account?.id ?? 'anonymous'}`
 })
 const activeRole = ref<Role>('employee')
 const storedRole = computed(() => $q.localStorage.getItem(roleStorageKey.value))
@@ -228,10 +291,13 @@ const storedRole = computed(() => $q.localStorage.getItem(roleStorageKey.value))
 const initActiveRole = () => {
   const stored = storedRole.value as Role | null
   const roles = (user.value?.roles ?? []) as Role[]
-  const preferred: Role = roles.includes('administrator')
-    ? 'administrator'
-    : roles.includes('employee')
-      ? 'employee'
+  // Staff work wins the tie: an account that holds both roles spends its day on the front desk and
+  // visits the back office to decide, so the rail opens on Front desk and the switch reaches the rest.
+  // Defaulting to 'administrator' hid every daily destination behind a switch (found in review).
+  const preferred: Role = roles.includes('employee')
+    ? 'employee'
+    : roles.includes('administrator')
+      ? 'administrator'
       : roles.includes('customer')
         ? 'customer'
         : 'employee'
@@ -413,5 +479,62 @@ onMounted(async () => {
   .q-drawer--fixed {
     top: 50px !important;
   }
+}
+
+/* ------------------------------------------------------------------ the rail
+ *
+ * Raster's own measure, not the kit's: a 244px rail that collapses to 64px, 30px rows, the group
+ * label in the overline voice, and a 2px inset marker for the current destination. Every number here
+ * is a role from the style (rule height, body size, radii) rather than a value of its own; the two
+ * widths are the shell's only literals and are stated once.
+ */
+.raster-rail {
+  background: var(--q-surface-container-low, transparent);
+}
+.raster-rail__list {
+  padding: 4px 0 8px;
+}
+.raster-rail__group {
+  padding: 10px 14px 4px;
+  font: 600 10px/1.6 var(--q-font-family, system-ui);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--q-on-surface-variant, currentColor);
+  min-height: 0;
+}
+.raster-rail__dest {
+  min-height: 30px;
+  padding: 0 12px;
+  margin: 0 6px;
+  border-radius: var(--q-radius-sm, 3px);
+  font: 500 13px/1 var(--q-font-family, system-ui);
+  color: var(--q-on-surface, currentColor);
+}
+.raster-rail__dest .q-item__section--avatar {
+  min-width: 22px;
+  color: var(--q-on-surface-variant, currentColor);
+}
+.raster-rail__dest--active {
+  background: var(--q-surface, transparent);
+  box-shadow: inset 2px 0 0 0 var(--q-primary);
+}
+.raster-rail__dest--active .q-item__section--avatar {
+  color: var(--q-primary);
+}
+.raster-rail__count {
+  font: 600 11px/1 var(--q-font-family, system-ui);
+  font-variant-numeric: tabular-nums;
+  color: var(--q-on-surface-variant, currentColor);
+}
+.raster-rail__brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px 14px;
+  font: 500 11px/1.2 var(--q-font-family, system-ui);
+  color: var(--q-on-surface-variant, currentColor);
+}
+.raster-phone-footer {
+  border-top: 1px solid var(--q-outline-variant, currentColor);
 }
 </style>

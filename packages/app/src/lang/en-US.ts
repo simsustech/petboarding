@@ -721,7 +721,11 @@ const lang: Language = {
     more: 'More',
     rail: 'Sections',
     switchRole: 'View as',
-    activeRole: 'Active role'
+    activeRole: 'Active role',
+    frontDesk: 'Front desk',
+    backOffice: 'Back office',
+    settings: 'Settings',
+    allDestinations: 'Everything else'
   },
   pageState: {
     loading: 'Loading',

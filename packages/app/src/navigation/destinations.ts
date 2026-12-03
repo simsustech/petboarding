@@ -3,7 +3,9 @@
  * Within a role, `order` decides which three reach the phone bar.
  */
 
-export const NAV_GROUPS = ['OPERATE', 'DECIDE', 'CONFIGURE'] as const
+// The reviewer's words, not mine: "Decide" told a person what to do, and "Operate"
+// described a mode rather than an area. These name who the work belongs to.
+export const NAV_GROUPS = ['FRONT_DESK', 'BACK_OFFICE', 'SETTINGS'] as const
 export type NavGroup = (typeof NAV_GROUPS)[number]
 
 export const ROLES = [
@@ -14,6 +16,13 @@ export const ROLES = [
   'customer'
 ] as const
 export type Role = (typeof ROLES)[number]
+
+/** The rail renders the group label through these keys, in both locales. */
+export const GROUP_LABEL_KEY: Record<NavGroup, string> = {
+  FRONT_DESK: 'navigation.frontDesk',
+  BACK_OFFICE: 'navigation.backOffice',
+  SETTINGS: 'navigation.settings'
+}
 
 export interface Destination {
   to: string
@@ -38,7 +47,7 @@ export const DESTINATIONS: Destination[] = [
     labelKey: 'dayOverview',
     icon: 'i-mdi-view-dashboard-outline',
     roles: EMPLOYEE_LIKE,
-    group: 'OPERATE',
+    group: 'FRONT_DESK',
     order: 1
   },
   {
@@ -46,7 +55,7 @@ export const DESTINATIONS: Destination[] = [
     labelKey: 'agenda.title',
     icon: 'i-mdi-calendar-month-outline',
     roles: EMPLOYEE_LIKE,
-    group: 'OPERATE',
+    group: 'FRONT_DESK',
     order: 2
   },
   {
@@ -55,7 +64,7 @@ export const DESTINATIONS: Destination[] = [
     labelKey: 'kennellayout.title',
     icon: 'i-mdi-home-outline',
     roles: EMPLOYEE_LIKE,
-    group: 'OPERATE',
+    group: 'FRONT_DESK',
     order: 3
   },
   {
@@ -63,7 +72,7 @@ export const DESTINATIONS: Destination[] = [
     labelKey: 'customers',
     icon: 'i-mdi-account-multiple-outline',
     roles: EMPLOYEE_LIKE,
-    group: 'OPERATE',
+    group: 'FRONT_DESK',
     order: 4
   },
   {
@@ -71,7 +80,7 @@ export const DESTINATIONS: Destination[] = [
     labelKey: 'pet.title',
     icon: 'i-mdi-paw',
     roles: EMPLOYEE_LIKE,
-    group: 'OPERATE',
+    group: 'FRONT_DESK',
     order: 5
   },
   {
@@ -79,7 +88,7 @@ export const DESTINATIONS: Destination[] = [
     labelKey: 'labelsPage.title',
     icon: 'i-mdi-tag-outline',
     roles: EMPLOYEE_LIKE,
-    group: 'OPERATE',
+    group: 'FRONT_DESK',
     order: 6
   },
   {
@@ -87,7 +96,7 @@ export const DESTINATIONS: Destination[] = [
     labelKey: 'labelsBookings',
     icon: 'i-mdi-tag-multiple-outline',
     roles: EMPLOYEE_LIKE,
-    group: 'OPERATE',
+    group: 'FRONT_DESK',
     order: 7
   },
 
@@ -97,7 +106,7 @@ export const DESTINATIONS: Destination[] = [
     labelKey: 'bookings.title',
     icon: 'i-mdi-clipboard-check-outline',
     roles: ADMIN,
-    group: 'DECIDE',
+    group: 'BACK_OFFICE',
     order: 1
   },
   {
@@ -105,7 +114,7 @@ export const DESTINATIONS: Destination[] = [
     labelKey: 'daycare.daycare',
     icon: 'i-mdi-dog',
     roles: ADMIN,
-    group: 'DECIDE',
+    group: 'BACK_OFFICE',
     order: 2
   },
   {
@@ -113,7 +122,7 @@ export const DESTINATIONS: Destination[] = [
     labelKey: 'occupancy.title',
     icon: 'i-mdi-bed-outline',
     roles: ADMIN,
-    group: 'DECIDE',
+    group: 'BACK_OFFICE',
     order: 3
   },
   {
@@ -121,7 +130,7 @@ export const DESTINATIONS: Destination[] = [
     labelKey: 'financial.title',
     icon: 'i-mdi-cash-multiple',
     roles: ADMIN,
-    group: 'DECIDE',
+    group: 'BACK_OFFICE',
     order: 4
   },
 
@@ -130,7 +139,7 @@ export const DESTINATIONS: Destination[] = [
     labelKey: 'configuration.title',
     icon: 'i-mdi-cog-outline',
     roles: ADMIN,
-    group: 'CONFIGURE',
+    group: 'SETTINGS',
     order: 1
   },
 
@@ -140,7 +149,7 @@ export const DESTINATIONS: Destination[] = [
     labelKey: 'account.title',
     icon: 'i-mdi-account-circle-outline',
     roles: CUSTOMER,
-    group: 'OPERATE',
+    group: 'FRONT_DESK',
     order: 1
   },
   {
@@ -148,7 +157,7 @@ export const DESTINATIONS: Destination[] = [
     labelKey: 'account.pets',
     icon: 'i-mdi-paw',
     roles: CUSTOMER,
-    group: 'OPERATE',
+    group: 'FRONT_DESK',
     order: 2
   },
   {
@@ -156,7 +165,7 @@ export const DESTINATIONS: Destination[] = [
     labelKey: 'account.bookings',
     icon: 'i-mdi-calendar-check-outline',
     roles: CUSTOMER,
-    group: 'OPERATE',
+    group: 'FRONT_DESK',
     order: 3
   },
   {
@@ -164,7 +173,7 @@ export const DESTINATIONS: Destination[] = [
     labelKey: 'customer.title',
     icon: 'i-mdi-account-outline',
     roles: CUSTOMER,
-    group: 'OPERATE',
+    group: 'FRONT_DESK',
     order: 4
   },
   {
@@ -172,7 +181,7 @@ export const DESTINATIONS: Destination[] = [
     labelKey: 'contactPerson.title',
     icon: 'i-mdi-account-supervisor-outline',
     roles: CUSTOMER,
-    group: 'OPERATE',
+    group: 'FRONT_DESK',
     order: 5
   },
   {
@@ -180,7 +189,7 @@ export const DESTINATIONS: Destination[] = [
     labelKey: 'daycare.title',
     icon: 'i-mdi-dog-side',
     roles: CUSTOMER,
-    group: 'OPERATE',
+    group: 'FRONT_DESK',
     order: 6
   }
 ]
@@ -190,7 +199,7 @@ export const HOME: Destination = {
   labelKey: 'home',
   icon: 'i-mdi-home',
   roles: [...EMPLOYEE_LIKE, ...ADMIN, ...CUSTOMER],
-  group: 'OPERATE',
+  group: 'FRONT_DESK',
   order: 0
 }
 

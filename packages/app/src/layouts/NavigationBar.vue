@@ -45,6 +45,23 @@
             </q-item-section>
             <q-item-section>{{ labelOf(destination) }}</q-item-section>
           </q-item>
+          <template v-if="otherRoles.length">
+            <q-separator />
+            <q-item-label header class="text-overline">
+              {{ lang.navigation.allDestinations }}
+            </q-item-label>
+            <q-item
+              v-for="destination in otherRoles"
+              :key="`other-${destination.to}`"
+              clickable
+              :to="destination.to"
+            >
+              <q-item-section avatar>
+                <q-icon :name="destination.icon" />
+              </q-item-section>
+              <q-item-section>{{ labelOf(destination) }}</q-item-section>
+            </q-item>
+          </template>
         </q-list>
       </q-menu>
     </q-btn>
@@ -65,6 +82,9 @@ import {
 
 interface Props {
   role?: string
+  /** Every role the account holds: the others' destinations stay reachable from More, so a role
+   *  switch is never the only path to a page. */
+  accountRoles?: string[]
 }
 
 const props = defineProps<Props>()
@@ -88,7 +108,24 @@ const slots = computed(() => bar.value.destinations)
 const rest = computed(() =>
   roleDestinations(props.role).slice(slots.value.length)
 )
-const more = computed(() => bar.value.more || rest.value.length > 0)
+
+/** Destinations the account can open but the active role's rail does not show. */
+const otherRoles = computed(() => {
+  const active = roleDestinations(props.role).map((d) => d.to)
+  const seen = new Set(active)
+  const extra: Destination[] = []
+  for (const role of props.accountRoles ?? []) {
+    for (const destination of roleDestinations(role)) {
+      if (seen.has(destination.to)) continue
+      seen.add(destination.to)
+      extra.push(destination)
+    }
+  }
+  return extra
+})
+const more = computed(
+  () => bar.value.more || rest.value.length > 0 || otherRoles.value.length > 0
+)
 </script>
 
 <style>

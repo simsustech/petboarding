@@ -736,7 +736,11 @@ const lang: Language = {
     more: 'Meer',
     rail: 'Onderdelen',
     switchRole: 'Kijk als',
-    activeRole: 'Actieve rol'
+    activeRole: 'Actieve rol',
+    frontDesk: 'Balie',
+    backOffice: 'Kantoor',
+    settings: 'Instellingen',
+    allDestinations: 'Overige'
   },
   pageState: {
     loading: 'Laden',
