@@ -10,11 +10,13 @@ test.describe.configure({ mode: 'serial' })
 
 test.beforeAll(async ({ browser }) => {
   page = await initializeAndLogin({ browser, email, password })
-  await expect(
-    page
-      .getByRole('tab', { name: 'Employee' })
-      .or(page.getByText('Employee').locator(':scope.q-item__label'))
-  ).toBeVisible({ timeout: 15000 })
+  // Signed out, the rail renders Home only; a signed-in role renders its own set.
+  await expect
+    .poll(() => page.locator('.q-drawer .q-item').count(), {
+      message: 'the navigation rail renders the active role destinations',
+      timeout: 15000
+    })
+    .toBeGreaterThan(1)
 })
 
 test.describe('Kennel picker dialog', () => {

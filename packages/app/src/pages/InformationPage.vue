@@ -1,5 +1,6 @@
 <template>
   <q-page padding>
+    <page-header :title="lang.information.title"></page-header>
     <q-banner rounded>
       <template #avatar>
         <q-icon name="i-mdi-warning" color="warning" />
@@ -30,6 +31,7 @@
 </template>
 
 <script setup lang="ts">
+import PageHeader from '../components/shell/PageHeader.vue'
 import { useLang } from '../lang/index.js'
 
 const lang = useLang()

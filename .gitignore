@@ -25,6 +25,9 @@ docker-compose.*.override.yaml
 .pi/notes/
 .pi/research/
 .pi/plans/
+.pi/changes/
+.pi/reports/
+.pi/mockups/
 # Review-loop sessions: journals, certs and their status line
 .pi/review/
 .pi/review-loop-status.md

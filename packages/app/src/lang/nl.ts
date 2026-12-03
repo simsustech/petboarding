@@ -37,6 +37,8 @@ const lang: Language = {
   termsAndConditions: 'Algemene voorwaarden',
   redirecting: 'Omleiden',
   account: {
+    pets: 'Huisdieren',
+    bookings: 'Boekingen',
     title: 'Account',
     fields: {
       email: 'Email',
@@ -725,6 +727,31 @@ const lang: Language = {
     failed: 'Verbinding mislukt'
   },
   labelsPage: { title: 'Labels' },
+  home: 'Start',
+  labelsBookings: 'Boekingslabels',
+  navigation: {
+    today: 'Dag',
+    kennels: 'Kennels',
+    queue: 'Wachtrij',
+    more: 'Meer',
+    rail: 'Onderdelen',
+    switchRole: 'Kijk als',
+    activeRole: 'Actieve rol'
+  },
+  pageState: {
+    loading: 'Laden',
+    emptyFirstTitle: 'Hier staat nog niets',
+    emptyFirstBody: 'Voeg het eerste item toe om te beginnen.',
+    emptyTitle: 'Geen resultaten',
+    emptyBody: 'Geen resultaten voor de huidige filters.',
+    clearFilters: 'Filters wissen',
+    create: 'Toevoegen',
+    errorTitle: 'Deze pagina kon niet laden',
+    retry: 'Opnieuw',
+    noAccessTitle: 'Niet beschikbaar voor deze rol',
+    noAccessBody: 'Deze pagina vereist een rol die dit account niet heeft.',
+    goHere: 'Naar het overzicht'
+  },
   document: { title: 'Documenten' }
 }
 

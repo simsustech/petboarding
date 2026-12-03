@@ -1,0 +1,70 @@
+<template>
+  <div class="page-header q-px-md q-pt-md">
+    <div v-if="back" class="q-mb-xs">
+      <q-btn
+        flat
+        dense
+        no-caps
+        color="primary"
+        icon="i-mdi-chevron-left"
+        :label="back.label"
+        :to="back.to"
+      />
+    </div>
+    <div v-else-if="breadcrumb" class="q-mb-xs page-header__crumb">
+      <q-breadcrumbs active-color="primary">
+        <q-breadcrumbs-el
+          v-for="crumb in breadcrumb"
+          :key="crumb.to"
+          :label="crumb.label"
+          :to="crumb.to"
+        />
+      </q-breadcrumbs>
+    </div>
+
+    <div class="row items-center no-wrap q-gutter-x-md">
+      <h1 class="page-header__title col q-my-none ellipsis">
+        {{ title }}
+      </h1>
+      <div
+        v-if="$slots.actions"
+        class="col-auto row no-wrap items-center q-gutter-x-sm"
+      >
+        <slot name="actions" />
+      </div>
+    </div>
+
+    <div v-if="context" class="page-header__context q-mt-xs">
+      {{ context }}
+    </div>
+
+    <div
+      v-if="$slots.filters"
+      class="row items-center no-wrap q-mt-md q-gutter-x-sm"
+    >
+      <slot name="filters" />
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+export interface Crumb {
+  label: string
+  to: string
+}
+
+interface Props {
+  title: string
+  context?: string
+  back?: Crumb
+  breadcrumb?: Crumb[]
+}
+
+defineProps<Props>()
+</script>
+
+<style>
+.page-header__title {
+  min-width: 0;
+}
+</style>

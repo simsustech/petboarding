@@ -99,12 +99,12 @@ test.describe.configure({ mode: 'serial' })
 test.beforeAll(async ({ browser }) => {
   page = await initializePage({ browser })
   await registerAndLogin({ page, email, password })
-
-  await expect(
-    page
-      .getByRole('tab', { name: 'Account' })
-      .or(page.getByText('Account').locator(':scope.q-item__label'))
-  ).toBeVisible()
+  // Signed out, the rail renders Home only; a signed-in role renders its own set.
+  await expect
+    .poll(() => page.locator('.q-drawer .q-item').count(), {
+      message: 'the navigation rail renders the active role destinations'
+    })
+    .toBeGreaterThan(1)
 })
 
 test.describe('Account', async () => {
@@ -239,7 +239,9 @@ test.describe('Account', async () => {
     await dayCell.click()
 
     // Click the control: the wrapper click did not reliably open the popup.
-    await page.getByLabel('Pets', { exact: true }).click()
+    // The rail's Pets destination carries the same accessible name as this field, so
+    // the query names the control rather than the label.
+    await page.getByRole('combobox', { name: 'Pets', exact: true }).click()
     // Book the account's own pet (first option): `name1` belongs to another customer,
     // and this pet has no vaccination history.
     await page.getByRole('option').first().click()

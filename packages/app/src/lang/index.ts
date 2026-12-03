@@ -35,6 +35,8 @@ export interface Language {
   termsAndConditions: string
   redirecting: string
   account: {
+    pets: string
+    bookings: string
     title: string
     fields: {
       email: string
@@ -669,6 +671,31 @@ export interface Language {
   }
   labelsPage: { title: string }
   document: { title: string }
+  home: string
+  labelsBookings: string
+  navigation: {
+    today: string
+    kennels: string
+    queue: string
+    more: string
+    rail: string
+    switchRole: string
+    activeRole: string
+  }
+  pageState: {
+    loading: string
+    emptyFirstTitle: string
+    emptyFirstBody: string
+    emptyTitle: string
+    emptyBody: string
+    clearFilters: string
+    create: string
+    errorTitle: string
+    retry: string
+    noAccessTitle: string
+    noAccessBody: string
+    goHere: string
+  }
 }
 
 import type { Ref } from 'vue'

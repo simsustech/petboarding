@@ -285,10 +285,13 @@ test('the labels search field sits on the toolbar centre line', async ({
 })
 
 /**
- * The mini-rail label truncates with a single-line ellipsis (never a layout resize), so
- * its tab content's scrollWidth must fit its clientWidth.
+ * The mini rail is icon-only now (ADR: grouped persistent rail), so the assertion
+ * flipped from "its labels do not clip" to "it renders no labels at all, and every
+ * icon box fits its 80px rail".
  */
-test('rail label boxes do not clip at 1440', async ({ browser }) => {
+test('the mini rail is icon-only and its items do not clip at 1440', async ({
+  browser
+}) => {
   const page = await initializePage({ browser })
   await page.setViewportSize({ width: 1440, height: 900 })
   await login({ page, email: ADMIN.email, password: ADMIN.password })
@@ -296,16 +299,27 @@ test('rail label boxes do not clip at 1440', async ({ browser }) => {
   await page.waitForLoadState('networkidle')
   await page.waitForTimeout(2000)
 
-  const clipped = await page.evaluate(() => {
-    const boxes = Array.from(
-      document.querySelectorAll('.navigation-rail .q-tab__content')
-    ) as HTMLElement[]
-    return boxes
-      .filter((el) => el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1)
-      .map(
-        (el) =>
-          `${el.textContent?.trim()} (${el.scrollWidth}>${el.clientWidth})`
-      )
+  const state = await page.evaluate(() => {
+    const drawer = document.querySelector('.q-drawer')
+    const items = Array.from(drawer?.querySelectorAll('.q-item') ?? [])
+    return {
+      itemCount: items.length,
+      labelCount: drawer?.querySelectorAll('.q-item__label').length ?? 0,
+      clipped: items
+        .filter((el) => {
+          const box = el as HTMLElement
+          return box.clientWidth > 0 && box.scrollWidth > box.clientWidth + 1
+        })
+        .map((el) => el.getAttribute('aria-label') ?? '')
+    }
   })
-  expect(clipped, `clipped rail labels: ${clipped.join(', ')}`).toEqual([])
+  expect(state.itemCount, 'the rail renders destinations').toBeGreaterThan(0)
+  expect(
+    state.labelCount,
+    'icon-only rail: no text labels in the mini state'
+  ).toBe(0)
+  expect(
+    state.clipped,
+    `clipped rail items: ${state.clipped.join(', ')}`
+  ).toEqual([])
 })

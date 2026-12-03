@@ -87,318 +87,56 @@
     </template>
 
     <template #heading>
-      <!-- One h1 per routed page, from the same title map the header reads.
-           No page renders its own anymore — home's visible duplicate went with
-           "the title is in the toolbar" — so the root joins the condition: its
-           title falls back to the site name, the same string the bar shows. -->
-      <h1 v-if="route.meta?.lang || route.path === '/'" class="sr-only">
+      <!-- Pages that render <page-header> declare meta.pageHeader and own the h1;
+           every other route keeps this one, so a route has exactly one. -->
+      <h1
+        v-if="
+          !route.meta?.pageHeader && (route.meta?.lang || route.path === '/')
+        "
+        class="sr-only"
+      >
         {{ title }}
       </h1>
     </template>
 
     <template #drawer-mini-navigation>
-      <div class="col">
-        <navigation-tabs vertical dense />
-      </div>
+      <navigation-rail :role="signedInRole" />
     </template>
 
     <template #drawer>
       <q-scroll-area class="fit">
-        <!--
-          No q-px-md here: the preset already states
-          `.q-drawer__content > * { padding-inline: 28px }` (reference parity),
-          so this wrapper's own 16px charged every drawer row 44px a side
-          before the row's own item padding — the label column lost the width
-          and "Administrator" needed 86px at 375px but got 60 (ellipsised).
-        -->
         <div>
-          <div class="text-overline">{{ title }}</div>
+          <role-switch
+            v-if="user"
+            :roles="user.roles"
+            :model-value="activeRole"
+            @update:model-value="setActiveRole"
+          />
           <q-list>
-            <q-item to="/" exact>
-              <q-item-section avatar>
-                <q-icon color="primary" name="i-mdi-home" />
-              </q-item-section>
-
-              <q-item-section>Home</q-item-section>
-            </q-item>
+            <template v-for="entry in railGroups" :key="entry.group">
+              <q-item-label header class="text-overline">
+                {{ entry.group }}
+              </q-item-label>
+              <q-item
+                v-for="destination in entry.destinations"
+                :key="destination.to"
+                clickable
+                :to="destination.to"
+                :active="route.path.startsWith(destination.to)"
+                active-class="text-primary"
+              >
+                <q-item-section avatar>
+                  <q-icon :name="destination.icon" />
+                </q-item-section>
+                <q-item-section>
+                  <q-item-label>{{ labelOf(destination) }}</q-item-label>
+                </q-item-section>
+                <q-item-section v-if="badgeFor(destination.to)" side>
+                  <q-badge color="red">{{ badgeFor(destination.to) }}</q-badge>
+                </q-item-section>
+              </q-item>
+            </template>
           </q-list>
-          <div v-if="user">
-            <q-list>
-              <q-expansion-item
-                ref="accountExpansionItemRef"
-                :content-inset-level="1"
-                :header-class="
-                  route.path.includes('/account/') ? 'text-primary' : undefined
-                "
-              >
-                <template #header>
-                  <q-item-section avatar>
-                    <q-icon name="i-mdi-person" />
-                  </q-item-section>
-                  <q-item-section>
-                    <q-item-section>
-                      <q-item-label> Account </q-item-label>
-                    </q-item-section>
-                  </q-item-section>
-                </template>
-                <q-item to="/account" exact>
-                  <q-item-section>
-                    <q-item-label> {{ lang.overview.title }} </q-item-label>
-                  </q-item-section>
-                </q-item>
-                <q-item to="/account/customer">
-                  <q-item-section>
-                    <q-item-label> {{ lang.customer.title }} </q-item-label>
-                  </q-item-section>
-                </q-item>
-                <q-item to="/account/contactpeople">
-                  <q-item-section>
-                    <q-item-label>
-                      {{ lang.contactPerson.title }}
-                    </q-item-label>
-                  </q-item-section>
-                </q-item>
-                <q-item to="/account/pets">
-                  <q-item-section>
-                    <q-item-label> {{ lang.pet.title }} </q-item-label>
-                  </q-item-section>
-                </q-item>
-                <q-item to="/account/bookings">
-                  <q-item-section>
-                    <q-item-label> {{ lang.bookings.title }} </q-item-label>
-                  </q-item-section></q-item
-                >
-                <q-item to="/account/daycare">
-                  <q-item-section>
-                    <q-item-label> {{ lang.daycare.title }} </q-item-label>
-                  </q-item-section>
-                </q-item>
-              </q-expansion-item>
-            </q-list>
-            <q-separator />
-          </div>
-          <div v-if="user?.roles?.includes('employee')">
-            <q-list>
-              <q-expansion-item
-                ref="employeeExpansionItemRef"
-                :header-class="
-                  route.path.includes('/employee/') ? 'text-primary' : undefined
-                "
-                :content-inset-level="1"
-              >
-                <template #header>
-                  <q-item-section avatar>
-                    <q-icon name="i-mdi-person-star" />
-                  </q-item-section>
-                  <q-item-section>
-                    <q-item-section>
-                      <q-item-label> {{ lang.employee }} </q-item-label>
-                    </q-item-section>
-                  </q-item-section>
-                </template>
-                <q-item to="/employee/overview">
-                  <q-item-section>
-                    <q-item-label> {{ lang.dayOverview }} </q-item-label>
-                  </q-item-section>
-                </q-item>
-                <q-item to="/employee/agenda">
-                  <q-item-section>
-                    <q-item-label> {{ lang.agenda.title }} </q-item-label>
-                  </q-item-section>
-                </q-item>
-                <q-item
-                  to="/employee/kennellayout"
-                  :active="route.path.includes('/employee/kennellayout')"
-                >
-                  <q-item-section>
-                    <q-item-label>
-                      {{ lang.kennellayout.title }}
-                    </q-item-label>
-                  </q-item-section>
-                </q-item>
-                <q-item to="/employee/customers">
-                  <q-item-section>
-                    <q-item-label> {{ lang.customers }} </q-item-label>
-                  </q-item-section>
-                </q-item>
-                <q-expansion-item
-                  :content-inset-level="1"
-                  to="/employee/pets"
-                  :label="lang.pet.title"
-                >
-                  <q-item to="/employee/labels/pets">
-                    <q-item-section>
-                      <q-item-label> Labels </q-item-label>
-                    </q-item-section>
-                  </q-item>
-                </q-expansion-item>
-                <!-- <q-item  to="/employee/bookings">
-                  <q-item-section>
-                    <q-item-label> {{ lang.booking.title }} </q-item-label>
-                  </q-item-section>
-                </q-item> -->
-              </q-expansion-item>
-            </q-list>
-          </div>
-          <div v-if="user?.roles?.includes('administrator')">
-            <q-list>
-              <q-expansion-item
-                ref="adminExpansionItemRef"
-                :label="lang.administrator"
-                :content-inset-level="1"
-                :header-class="
-                  route.path.includes('/admin/') ? 'text-primary' : undefined
-                "
-              >
-                <template #header>
-                  <q-item-section avatar>
-                    <q-icon name="i-mdi-account-cog" />
-                  </q-item-section>
-                  <q-item-section>
-                    <q-item-label>
-                      {{ lang.administrator }}
-                    </q-item-label>
-                  </q-item-section>
-                  <q-item-section side>
-                    <q-icon
-                      v-if="
-                        numberOfPendingBookings > 0 ||
-                        numberOfPendingDaycareDates > 0
-                      "
-                      color="red"
-                      name="i-mdi-exclamation"
-                    />
-                  </q-item-section>
-                </template>
-                <q-expansion-item
-                  :content-inset-level="1"
-                  :label="lang.financial.title"
-                >
-                  <q-item to="/admin/financial/overview">
-                    <q-item-section>
-                      <q-item-label> {{ lang.overview.title }} </q-item-label>
-                    </q-item-section>
-                  </q-item>
-                  <q-item to="/admin/financial/bookings">
-                    <q-item-section>
-                      <q-item-label> {{ lang.booking.title }} </q-item-label>
-                    </q-item-section>
-                  </q-item>
-                </q-expansion-item>
-                <q-item to="/admin/accounts">
-                  <q-item-section>
-                    <q-item-label> Accounts </q-item-label>
-                  </q-item-section>
-                </q-item>
-                <q-item to="/admin/bookings">
-                  <q-item-section>
-                    <q-item-label>
-                      {{ lang.booking.title }}
-                    </q-item-label>
-                  </q-item-section>
-                  <q-item-section side>
-                    <q-badge v-if="numberOfPendingBookings > 0">
-                      {{ numberOfPendingBookings }}</q-badge
-                    >
-                  </q-item-section>
-                </q-item>
-                <q-item to="/admin/daycare">
-                  <q-item-section>
-                    <q-item-label> {{ lang.daycare.title }} </q-item-label>
-                  </q-item-section>
-                  <q-item-section side>
-                    <q-badge v-if="numberOfPendingDaycareDates > 0">
-                      {{ numberOfPendingDaycareDates }}</q-badge
-                    >
-                  </q-item-section>
-                </q-item>
-                <q-item to="/admin/occupancy">
-                  <q-item-section>
-                    <q-item-label> {{ lang.occupancy.title }} </q-item-label>
-                  </q-item-section>
-                </q-item>
-                <q-item to="/admin/announcements">
-                  <q-item-section>
-                    <q-item-label>
-                      {{ lang.announcement.title }}
-                    </q-item-label>
-                  </q-item-section>
-                </q-item>
-                <q-item to="/admin/periods">
-                  <q-item-section>
-                    <q-item-label> {{ lang.period.title }} </q-item-label>
-                  </q-item-section>
-                </q-item>
-                <q-expansion-item
-                  :header-inset-level="1"
-                  :content-inset-level="2"
-                  :label="lang.configuration.title"
-                >
-                  <q-item to="/admin/configuration/buildings">
-                    <q-item-section>
-                      <q-item-label> {{ lang.building.title }} </q-item-label>
-                    </q-item-section>
-                  </q-item>
-                  <q-item to="/admin/configuration/kennels">
-                    <q-item-section>
-                      <q-item-label> {{ lang.kennel.title }} </q-item-label>
-                    </q-item-section>
-                  </q-item>
-                  <q-item to="/admin/configuration/categories">
-                    <q-item-section>
-                      <q-item-label> {{ lang.category.title }} </q-item-label>
-                    </q-item-section>
-                  </q-item>
-                  <q-item to="/admin/configuration/openingtimes">
-                    <q-item-section>
-                      <q-item-label>
-                        {{ lang.configuration.openingTimes }}
-                      </q-item-label>
-                    </q-item-section>
-                  </q-item>
-                  <q-item to="/admin/configuration/services">
-                    <q-item-section>
-                      <q-item-label> {{ lang.service.title }} </q-item-label>
-                    </q-item-section>
-                  </q-item>
-                  <q-item to="/admin/configuration/daycaresubscriptions">
-                    <q-item-section>
-                      <q-item-label>
-                        {{ lang.daycareSubscription.title }}
-                      </q-item-label>
-                    </q-item-section>
-                  </q-item>
-                  <q-item to="/admin/configuration/vacations">
-                    <q-item-section>
-                      <q-item-label> {{ lang.vacation.title }} </q-item-label>
-                    </q-item-section>
-                  </q-item>
-                  <!-- <q-item to="/admin/configuration/email">
-                    <q-item-section>
-                      <q-item-label>
-                        {{ lang.configuration.emailTemplates }}
-                      </q-item-label>
-                    </q-item-section>
-                  </q-item> -->
-                  <q-item to="/admin/configuration/documents">
-                    <q-item-section>
-                      <q-item-label>
-                        {{ lang.configuration.documents }}
-                      </q-item-label>
-                    </q-item-section>
-                  </q-item>
-                  <q-item to="/admin/configuration/integrations">
-                    <q-item-section>
-                      <q-item-label>
-                        {{ lang.configuration.integrations }}
-                      </q-item-label>
-                    </q-item-section>
-                  </q-item>
-                </q-expansion-item>
-              </q-expansion-item>
-            </q-list>
-            <q-separator />
-          </div>
         </div>
       </q-scroll-area>
       <q-list
@@ -418,9 +156,7 @@
     </template>
 
     <template #footer>
-      <div class="column fit items-center justify-center">
-        <navigation-tabs dense class="col-12 lt-md navigation-tabs-footer" />
-      </div>
+      <navigation-bar :role="signedInRole" />
     </template>
 
     <template #fabs="{ showSticky }">
@@ -453,7 +189,17 @@ import {
   type Locales
 } from '@simsustech/quasar-components/form'
 import { loadLang as loadModularApiQuasarComponentsCheckoutLang } from '@modular-api/quasar-components/checkout'
-import NavigationTabs from './NavigationTabs.vue'
+import NavigationRail from './NavigationRail.vue'
+import NavigationBar from './NavigationBar.vue'
+import RoleSwitch from './RoleSwitch.vue'
+import {
+  groupedDestinations,
+  HOME,
+  labelFor,
+  normalizeRole,
+  type Destination,
+  type Role
+} from '../navigation/destinations.js'
 
 import { useAdminGetBookingsCount } from '../queries/admin/booking.js'
 import { useAdminGetDaycareCount } from '../queries/admin/daycare.js'
@@ -462,8 +208,63 @@ import { useAdminSlimfactHealthCheckQuery } from 'src/queries/admin/slimfact.js'
 const router = useRouter()
 const route = useRoute()
 const lang = useLang()
-
 const $q = useQuasar()
+
+const labelOf = (destination: Destination) =>
+  labelFor(
+    lang.value as unknown as Record<string, unknown>,
+    destination.labelKey
+  )
+
+/** Active role, persisted per account so the rail and the bar re-render for it. */
+const roleStorageKey = computed(() => {
+  // Keyed per account so two accounts on one browser do not share a role choice.
+  const account = user.value as { sub?: string; id?: string } | undefined
+  return `activeRole:${account?.sub ?? account?.id ?? 'anonymous'}`
+})
+const activeRole = ref<Role>('employee')
+const storedRole = computed(() => $q.localStorage.getItem(roleStorageKey.value))
+
+const initActiveRole = () => {
+  const stored = storedRole.value as Role | null
+  const roles = (user.value?.roles ?? []) as Role[]
+  const preferred: Role = roles.includes('administrator')
+    ? 'administrator'
+    : roles.includes('employee')
+      ? 'employee'
+      : roles.includes('customer')
+        ? 'customer'
+        : 'employee'
+  activeRole.value = normalizeRole(
+    stored && roles.includes(stored) ? stored : preferred
+  )
+}
+
+const setActiveRole = (role: Role) => {
+  activeRole.value = normalizeRole(role)
+  $q.localStorage.set(roleStorageKey.value, activeRole.value)
+}
+
+/** Undefined while signed out; the rail and bar then show Home only. */
+const signedInRole = computed<Role | undefined>(() =>
+  user.value ? activeRole.value : undefined
+)
+
+const railGroups = computed(() => {
+  const groups = groupedDestinations(signedInRole.value)
+  // Signed out: Home only, so the drawer is never an empty panel.
+  return groups.length > 0
+    ? groups
+    : [{ group: 'OPERATE' as const, destinations: [HOME] }]
+})
+
+const badgeFor = (to: string): number | undefined => {
+  if (to === '/admin/bookings' && numberOfPendingBookings.value > 0)
+    return numberOfPendingBookings.value
+  if (to === '/admin/daycare' && numberOfPendingDaycareDates.value > 0)
+    return numberOfPendingDaycareDates.value
+  return undefined
+}
 
 const login = () => {
   if (oAuthClient.value) oAuthClient.value.signIn({})
@@ -508,9 +309,10 @@ watch(locale, (newVal, oldVal) => {
   }
 })
 
-const accountExpansionItemRef = ref()
-const employeeExpansionItemRef = ref()
-const adminExpansionItemRef = ref()
+// The deployment configuration is loaded by the router's first navigation (it must be
+// present before the first render, so no layout awaits it), but the layout still reads
+// it: the title fallback, the branding switch and the support e-mail row.
+const configuration = useConfiguration()
 
 const {
   bookingsCount: numberOfPendingBookings,
@@ -527,6 +329,7 @@ const {
 } = useAdminSlimfactHealthCheckQuery()
 
 watch(user, async () => {
+  initActiveRole()
   if (user.value?.roles?.includes('administrator')) {
     await refetchBookingsCount()
     await refetchDaycareCount()
@@ -588,6 +391,7 @@ onMounted(async () => {
     }
   }
 
+  initActiveRole()
   ready.value = true
 })
 </script>

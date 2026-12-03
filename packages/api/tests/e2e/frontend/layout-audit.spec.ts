@@ -42,35 +42,38 @@ test('the footer tab bar fits 375px instead of scrolling under its arrows', asyn
   await page.waitForTimeout(1500)
 
   const state = await page.evaluate(() => {
-    const content = document.querySelector('.q-tabs__content')
-    const arrows = Array.from(document.querySelectorAll('.q-tabs__arrow'))
-      .map((el) => {
-        const r = el.getBoundingClientRect()
-        return { w: Math.round(r.width), x: Math.round(r.x) }
-      })
-      .filter((a) => a.w > 0)
-    const first = document.querySelector('.q-tabs .q-tab')
+    // The phone bar is a plain flex row of q-btns now (no q-tabs, so no arrows):
+    // the assertion is that each slot shrinks rather than the row scrolling.
+    const bar =
+      document.querySelector('nav.phone-bar') ?? document.querySelector('nav')
+    const slots = Array.from(bar?.querySelectorAll('.phone-bar__item') ?? [])
+    const rects = slots.map((el) => el.getBoundingClientRect())
     return {
-      scrollWidth: content?.scrollWidth ?? 0,
-      clientWidth: content?.clientWidth ?? 0,
-      arrows,
-      firstTabLeft: first
-        ? Math.round(first.getBoundingClientRect().left)
+      count: rects.length,
+      rowWidth: Math.round(bar?.getBoundingClientRect().width ?? 0),
+      sumWidth: Math.round(rects.reduce((sum, r) => sum + r.width, 0)),
+      firstSlotLeft: rects.length ? Math.round(rects[0].left) : null,
+      lastSlotRight: rects.length
+        ? Math.round(rects[rects.length - 1].right)
         : null
     }
   })
 
   // Measured before the fix: 378px of content in a 375px bar, Home at x=-3,
   // and Quasar's scroll arrow parked over the first/last tab.
+  expect(state.count, 'three destinations plus More').toBe(4)
   expect(
-    state.scrollWidth,
-    `tab content ${state.scrollWidth}px in a ${state.clientWidth}px bar`
-  ).toBeLessThanOrEqual(state.clientWidth)
-  expect(state.arrows, 'no scroll arrows when the bar fits').toEqual([])
+    state.sumWidth,
+    `bar slots ${state.sumWidth}px in a ${state.rowWidth}px bar`
+  ).toBeLessThanOrEqual(state.rowWidth)
   expect(
-    state.firstTabLeft,
-    'the first tab starts inside the bar'
+    state.firstSlotLeft,
+    'the first slot starts inside the bar'
   ).toBeGreaterThanOrEqual(0)
+  expect(
+    state.lastSlotRight,
+    'the last slot ends inside the bar'
+  ).toBeLessThanOrEqual(375)
 })
 
 test('the booking date range and its duration are reachable at 375px', async ({

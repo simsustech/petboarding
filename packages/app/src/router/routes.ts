@@ -21,7 +21,8 @@ const routes: RouteRecordRaw[] = [
         alias: ['informatie'],
         component: () => import('../pages/InformationPage.vue'),
         meta: {
-          lang: 'information'
+          lang: 'information',
+          pageHeader: true
         }
       },
       {
@@ -39,17 +40,22 @@ const routes: RouteRecordRaw[] = [
         ]
       },
       {
+        path: 'no-access',
+        meta: { lang: 'administration', pageHeader: true },
+        component: () => import('../pages/NoAccessPage.vue')
+      },
+      {
         path: 'user',
         name: userRouteKey,
         component: () => import('../pages/UserPage.vue')
       },
       {
         path: 'admin',
-        meta: { lang: 'administration' },
+        meta: { lang: 'administration', role: 'administrator' },
         children: [
           {
             path: '',
-            meta: { lang: 'administration' },
+            meta: { lang: 'administration', pageHeader: true },
             component: () => import('../pages/AdminPage.vue')
           },
           {
@@ -220,11 +226,11 @@ const routes: RouteRecordRaw[] = [
       },
       {
         path: 'employee',
-        meta: { lang: 'overview' },
+        meta: { lang: 'overview', role: 'employee' },
         children: [
           {
             path: '',
-            meta: { lang: 'overview' },
+            meta: { lang: 'overview', pageHeader: true },
             component: () => import('../pages/EmployeePage.vue')
           },
           {

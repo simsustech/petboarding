@@ -5,6 +5,7 @@ import {
 } from 'vue-router'
 import routes from './routes'
 import { bootstrap } from '../bootstrap.js'
+import { user } from '../oauth.js'
 
 export default function createRouter() {
   const router = _createRouter({
@@ -16,6 +17,32 @@ export default function createRouter() {
     routes,
     scrollBehavior() {
       return { top: 0 }
+    }
+  })
+
+  router.beforeEach((to) => {
+    // A staff/admin page a role cannot use lands on a named gate, not a blank shell.
+    const required = to.matched.find((record) => record.meta?.role)?.meta
+      ?.role as string | undefined
+    if (!required) return true
+    // Roles are unknown until getUserInfo resolves; gating on them then would
+    // bounce every first navigation, including a legitimately authorized one.
+    if (!user.value) return true
+    const roles = (user.value?.roles ?? []) as string[]
+    const satisfies =
+      required === 'administrator'
+        ? roles.includes('administrator')
+        : roles.includes('employee') ||
+          roles.includes('manager') ||
+          roles.includes('intern')
+    if (satisfies) return true
+    return {
+      path: '/no-access',
+      query: {
+        role: required,
+        lang: String(to.meta?.lang ?? ''),
+        next: to.fullPath
+      }
     }
   })
 

@@ -37,6 +37,8 @@ const lang: Language = {
   termsAndConditions: 'Terms and conditions',
   redirecting: 'Redirecting',
   account: {
+    pets: 'Pets',
+    bookings: 'Bookings',
     title: 'Account',
     fields: {
       email: 'Email',
@@ -710,6 +712,31 @@ const lang: Language = {
     failed: 'Connection failed'
   },
   labelsPage: { title: 'Labels' },
+  home: 'Home',
+  labelsBookings: 'Booking labels',
+  navigation: {
+    today: 'Today',
+    kennels: 'Kennels',
+    queue: 'Queue',
+    more: 'More',
+    rail: 'Sections',
+    switchRole: 'View as',
+    activeRole: 'Active role'
+  },
+  pageState: {
+    loading: 'Loading',
+    emptyFirstTitle: 'Nothing here yet',
+    emptyFirstBody: 'Add the first one to get started.',
+    emptyTitle: 'No results',
+    emptyBody: 'No matches for the current filters.',
+    clearFilters: 'Clear filters',
+    create: 'Add',
+    errorTitle: 'This page could not load',
+    retry: 'Retry',
+    noAccessTitle: 'Not available for this role',
+    noAccessBody: 'This page needs a role your account does not have.',
+    goHere: 'Go to the overview'
+  },
   document: { title: 'Documents' }
 }
 
