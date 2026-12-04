@@ -2,9 +2,14 @@
   <!-- The shell is Raster's, not the kit's: the rail's width, row height and active marker are
        design decisions, and inheriting them from Md3Layout meant inheriting MD3's chrome. -->
   <q-layout v-if="ready" view="lHh Lpr lFf">
-    <q-header v-if="$q.screen.lt.md">
+    <!-- The shell has a bar at every width: it says whose account this is and holds the overflow a
+         person reaches for (language, dark mode, terms). It carries no navigation — destinations are the
+         rail's — and it states the route's title only where the page has no head band of its own, so a
+         converted page is not titled twice. -->
+    <q-header>
       <q-toolbar>
         <q-btn
+          v-if="!$q.screen.gt.sm"
           flat
           dense
           round
@@ -12,7 +17,10 @@
           icon="i-mdi-menu"
           @click="leftDrawerOpen = !leftDrawerOpen"
         />
-        <q-toolbar-title> {{ title }} </q-toolbar-title>
+        <q-toolbar-title v-if="$q.screen.lt.md || !route.meta?.pageHeader">
+          {{ title }}
+        </q-toolbar-title>
+        <q-space v-else />
 
         <user-menu-button
           v-if="user"
@@ -83,22 +91,6 @@
             </template>
           </q-list>
         </q-scroll-area>
-        <!-- Who is signed in, pinned: the rail is the frame's own, so the account lives in it rather
-             than in a top bar the desktop no longer has. -->
-        <div class="raster-rail__actor">
-          <user-menu-button
-            v-if="user"
-            :aria-label="lang.account.title"
-            :user-route="userRoute"
-            :icons="{ person: 'i-mdi-person' }"
-            @sign-out="logout"
-          />
-          <login-button v-else @click="login" />
-          <span v-if="user" class="raster-rail__actor-name">{{
-            accountName
-          }}</span>
-          <shell-more-menu v-model:locale="locale" />
-        </div>
         <div v-if="!configuration.HIDE_BRANDING" class="raster-rail__brand">
           <petboarding-icon size="sm" />
           <span>Petboarding</span>
@@ -346,14 +338,6 @@ const userRoute = {
   name: userRouteKey
 }
 
-/** The person, not the page: `name` when the IdP has one, the address otherwise. */
-const accountName = computed(() => {
-  const account = user.value as
-    | { name?: string; given_name?: string; email?: string }
-    | undefined
-  return account?.name ?? account?.given_name ?? account?.email ?? ''
-})
-
 const title = computed(() => {
   // A key without a title (or no key at all) falls back to the site name, never blank.
   const key = route.meta?.lang
@@ -534,22 +518,6 @@ onMounted(async () => {
 .raster-rail__count {
   font: 600 11px/1 var(--q-font-family, system-ui);
   font-variant-numeric: tabular-nums;
-  color: var(--q-on-surface-variant, currentColor);
-}
-.raster-rail__actor {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 10px 6px 12px;
-  border-top: 1px solid var(--q-outline-variant, currentColor);
-}
-.raster-rail__actor-name {
-  flex: 1 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font: 500 12px/1.2 var(--q-font-family, system-ui);
   color: var(--q-on-surface-variant, currentColor);
 }
 .raster-rail__brand {

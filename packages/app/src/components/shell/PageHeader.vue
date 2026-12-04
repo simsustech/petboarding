@@ -22,13 +22,23 @@
       </q-breadcrumbs>
     </div>
 
-    <div class="row items-center no-wrap q-gutter-x-md">
-      <h1 class="page-header__title col q-my-none ellipsis">
+    <!-- One row while there is room for one: below 600px the actions are wider than what is left of
+         the title, so the title takes the line and the actions follow it (measured 390: "Frid…").
+         Wrapping rather than truncating, because a day's date is the page's identity. -->
+    <div
+      class="row items-center q-gutter-x-md"
+      :class="{ 'no-wrap': $q.screen.gt.xs }"
+    >
+      <h1
+        class="page-header__title q-my-none ellipsis"
+        :class="$q.screen.gt.xs ? 'col' : 'col-12'"
+      >
         {{ title }}
       </h1>
       <div
         v-if="$slots.actions"
         class="col-auto row no-wrap items-center q-gutter-x-sm"
+        :class="{ 'justify-between': !$q.screen.gt.xs }"
       >
         <slot name="actions" />
       </div>

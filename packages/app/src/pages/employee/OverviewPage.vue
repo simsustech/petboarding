@@ -8,8 +8,11 @@
       class="px-6 pt-5 pb-3 border-b border-[var(--q-outline-variant)]"
     >
       <template #actions>
+        <!-- `col` so the field takes the line it is given: on a 390px phone its intrinsic width is
+             376 and the printer button beside it pushed the pair 18px past the edge. -->
         <date-input
           ref="dateInputRef"
+          class="col"
           data-testid="date-input"
           :model-value="selectedDate"
           hide-bottom-space
