@@ -742,6 +742,12 @@ const lang: Language = {
     settings: 'Instellingen',
     allDestinations: 'Overige'
   },
+  context: {
+    needsYou: 'Wacht op jou',
+    nothingNeedsYou: 'Er wacht niets op je.',
+    approvals: 'Reserveringen om goed te keuren',
+    daycareConfirmations: 'Dagopvang om te bevestigen'
+  },
   pageState: {
     loading: 'Laden',
     emptyFirstTitle: 'Hier staat nog niets',

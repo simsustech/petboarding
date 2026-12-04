@@ -727,6 +727,12 @@ const lang: Language = {
     settings: 'Settings',
     allDestinations: 'Everything else'
   },
+  context: {
+    needsYou: 'Needs you',
+    nothingNeedsYou: 'Nothing needs you.',
+    approvals: 'Bookings to approve',
+    daycareConfirmations: 'Daycare to confirm'
+  },
   pageState: {
     loading: 'Loading',
     emptyFirstTitle: 'Nothing here yet',

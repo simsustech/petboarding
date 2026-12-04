@@ -2,14 +2,13 @@
   <!-- The shell is Raster's, not the kit's: the rail's width, row height and active marker are
        design decisions, and inheriting them from Md3Layout meant inheriting MD3's chrome. -->
   <q-layout v-if="ready" view="lHh Lpr lFf">
-    <q-header>
+    <q-header v-if="$q.screen.lt.md">
       <q-toolbar>
         <q-btn
-          v-if="!$q.screen.gt.sm"
           flat
           dense
           round
-          aria-label="Menu"
+          :aria-label="lang.navigation.rail"
           icon="i-mdi-menu"
           @click="leftDrawerOpen = !leftDrawerOpen"
         />
@@ -24,82 +23,7 @@
           @sign-out="logout"
         />
         <login-button v-else color="accent" @click="login" />
-        <q-btn icon="i-mdi-more-vert" flat :aria-label="lang.moreOptions">
-          <q-menu>
-            <q-list>
-              <q-item
-                clickable
-                href="/print/termsandconditions"
-                target="_blank"
-              >
-                <q-item-section avatar>
-                  <q-icon name="i-mdi-document" />
-                </q-item-section>
-                <q-item-section>
-                  <q-item-label>
-                    {{ lang.termsAndConditions }}
-                  </q-item-label>
-                </q-item-section>
-              </q-item>
-              <q-item clickable href="/print/privacypolicy" target="_blank">
-                <q-item-section avatar>
-                  <q-icon name="i-mdi-document" />
-                </q-item-section>
-                <q-item-section>
-                  <q-item-label>
-                    {{ lang.privacyPolicy }}
-                  </q-item-label>
-                </q-item-section>
-              </q-item>
-
-              <q-item
-                :href="`https://www.petboarding.app/${$q.lang.isoName === 'en-US' ? '' : $q.lang.isoName.slice(0, 2)}/guide/`"
-                target="_blank"
-              >
-                <q-item-section avatar>
-                  <q-icon name="i-mdi-link" />
-                </q-item-section>
-                <q-item-section>
-                  <q-item-label>{{ lang.documentation }}</q-item-label>
-                </q-item-section>
-              </q-item>
-              <q-item v-if="configuration.SUPPORT_EMAIL">
-                <q-item-section avatar>
-                  <q-icon name="i-mdi-email" />
-                </q-item-section>
-                <q-item-section>
-                  <q-item-label>
-                    {{ configuration.SUPPORT_EMAIL }}
-                  </q-item-label>
-                </q-item-section>
-              </q-item>
-
-              <q-language-select
-                :model-value="locale"
-                @update:model-value="updateLocale"
-                :language-imports="languageImports"
-                :locales="languageLocales"
-                is-item
-              />
-              <q-item>
-                <q-item-section>
-                  <q-item-label>
-                    {{ lang.darkMode }}
-                  </q-item-label>
-                </q-item-section>
-                <q-item-section side>
-                  <q-toggle
-                    :model-value="$q.dark.isActive"
-                    checked-icon="i-mdi-moon-and-stars"
-                    unchecked-icon="i-mdi-brightness-7"
-                    size="2em"
-                    @update:model-value="$q.dark.set"
-                  />
-                </q-item-section>
-              </q-item>
-            </q-list>
-          </q-menu>
-        </q-btn>
+        <shell-more-menu v-model:locale="locale" />
       </q-toolbar>
     </q-header>
 
@@ -117,51 +41,87 @@
       <template #mini>
         <navigation-rail :role="signedInRole" />
       </template>
-      <role-switch
-        v-if="user"
-        :roles="user.roles"
-        :model-value="activeRole"
-        @update:model-value="setActiveRole"
-      />
-      <q-scroll-area class="fit">
-        <q-list class="raster-rail__list">
-          <template v-for="entry in railGroups" :key="entry.group">
-            <q-item-label
-              v-if="groupLabel(entry.group)"
-              header
-              class="raster-rail__group"
-            >
-              {{ groupLabel(entry.group) }}
-            </q-item-label>
-            <q-item
-              v-for="destination in entry.destinations"
-              :key="destination.to"
-              clickable
-              :to="destination.to"
-              class="raster-rail__dest"
-              :class="{
-                'raster-rail__dest--active': isActive(destination.to)
-              }"
-            >
-              <q-item-section avatar>
-                <q-icon :name="destination.icon" size="16px" />
-              </q-item-section>
-              <q-item-section>
-                <q-item-label>{{ labelOf(destination) }}</q-item-label>
-              </q-item-section>
-              <q-item-section v-if="badgeFor(destination.to)" side>
-                <span class="raster-rail__count">{{
-                  badgeFor(destination.to)
-                }}</span>
-              </q-item-section>
-            </q-item>
-          </template>
-        </q-list>
+      <div class="column full-height no-wrap">
+        <role-switch
+          v-if="user"
+          :roles="user.roles"
+          :model-value="activeRole"
+          @update:model-value="setActiveRole"
+        />
+        <q-scroll-area class="col">
+          <q-list class="raster-rail__list">
+            <template v-for="entry in railGroups" :key="entry.group">
+              <q-item-label
+                v-if="groupLabel(entry.group)"
+                header
+                class="raster-rail__group"
+              >
+                {{ groupLabel(entry.group) }}
+              </q-item-label>
+              <q-item
+                v-for="destination in entry.destinations"
+                :key="destination.to"
+                clickable
+                :to="destination.to"
+                class="raster-rail__dest"
+                :class="{
+                  'raster-rail__dest--active': isActive(destination.to)
+                }"
+              >
+                <q-item-section avatar>
+                  <q-icon :name="destination.icon" size="16px" />
+                </q-item-section>
+                <q-item-section>
+                  <q-item-label>{{ labelOf(destination) }}</q-item-label>
+                </q-item-section>
+                <q-item-section v-if="badgeFor(destination.to)" side>
+                  <span class="raster-rail__count">{{
+                    badgeFor(destination.to)
+                  }}</span>
+                </q-item-section>
+              </q-item>
+            </template>
+          </q-list>
+        </q-scroll-area>
+        <!-- Who is signed in, pinned: the rail is the frame's own, so the account lives in it rather
+             than in a top bar the desktop no longer has. -->
+        <div class="raster-rail__actor">
+          <user-menu-button
+            v-if="user"
+            :aria-label="lang.account.title"
+            :user-route="userRoute"
+            :icons="{ person: 'i-mdi-person' }"
+            @sign-out="logout"
+          />
+          <login-button v-else @click="login" />
+          <span v-if="user" class="raster-rail__actor-name">{{
+            accountName
+          }}</span>
+          <shell-more-menu v-model:locale="locale" />
+        </div>
         <div v-if="!configuration.HIDE_BRANDING" class="raster-rail__brand">
           <petboarding-icon size="sm" />
           <span>Petboarding</span>
         </div>
-      </q-scroll-area>
+      </div>
+    </q-drawer>
+
+    <!-- The frame's second column: what the person is being asked to decide. Always present on a
+         desktop (a column that disappears is one nobody learns to read), a route that has nothing
+         to ask says so. Raster styles `q-drawer--right`, so the markup stays Quasar's. -->
+    <q-drawer
+      v-model="contextOpen"
+      side="right"
+      :width="320"
+      :breakpoint="1024"
+      show-if-above
+      aria-label="Context"
+    >
+      <context-column
+        :title="lang.context.needsYou"
+        :empty="lang.context.nothingNeedsYou"
+        :items="needsYou"
+      />
     </q-drawer>
 
     <q-page-container>
@@ -217,6 +177,10 @@ import { loadLang as loadModularApiQuasarComponentsCheckoutLang } from '@modular
 import NavigationRail from './NavigationRail.vue'
 import NavigationBar from './NavigationBar.vue'
 import RoleSwitch from './RoleSwitch.vue'
+import ContextColumn, {
+  type ContextItem
+} from '../components/shell/ContextColumn.vue'
+import ShellMoreMenu from '../components/shell/ShellMoreMenu.vue'
 import {
   GROUP_LABEL_KEY,
   groupedDestinations,
@@ -260,6 +224,11 @@ onClickOutside(drawerRef, () => {
   // A collapse on any outside click is a trap: the rail must collapse only when asked.
   if (!$q.screen.gt.sm) leftDrawerOpen.value = false
 })
+
+// The right column is open by default on a desktop; below its breakpoint Quasar keeps it off-screen
+// and `q-drawer--on-top` overlays it when the page opens it. A drawer initialised open on a phone is
+// an overlay the person did not ask for (proven in the layout PoC, 2026-12-04).
+const contextOpen = ref($q.screen.gt.sm)
 
 const isActive = (to: string) =>
   to === '/' ? route.path === '/' : route.path.startsWith(to)
@@ -333,6 +302,30 @@ const railGroups = computed(() => {
     : [{ group: 'OPERATE' as const, destinations: [HOME] }]
 })
 
+/**
+ * What the person is being asked to decide, in the frame's own words. Today that is the two
+ * approval queues a back office runs; a front-desk account has none, and the column says so rather
+ * than showing an empty panel. A record page will pass its own items here.
+ */
+const needsYou = computed<ContextItem[]>(() => {
+  const items: ContextItem[] = []
+  if (numberOfPendingBookings.value > 0) {
+    items.push({
+      to: '/admin/bookings',
+      label: lang.value.context.approvals,
+      count: numberOfPendingBookings.value
+    })
+  }
+  if (numberOfPendingDaycareDates.value > 0) {
+    items.push({
+      to: '/admin/daycare',
+      label: lang.value.context.daycareConfirmations,
+      count: numberOfPendingDaycareDates.value
+    })
+  }
+  return items
+})
+
 const badgeFor = (to: string): number | undefined => {
   if (to === '/admin/bookings' && numberOfPendingBookings.value > 0)
     return numberOfPendingBookings.value
@@ -352,6 +345,14 @@ const logout = () => {
 const userRoute = {
   name: userRouteKey
 }
+
+/** The person, not the page: `name` when the IdP has one, the address otherwise. */
+const accountName = computed(() => {
+  const account = user.value as
+    | { name?: string; given_name?: string; email?: string }
+    | undefined
+  return account?.name ?? account?.given_name ?? account?.email ?? ''
+})
 
 const title = computed(() => {
   // A key without a title (or no key at all) falls back to the site name, never blank.
@@ -533,6 +534,22 @@ onMounted(async () => {
 .raster-rail__count {
   font: 600 11px/1 var(--q-font-family, system-ui);
   font-variant-numeric: tabular-nums;
+  color: var(--q-on-surface-variant, currentColor);
+}
+.raster-rail__actor {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px 6px 12px;
+  border-top: 1px solid var(--q-outline-variant, currentColor);
+}
+.raster-rail__actor-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 500 12px/1.2 var(--q-font-family, system-ui);
   color: var(--q-on-surface-variant, currentColor);
 }
 .raster-rail__brand {

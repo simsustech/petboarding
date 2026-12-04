@@ -1,0 +1,38 @@
+<template>
+  <!-- The right column: what the person is being asked to decide, always present on a desktop.
+       It is not a second list of the page's rows and it is not a dashboard; a route that has
+       nothing to ask leaves it saying so, which is a fact worth reading rather than an empty box.
+       No classes of its own: the drawer is `q-drawer--right`, and Raster styles that. -->
+  <div class="column full-height">
+    <q-item-label header tag="div" class="q-px-md q-pt-sm q-pb-xs">
+      {{ title }}
+    </q-item-label>
+    <q-list v-if="items.length > 0" separator>
+      <q-item v-for="item in items" :key="item.to" clickable :to="item.to">
+        <q-item-section>
+          <q-item-label>{{ item.label }}</q-item-label>
+        </q-item-section>
+        <q-item-section v-if="item.count !== undefined" side>
+          <q-item-label caption>{{ item.count }}</q-item-label>
+        </q-item-section>
+      </q-item>
+    </q-list>
+    <div v-else class="q-px-md q-py-md">
+      <q-item-label caption>{{ empty }}</q-item-label>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+export interface ContextItem {
+  to: string
+  label: string
+  count?: number
+}
+
+defineProps<{
+  title: string
+  empty: string
+  items: ContextItem[]
+}>()
+</script>

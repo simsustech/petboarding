@@ -686,6 +686,12 @@ export interface Language {
     switchRole: string
     activeRole: string
   }
+  context: {
+    needsYou: string
+    nothingNeedsYou: string
+    approvals: string
+    daycareConfirmations: string
+  }
   pageState: {
     loading: string
     emptyFirstTitle: string
