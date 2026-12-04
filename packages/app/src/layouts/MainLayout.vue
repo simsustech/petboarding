@@ -106,10 +106,10 @@
     <q-drawer
       ref="drawerRef"
       v-model="leftDrawerOpen"
-      :width="244"
+      :width="232"
       :mini-width="64"
       :mini="miniState"
-      mini-to-overlay
+      :mini-to-overlay="false"
       show-if-above
       :breakpoint="1023"
       class="raster-rail"
@@ -126,7 +126,11 @@
       <q-scroll-area class="fit">
         <q-list class="raster-rail__list">
           <template v-for="entry in railGroups" :key="entry.group">
-            <q-item-label header class="raster-rail__group">
+            <q-item-label
+              v-if="groupLabel(entry.group)"
+              header
+              class="raster-rail__group"
+            >
               {{ groupLabel(entry.group) }}
             </q-item-label>
             <q-item
@@ -253,22 +257,27 @@ const toggleLeftDrawer = (value?: boolean) => {
 }
 
 onClickOutside(drawerRef, () => {
-  if ($q.screen.gt.sm) toggleLeftDrawer(false)
+  // A collapse on any outside click is a trap: the rail must collapse only when asked.
+  if (!$q.screen.gt.sm) leftDrawerOpen.value = false
 })
 
 const isActive = (to: string) =>
   to === '/' ? route.path === '/' : route.path.startsWith(to)
 
-const groupLabel = (group: NavGroup) =>
-  String(
-    labelFor(
-      lang.value as unknown as Record<string, unknown>,
-      GROUP_LABEL_KEY[group]
-    )
-  )
+// A label is optional: the signed-out drawer shows a single Home destination under a group that no
+// role owns, and reading `GROUP_LABEL_KEY` for it returned `undefined` — `labelFor` then called
+// `undefined.split`, which threw on first paint and stopped the layout before the page rendered.
+// The expanded rail never ran this path before, because the app opened collapsed.
+const groupLabel = (group: NavGroup): string => {
+  const key = GROUP_LABEL_KEY[group]
+  if (!key) return ''
+  return String(labelFor(lang.value as unknown as Record<string, unknown>, key))
+}
 
 onMounted(() => {
-  if ($q.screen.gt.sm) toggleLeftDrawer(false)
+  // The rail opens expanded. It used to open collapsed with `mini-to-overlay`, which drew a 244px
+  // rail over a page that had reserved only 64px — the first column of every page sat under it.
+  if ($q.screen.gt.sm) leftDrawerOpen.value = true
 })
 
 const labelOf = (destination: Destination) =>

@@ -1,197 +1,162 @@
 <template>
-  <q-page padding class="q-gutter-md">
-    <q-toolbar>
-      <date-input
-        ref="dateInputRef"
-        data-testid="date-input"
-        :model-value="selectedDate"
-        hide-bottom-space
-        :label="lang.kennellayout.labels.date"
-        format="DD-MM-YYYY"
-        clearable
-        :date="{
-          noUnset: true,
-          firstDayOfWeek: '1'
-        }"
-        :icons="{
-          event: 'i-mdi-event',
-          clear: 'i-mdi-clear'
-        }"
-        @update:model-value="setDate"
-      >
-      </date-input>
-      <!-- <q-input
-        ref="dateInputRef"
-        :model-value="selectedDate"
-        class="q-mr-md"
-        filled
-        mask="date"
-        :rules="['date']"
-        @update:model-value="setDate"
-      >
-        <template #append>
-          <q-icon name="i-mdi-event" class="cursor-pointer">
-            <q-popup-proxy
-              cover
-              transition-show="scale"
-              transition-hide="scale"
-            >
-              <q-date
-                :model-value="selectedDate"
-                first-day-of-week="1"
-                @update:model-value="setDate"
-              >
-                <div class="row items-center justify-end">
-                  <q-btn v-close-popup label="Close" color="primary" flat />
-                </div>
-              </q-date>
-            </q-popup-proxy>
-          </q-icon>
-        </template>
-      </q-input> -->
-      <q-btn-dropdown icon="i-mdi-printer" outline>
-        <q-list>
-          <q-item clickable @click="printPage">
-            <q-item-section>
-              <q-item-label> {{ lang.page }} </q-item-label>
-            </q-item-section>
-          </q-item>
-          <q-item
-            :to="`/print/bookings/${(arrivalsData || [])
-              .map((booking) => booking.id)
-              .join('/')}`"
-          >
-            <q-item-section>
-              <q-item-label>
-                {{ lang.booking.title }}
-              </q-item-label>
-            </q-item-section>
-          </q-item>
-          <q-item
-            :to="`/print/pets/${(arrivalsData || [])
-              .map((booking) => booking.pets.map((pet) => pet.id).join('/'))
-              .join('/')}`"
-          >
-            <q-item-section>
-              <q-item-label>
-                {{ lang.pet.title }}
-              </q-item-label>
-            </q-item-section>
-          </q-item>
-        </q-list>
-      </q-btn-dropdown>
-    </q-toolbar>
-
-    <div id="print-area">
-      <div class="grid grid-cols-24 gap-3">
-        <q-card class="col-span-24 sm:col-span-12">
-          <q-card-section class="text-h6">
-            {{ lang.booking.arrivals }}
-          </q-card-section>
+  <!-- The frame is Raster's: the page owns its head band, sections are bands of rows, and no card
+       wraps a list. `q-page--flush` states that the page supplies its own insets. -->
+  <q-page class="q-page--flush">
+    <page-header
+      :title="formattedDate"
+      :context="lang.booking.title"
+      class="px-6 pt-5 pb-3 border-b border-[var(--q-outline-variant)]"
+    >
+      <template #actions>
+        <date-input
+          ref="dateInputRef"
+          data-testid="date-input"
+          :model-value="selectedDate"
+          hide-bottom-space
+          :label="lang.kennellayout.labels.date"
+          format="DD-MM-YYYY"
+          clearable
+          :date="{ noUnset: true, firstDayOfWeek: '1' }"
+          :icons="{ event: 'i-mdi-event', clear: 'i-mdi-clear' }"
+          @update:model-value="setDate"
+        />
+        <q-btn-dropdown icon="i-mdi-printer" outline no-caps>
           <q-list>
-            <div
-              v-for="openingTime in sortedOpeningTimes"
-              :key="openingTime.id"
-            >
-              <q-item-label header>
-                {{ openingTime.name }}
-              </q-item-label>
-              <booking-item
-                v-for="booking in (arrivalsData || []).filter(
-                  (booking) => booking.startTimeId === openingTime.id
-                )"
-                :key="booking.id"
-                :model-value="booking"
-                @open-customer="
-                  ({ id }) => router.push(`/employee/customers/${id}`)
-                "
-                @open-booking="
-                  ({ id }) => router.push(`/employee/bookings/${id}`)
-                "
-                @open-pets="
-                  ({ ids }) => router.push(`/employee/pets/${ids.join('/')}`)
-                "
-              ></booking-item>
-            </div>
-          </q-list>
-        </q-card>
-
-        <q-card class="col-span-24 sm:col-span-12">
-          <q-card-section class="text-h6">
-            {{ lang.booking.departures }}
-          </q-card-section>
-          <q-list>
-            <div
-              v-for="openingTime in sortedOpeningTimes"
-              :key="openingTime.id"
-            >
-              <q-item-label header>
-                {{ openingTime.name }}
-              </q-item-label>
-              <booking-item
-                v-for="booking in (departuresData || []).filter(
-                  (booking) => booking.endTimeId === openingTime.id
-                )"
-                :key="booking.id"
-                :model-value="booking"
-                @open-booking="
-                  ({ id }) => router.push(`/employee/bookings/${id}`)
-                "
-                @open-pets="
-                  ({ ids }) => router.push(`/employee/pets/${ids.join('/')}`)
-                "
-              ></booking-item>
-            </div>
-          </q-list>
-        </q-card>
-
-        <q-card class="col-span-24 sm:col-span-12">
-          <q-card-section class="text-h6">
-            {{ lang.daycare.title }}
-          </q-card-section>
-          <q-list>
-            <q-item
-              v-for="daycareDate in daycareDatesData"
-              :key="daycareDate.id"
-            >
-              <q-item-section avatar>
-                <q-icon
-                  v-if="
-                    daycareDate.customerDaycareSubscription?.status ===
-                    CUSTOMER_DAYCARE_SUBSCRIPTION_STATUS.PAID
-                  "
-                  name="i-mdi-dollar"
-                  color="green"
-                />
-              </q-item-section>
+            <q-item clickable @click="printPage">
               <q-item-section>
-                <q-item-label>
-                  {{ getPetsFromDaycareDate(daycareDate.pets) }}
-                </q-item-label>
-                <q-item-label caption>
-                  {{ daycareDate.customer.lastName }}
-                </q-item-label>
+                <q-item-label>{{ lang.page }}</q-item-label>
               </q-item-section>
-              <q-menu context-menu>
-                <q-list dense>
-                  <q-item
-                    clickable
-                    :to="`/employee/pets/${daycareDate.pets
-                      .map((pet) => pet.id)
-                      .join('/')}`"
-                  >
-                    <q-item-section>
-                      <q-item-label>{{
-                        lang.booking.messages.openPets
-                      }}</q-item-label>
-                    </q-item-section>
-                  </q-item>
-                </q-list>
-              </q-menu>
+            </q-item>
+            <q-item
+              :to="`/print/bookings/${(arrivalsData || [])
+                .map((booking) => booking.id)
+                .join('/')}`"
+            >
+              <q-item-section>
+                <q-item-label>{{ lang.booking.title }}</q-item-label>
+              </q-item-section>
+            </q-item>
+            <q-item
+              :to="`/print/pets/${(arrivalsData || [])
+                .map((booking) => booking.pets.map((pet) => pet.id).join('/'))
+                .join('/')}`"
+            >
+              <q-item-section>
+                <q-item-label>{{ lang.pet.title }}</q-item-label>
+              </q-item-section>
             </q-item>
           </q-list>
-        </q-card>
-      </div>
+        </q-btn-dropdown>
+      </template>
+
+      <!-- the day's numbers as a sentence: read in one glance, not four tiles -->
+      <template #filters>
+        <div
+          class="flex items-center gap-3 text-[12.5px] text-[var(--q-on-surface-variant)]"
+        >
+          <span>
+            <b class="font-mono text-[13px] text-[var(--q-on-surface)]">{{
+              (arrivalsData || []).length
+            }}</b>
+            {{ lang.booking.arrivals.toLowerCase() }}
+          </span>
+          <span class="pl-3 border-l border-[var(--q-outline-variant)]">
+            <b class="font-mono text-[13px] text-[var(--q-on-surface)]">{{
+              (departuresData || []).length
+            }}</b>
+            {{ lang.booking.departures.toLowerCase() }}
+          </span>
+          <span class="pl-3 border-l border-[var(--q-outline-variant)]">
+            <b class="font-mono text-[13px] text-[var(--q-on-surface)]">{{
+              (daycareDatesData || []).length
+            }}</b>
+            {{ lang.daycare.title.toLowerCase() }}
+          </span>
+        </div>
+      </template>
+    </page-header>
+
+    <div id="print-area" class="pb-6">
+      <section v-for="band in bands" :key="band.key" class="px-6 pt-4">
+        <div class="flex items-center gap-2 pb-2">
+          <h2>{{ band.title }}</h2>
+          <span
+            class="font-mono text-[10.5px] text-[var(--q-on-surface-variant)]"
+            >{{ band.count }}</span
+          >
+        </div>
+        <q-list separator>
+          <template v-for="group in band.groups" :key="group.id">
+            <q-item-label
+              header
+              class="text-[10px] uppercase tracking-[0.09em]"
+            >
+              {{ group.name }}
+            </q-item-label>
+            <booking-item
+              v-for="booking in group.rows"
+              :key="booking.id"
+              :model-value="booking"
+              @open-customer="
+                ({ id }) => router.push(`/employee/customers/${id}`)
+              "
+              @open-booking="
+                ({ id }) => router.push(`/employee/bookings/${id}`)
+              "
+              @open-pets="
+                ({ ids }) => router.push(`/employee/pets/${ids.join('/')}`)
+              "
+            />
+          </template>
+        </q-list>
+      </section>
+
+      <section class="px-6 pt-5">
+        <div class="flex items-center gap-2 pb-2">
+          <h2>{{ lang.daycare.title }}</h2>
+          <span
+            class="font-mono text-[10.5px] text-[var(--q-on-surface-variant)]"
+            >{{ (daycareDatesData || []).length }}</span
+          >
+        </div>
+        <q-list separator>
+          <q-item v-for="daycareDate in daycareDatesData" :key="daycareDate.id">
+            <q-item-section avatar>
+              <q-icon
+                v-if="
+                  daycareDate.customerDaycareSubscription?.status ===
+                  CUSTOMER_DAYCARE_SUBSCRIPTION_STATUS.PAID
+                "
+                name="i-mdi-dollar"
+              />
+            </q-item-section>
+            <q-item-section>
+              <q-item-label>{{
+                getPetsFromDaycareDate(daycareDate.pets)
+              }}</q-item-label>
+              <q-item-label caption>
+                {{ daycareDate.customer.lastName }}
+              </q-item-label>
+            </q-item-section>
+            <q-menu context-menu>
+              <q-list dense>
+                <q-item
+                  clickable
+                  :to="`/employee/pets/${daycareDate.pets
+                    .map((pet) => pet.id)
+                    .join('/')}`"
+                >
+                  <q-item-section>
+                    <q-item-label>{{
+                      lang.booking.messages.openPets
+                    }}</q-item-label>
+                  </q-item-section>
+                </q-item>
+              </q-list>
+            </q-menu>
+          </q-item>
+        </q-list>
+      </section>
     </div>
   </q-page>
 </template>
@@ -206,6 +171,7 @@ export default {
 import { computed, onMounted, ref, watch } from 'vue'
 import { QInput, date as dateUtil } from 'quasar'
 import BookingItem from '../../components/booking/BookingItem.vue'
+import PageHeader from '../../components/shell/PageHeader.vue'
 import type { Pet } from '@petboarding/api/zod'
 import { CUSTOMER_DAYCARE_SUBSCRIPTION_STATUS } from '@petboarding/tools/constants'
 import { useRouter, useRoute, onBeforeRouteUpdate } from 'vue-router'
@@ -307,6 +273,43 @@ const sortedOpeningTimes = computed(() => {
     )
   }
   return []
+})
+
+const formattedDate = computed(() =>
+  dateUtil.formatDate(selectedDate.value, 'dddd D MMMM')
+)
+
+/**
+ * Two bands share one row grammar, grouped by the moment the band is about: an arrival belongs to
+ * its start time, a departure to its end time. A moment with no rows is dropped — a group label
+ * over an empty list is a section heading for nothing (it rendered four of them on 4 December).
+ */
+const groupByMoment = (rows: { [key: string]: unknown }[], field: string) =>
+  sortedOpeningTimes.value
+    .map((moment) => ({
+      id: moment.id,
+      name: moment.name,
+      rows: rows.filter((row) => row[field] === moment.id)
+    }))
+    .filter((group) => group.rows.length > 0)
+
+const bands = computed(() => {
+  const arrivals = arrivalsData.value || []
+  const departures = departuresData.value || []
+  return [
+    {
+      key: 'arrivals',
+      title: lang.value.booking.arrivals,
+      count: arrivals.length,
+      groups: groupByMoment(arrivals, 'startTimeId')
+    },
+    {
+      key: 'departures',
+      title: lang.value.booking.departures,
+      count: departures.length,
+      groups: groupByMoment(departures, 'endTimeId')
+    }
+  ]
 })
 
 const getPetsFromDaycareDate = (pets: Pet[]) =>
