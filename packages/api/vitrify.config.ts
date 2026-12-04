@@ -1,4 +1,5 @@
 import type { VitrifyConfig } from 'vitrify'
+import { ReviewPlugin } from 'vitrify/plugins'
 import { getCertificate } from '@vitejs/plugin-basic-ssl'
 import { loadEnv } from 'vite'
 
@@ -7,6 +8,21 @@ export default async function ({ mode, command }): Promise<VitrifyConfig> {
 
   const config: VitrifyConfig = {
     vitrify: {
+      plugins: [
+        // The review loop's server is this dev server, on this origin. It lives here because THIS is
+        // the process a reviewer's browser talks to — `vitrify dev -m fastify` serves the app and the
+        // API together, which is the one-origin shape the app's OIDC identity requires.
+        {
+          plugin: ReviewPlugin,
+          options: {
+            // Absolute: `dir` is resolved against vite's root, and this process's root differs from
+            // the app package's, so a relative path made GET and POST read different files.
+            dir: new URL('../../.pi/review/raster-v2', import.meta.url)
+              .pathname,
+            title: 'Petboarding — Raster v2'
+          }
+        }
+      ],
       lang: env.VITE_LANG,
       hooks: {
         onSetup: [new URL('src/setup.ts', import.meta.url)]

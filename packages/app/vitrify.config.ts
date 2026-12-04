@@ -150,7 +150,10 @@ export default async function ({
         {
           plugin: ReviewPlugin,
           options: {
-            dir: '.pi/review/raster-v2',
+            // The same journal the API-side ReviewPlugin names. Absolute for the same reason: in
+            // `-m fastify` this app is served BY packages/api, so a relative dir would differ.
+            dir: new URL('../../.pi/review/raster-v2', import.meta.url)
+              .pathname,
             title: 'Petboarding — Raster v2'
           }
         }
