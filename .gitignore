@@ -28,6 +28,8 @@ docker-compose.*.override.yaml
 .pi/changes/
 .pi/reports/
 .pi/mockups/
+# Review journals: per-run state, one dir per review task (see vitrify's ReviewPlugin)
+**/.pi/review/
 # Review-loop sessions: journals, certs and their status line
 .pi/review/
 .pi/review-loop-status.md
@@ -41,5 +43,7 @@ handoff/
 .pi/reports/
 # Forecast pages for a report: rendered images and the HTML they load.
 .pi/mockups/
+# Review journals: per-run state, one dir per review task (see vitrify's ReviewPlugin)
+**/.pi/review/
 showcase/*/*.png
 showcase/*/!(*.md)

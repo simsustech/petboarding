@@ -3,7 +3,8 @@ import {
   PiniaPlugin,
   type PiniaPluginOptions,
   QuasarPlugin,
-  type QuasarPluginOptions
+  type QuasarPluginOptions,
+  ReviewPlugin
 } from 'vitrify/plugins'
 import { getCertificate } from '@vitejs/plugin-basic-ssl'
 import QuasarComponentsPlugin from '@simsustech/quasar-components/vite-plugin'
@@ -141,6 +142,17 @@ export default async function ({
         {
           plugin: PiniaPlugin,
           options: { colada: true } as PiniaPluginOptions
+        },
+        // Dev only: the app's own origin is the review session's origin. That matters here rather
+        // than anywhere else — this app derives its cookies, CORS and OIDC issuer from the host the
+        // browser used (API_HOST/VITE_API_HOST), so a review proxied through another origin would
+        // hand the reviewer a signed-out page. One journal per review task.
+        {
+          plugin: ReviewPlugin,
+          options: {
+            dir: '.pi/review/raster-v2',
+            title: 'Petboarding — Raster v2'
+          }
         }
       ],
       lang: env.VITE_LANG?.includes('en')
