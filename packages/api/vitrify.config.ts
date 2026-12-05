@@ -17,8 +17,7 @@ export default async function ({ mode, command }): Promise<VitrifyConfig> {
           options: {
             // Absolute: `dir` is resolved against vite's root, and this process's root differs from
             // the app package's, so a relative path made GET and POST read different files.
-            dir: new URL('../../.pi/review/raster-v2', import.meta.url)
-              .pathname,
+            dir: new URL('../../.review/raster-v2', import.meta.url).pathname,
             title: 'Petboarding — Raster v2'
           }
         }
