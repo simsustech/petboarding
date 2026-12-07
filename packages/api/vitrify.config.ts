@@ -8,15 +8,16 @@ export default async function ({ mode, command }): Promise<VitrifyConfig> {
 
   const config: VitrifyConfig = {
     vitrify: {
+      // The review plugin mounts HERE, and only here. `vitrify dev -m fastify` serves this config's
+      // Vite instance on the fastify server, so this is the chain whose routes are reachable; the
+      // app package's config also names it, and two instances over one journal was a real bug (the
+      // one that received the POSTs was not the one answering the GETs).
       plugins: [
-        // The review loop's server is this dev server, on this origin. It lives here because THIS is
-        // the process a reviewer's browser talks to — `vitrify dev -m fastify` serves the app and the
-        // API together, which is the one-origin shape the app's OIDC identity requires.
         {
           plugin: ReviewPlugin,
           options: {
-            // Absolute: `dir` is resolved against vite's root, and this process's root differs from
-            // the app package's, so a relative path made GET and POST read different files.
+            // Absolute: `dir` resolves against vite's root, and in this shape the process's root and
+            // the app package's differ, so a relative path made GET and POST read different files.
             dir: new URL('../../.review/raster-v2', import.meta.url).pathname,
             title: 'Petboarding — Raster v2'
           }

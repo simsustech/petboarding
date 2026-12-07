@@ -39,7 +39,10 @@ function isBase32(input: string) {
 /**
  * Only used in SSR/SSG
  */
-export default async function (fastify: FastifyInstance) {
+export default async function (
+  fastify: FastifyInstance,
+  options?: { mode?: string; port?: number }
+) {
   const host = config.apiHost
   const OTP_SECRET = config.otpSecret
 
@@ -287,8 +290,13 @@ export default async function (fastify: FastifyInstance) {
     })
   })
 
+  // No `vite` passed: this app renders from its own build, so the SSR plugin starts the Vite that
+  // does it (rooted at packages/app, where the Vue app lives). That server is the page's module
+  // graph, so its HMR socket has to ride the port fastify listens on — the plugin shares fastify's
+  // server rather than opening a side port, which is what collided with the outer server's.
   await fastify.register(appSsrPlugin, {
     host,
+    port: options?.port,
     onAppRendered: hooks.appOnAppRendered
   })
 

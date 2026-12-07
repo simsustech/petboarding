@@ -140,22 +140,23 @@ export default async function ({
           options: quasarConf as QuasarPluginOptions
         },
         {
-          plugin: PiniaPlugin,
-          options: { colada: true } as PiniaPluginOptions
-        },
-        // Dev only: the app's own origin is the review session's origin. That matters here rather
-        // than anywhere else — this app derives its cookies, CORS and OIDC issuer from the host the
-        // browser used (API_HOST/VITE_API_HOST), so a review proxied through another origin would
-        // hand the reviewer a signed-out page. One journal per review task.
-        {
           plugin: ReviewPlugin,
           options: {
-            // The same journal the API-side ReviewPlugin names. Absolute for the same reason: in
-            // `-m fastify` this app is served BY packages/api, so a relative dir would differ.
+            // The same journal the API config names; absolute for the same reason (the two servers
+            // have different roots, and a shared registry key needs the same resolved path).
             dir: new URL('../../.review/raster-v2', import.meta.url).pathname,
             title: 'Petboarding — Raster v2'
           }
+        },
+        {
+          plugin: PiniaPlugin,
+          options: { colada: true } as PiniaPluginOptions
         }
+        // Mounted here as well as in packages/api, deliberately. `-m fastify` runs two Vite servers
+        // over this app: the outer one (root packages/api) and the one the SSR plugin starts to
+        // render the document (root packages/app). The document's plugin chain is what injects the
+        // error capture, so the plugin has to exist in BOTH — and share one API, which it does now:
+        // `createReviewApi` is one instance per journal dir, so two mounts cannot diverge.
       ],
       lang: env.VITE_LANG?.includes('en')
         ? env.VITE_LANG
