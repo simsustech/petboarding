@@ -44,17 +44,26 @@ const bus = new EventBus<{
 provide<EventBus>('bus', bus)
 
 const configuration = useConfiguration()
-watch(configuration, (newVal) => {
-  const tones = tokenTones()
-  setThemeColors({
-    ...newVal.THEME_COLORS,
-    // ADR 005: the status and alert tones are product constants — a deployment's
-    // source colour must not re-hue "approved" — so they merge *over* the
-    // configured colours, and they apply even when nothing is configured.
-    light: { ...newVal.THEME_COLORS?.light, ...tones.light },
-    dark: { ...newVal.THEME_COLORS?.dark, ...tones.dark }
-  })
-})
+// Written to a browser stylesheet, so never during the server render; `immediate` because the
+// configuration is loaded before the app mounts (bootstrap.ts) — the ref is already populated here
+// and a non-immediate watcher never fires, leaving the theme on the preset's build-time defaults.
+if (!import.meta.env.SSR) {
+  watch(
+    configuration,
+    (newVal) => {
+      const tones = tokenTones()
+      setThemeColors({
+        ...newVal.THEME_COLORS,
+        // ADR 005: the status and alert tones are product constants — a deployment's
+        // source colour must not re-hue "approved" — so they merge *over* the
+        // configured colours, and they apply even when nothing is configured.
+        light: { ...newVal.THEME_COLORS?.light, ...tones.light },
+        dark: { ...newVal.THEME_COLORS?.dark, ...tones.dark }
+      })
+    },
+    { immediate: true }
+  )
+}
 
 useMeta(() => {
   return {
