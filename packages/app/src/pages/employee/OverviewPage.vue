@@ -8,15 +8,14 @@
       class="px-6 pt-5 pb-3 border-b border-[var(--q-outline-variant)]"
     >
       <template #actions>
-        <!-- `col` so the field takes the line it is given: on a 390px phone its intrinsic width is
-             376 and the printer button beside it pushed the pair 18px past the edge. -->
+        <!-- The field carries its own label inside the control; a floating label would put a second
+             line above the value and make the field taller than the page title it sits beside. -->
         <date-input
           ref="dateInputRef"
           class="col"
           data-testid="date-input"
           :model-value="selectedDate"
           hide-bottom-space
-          :label="lang.kennellayout.labels.date"
           format="DD-MM-YYYY"
           clearable
           :date="{ noUnset: true, firstDayOfWeek: '1' }"
@@ -81,84 +80,102 @@
 
     <div id="print-area" class="pb-6">
       <section v-for="band in bands" :key="band.key" class="px-6 pt-4">
-        <div class="flex items-center gap-2 pb-2">
-          <h2>{{ band.title }}</h2>
-          <span
-            class="font-mono text-[10.5px] text-[var(--q-on-surface-variant)]"
-            >{{ band.count }}</span
+        <!-- A band is a box, not a heading over a list. Its header is the box's own edge: tinted, ruled,
+             and the only thing in the page that recurs, so three bands read as three sections instead of
+             one flat run of rows. -->
+        <div
+          class="border border-solid border-[var(--q-outline-variant)] rounded-[3px] overflow-hidden"
+        >
+          <div
+            class="flex items-center gap-2 px-3 min-h-[34px] bg-[var(--q-surface-container-low)] border-b border-[var(--q-outline-variant)]"
           >
-        </div>
-        <q-list separator>
-          <template v-for="group in band.groups" :key="group.id">
-            <q-item-label
-              header
-              class="text-[10px] uppercase tracking-[0.09em]"
+            <h2>{{ band.title }}</h2>
+            <span
+              class="font-mono text-[10.5px] text-[var(--q-on-surface-variant)]"
+              >{{ band.count }}</span
             >
-              {{ group.name }}
-            </q-item-label>
-            <booking-item
-              v-for="booking in group.rows"
-              :key="booking.id"
-              :model-value="booking"
-              @open-customer="
-                ({ id }) => router.push(`/employee/customers/${id}`)
-              "
-              @open-booking="
-                ({ id }) => router.push(`/employee/bookings/${id}`)
-              "
-              @open-pets="
-                ({ ids }) => router.push(`/employee/pets/${ids.join('/')}`)
-              "
-            />
-          </template>
-        </q-list>
+          </div>
+          <q-list separator>
+            <template v-for="group in band.groups" :key="group.id">
+              <q-item-label
+                header
+                class="text-[10px] uppercase tracking-[0.09em]"
+              >
+                {{ group.name }}
+              </q-item-label>
+              <booking-item
+                v-for="booking in group.rows"
+                :key="booking.id"
+                :model-value="booking"
+                @open-customer="
+                  ({ id }) => router.push(`/employee/customers/${id}`)
+                "
+                @open-booking="
+                  ({ id }) => router.push(`/employee/bookings/${id}`)
+                "
+                @open-pets="
+                  ({ ids }) => router.push(`/employee/pets/${ids.join('/')}`)
+                "
+              />
+            </template>
+          </q-list>
+        </div>
       </section>
 
-      <section class="px-6 pt-5">
-        <div class="flex items-center gap-2 pb-2">
-          <h2>{{ lang.daycare.title }}</h2>
-          <span
-            class="font-mono text-[10.5px] text-[var(--q-on-surface-variant)]"
-            >{{ (daycareDatesData || []).length }}</span
+      <section class="px-6 pt-4">
+        <div
+          class="border border-solid border-[var(--q-outline-variant)] rounded-[3px] overflow-hidden"
+        >
+          <div
+            class="flex items-center gap-2 px-3 min-h-[34px] bg-[var(--q-surface-container-low)] border-b border-[var(--q-outline-variant)]"
           >
+            <h2>{{ lang.daycare.title }}</h2>
+            <span
+              class="font-mono text-[10.5px] text-[var(--q-on-surface-variant)]"
+              >{{ (daycareDatesData || []).length }}</span
+            >
+          </div>
+          <q-list separator>
+            <q-item
+              v-for="daycareDate in daycareDatesData"
+              :key="daycareDate.id"
+            >
+              <q-item-section avatar>
+                <q-icon
+                  v-if="
+                    daycareDate.customerDaycareSubscription?.status ===
+                    CUSTOMER_DAYCARE_SUBSCRIPTION_STATUS.PAID
+                  "
+                  name="i-mdi-dollar"
+                />
+              </q-item-section>
+              <q-item-section>
+                <q-item-label>{{
+                  getPetsFromDaycareDate(daycareDate.pets)
+                }}</q-item-label>
+                <q-item-label caption>
+                  {{ daycareDate.customer.lastName }}
+                </q-item-label>
+              </q-item-section>
+              <q-menu context-menu>
+                <q-list dense>
+                  <q-item
+                    clickable
+                    :to="`/employee/pets/${daycareDate.pets
+                      .map((pet) => pet.id)
+                      .join('/')}`"
+                  >
+                    <q-item-section>
+                      <q-item-label>{{
+                        lang.booking.messages.openPets
+                      }}</q-item-label>
+                    </q-item-section>
+                  </q-item>
+                </q-list>
+              </q-menu>
+            </q-item>
+          </q-list>
         </div>
-        <q-list separator>
-          <q-item v-for="daycareDate in daycareDatesData" :key="daycareDate.id">
-            <q-item-section avatar>
-              <q-icon
-                v-if="
-                  daycareDate.customerDaycareSubscription?.status ===
-                  CUSTOMER_DAYCARE_SUBSCRIPTION_STATUS.PAID
-                "
-                name="i-mdi-dollar"
-              />
-            </q-item-section>
-            <q-item-section>
-              <q-item-label>{{
-                getPetsFromDaycareDate(daycareDate.pets)
-              }}</q-item-label>
-              <q-item-label caption>
-                {{ daycareDate.customer.lastName }}
-              </q-item-label>
-            </q-item-section>
-            <q-menu context-menu>
-              <q-list dense>
-                <q-item
-                  clickable
-                  :to="`/employee/pets/${daycareDate.pets
-                    .map((pet) => pet.id)
-                    .join('/')}`"
-                >
-                  <q-item-section>
-                    <q-item-label>{{
-                      lang.booking.messages.openPets
-                    }}</q-item-label>
-                  </q-item-section>
-                </q-item>
-              </q-list>
-            </q-menu>
-          </q-item>
-        </q-list>
       </section>
     </div>
   </q-page>
