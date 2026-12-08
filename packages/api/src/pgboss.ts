@@ -63,6 +63,16 @@ export const initialize = async ({ fastify }: { fastify: FastifyInstance }) => {
     schema: 'pgboss_v11'
   })
 
+  // PgBoss is an EventEmitter that emits `error` for anything a worker throws,
+  // including a transient database failure. Node rethrows an `error` emission
+  // nobody listens to, which took the whole API down mid-request (seen as
+  // "getaddrinfo EAI_AGAIN database" and "Connection terminated due to
+  // connection timeout" killing `serve`). Log it and let the queue's own
+  // backoff retry; the process must survive a database blip.
+  boss.on('error', (error) => {
+    fastify.log.error({ err: error }, 'pg-boss reported an error')
+  })
+
   await boss.start()
 
   const downPaymentWorker = createDownPaymentWorker({ fastify })
