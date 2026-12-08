@@ -46,7 +46,10 @@
           :disabled-after="disabledAfter"
           :style="{
             height: '100%',
-            'min-width': '600px'
+            // No min-width: the grid is seven columns and it can lay them out in whatever the band
+            // gives it. A fixed 600px only mattered below that width, where it was clipped by the
+            // band instead of being scrollable (measured at 390: Wednesday onwards unreachable).
+            'min-width': '0'
           }"
           @change="onChange"
           @moved="onMoved"

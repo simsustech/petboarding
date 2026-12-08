@@ -1,163 +1,170 @@
 <template>
-  <q-page padding>
-    <q-toolbar class="q-mb-lg">
-      <customer-select
-        v-if="filteredCustomers"
-        :model-value="id"
-        standout
-        rounded
-        :filled="false"
-        :label="lang.search"
-        :hint="lang.listPages.searchCustomers"
-        :filtered-options="filteredCustomers"
-        @update:model-value="setParam"
-        @filter="onFilterCustomers"
-      >
-        <template #prepend> <q-icon name="i-mdi-search" /> </template>
-      </customer-select>
-    </q-toolbar>
-
-    <!-- Nothing selected yet: the page is a search, so it says so instead of
-         rendering an empty grid (audit: employee-customers.png). The token flips
-         with the scheme — `text-grey-7` measured 3.71:1 on the dark surface. -->
-    <div
-      v-if="!data"
-      class="q-pa-lg flex flex-center text-body1 text-on-surface-variant"
+  <!-- The page owns its frame: a head band that says who this is, then bands of rows. The picker is
+       navigation, so it sits on the header line beside the title instead of above the record as a
+       full-width field, and its hint line is gone - a placeholder says it once, inside the field. -->
+  <q-page class="q-page--flush">
+    <page-header
+      :title="customerName || lang.customer.title"
+      :context="lang.customer.title"
+      class="px-6 pt-5 pb-3 border-b border-[var(--q-outline-variant)]"
     >
-      {{ lang.listPages.emptyCustomers }}
-    </div>
+      <template #actions>
+        <customer-select
+          v-if="filteredCustomers"
+          class="w-72"
+          outlined
+          dense
+          hide-bottom-space
+          :model-value="id"
+          :label="lang.search"
+          :filtered-options="filteredCustomers"
+          @update:model-value="setParam"
+          @filter="onFilterCustomers"
+        >
+          <template #prepend><q-icon name="i-mdi-search" /></template>
+        </customer-select>
+      </template>
+    </page-header>
 
-    <div class="grid grid-cols-12 gap-3">
-      <customer-card
-        v-if="data"
-        class="col-span-12 md:col-span-4"
-        :model-value="data"
-        show-edit-button
-        use-rating
-        use-comments
-        @update="openUpdateDialog"
-      />
+    <div class="pb-6">
+      <!-- Nothing selected yet: the page is a search, so it says so instead of rendering an empty
+           grid (audit: employee-customers.png). The token flips with the scheme - `text-grey-7`
+           measured 3.71:1 on the dark surface. -->
+      <div
+        v-if="!data"
+        class="q-px-6 py-10 text-center text-[12.5px] text-[var(--q-on-surface-variant)]"
+      >
+        {{ lang.listPages.emptyCustomers }}
+      </div>
 
-      <q-card v-if="contactPeople" class="col-span-12 md:col-span-4">
-        <q-list>
-          <q-item>
-            <q-item-section>
-              <q-item-label header>
-                {{ lang.contactPerson.title }}
-              </q-item-label>
-            </q-item-section>
-          </q-item>
+      <section-band v-if="data" :title="lang.customer.customer">
+        <template #actions>
+          <q-btn
+            flat
+            no-caps
+            dense
+            :label="lang.edit"
+            icon="i-mdi-edit"
+            data-testid="edit-customer"
+            @click="openUpdateDialog"
+          />
+        </template>
+        <customer-card
+          :model-value="data"
+          use-rating
+          use-comments
+          @update="openUpdateDialog"
+        />
+      </section-band>
+
+      <section-band
+        v-if="contactPeople"
+        :title="lang.contactPerson.title"
+        :count="contactPeople.length"
+      >
+        <q-list separator>
           <contact-person-item
             v-for="contactPerson in contactPeople"
             :key="contactPerson.id"
             :model-value="contactPerson"
           />
         </q-list>
-      </q-card>
+      </section-band>
 
-      <q-card v-if="pets" class="col-span-12 md:col-span-4">
-        <q-card-section class="row justify-between">
-          {{ lang.pet.title }}
-          <q-btn outline icon="i-mdi-open-in-new" @click="openPets" />
-        </q-card-section>
-        <q-card-section>
-          <q-list>
-            <!-- <q-item>
-              <q-item-section>
-              <q-item-label header>{{ lang.pet.title }}</q-item-label>
-            </q-item-section>
-              <q-item-section side>
-              <q-btn flat icon="i-mdi-open-in-new" @click="openPets" />
-            </q-item-section>
-            </q-item> -->
-            <pet-item v-for="pet in pets" :key="pet.id" :model-value="pet" />
-          </q-list>
-        </q-card-section>
-      </q-card>
-
-      <q-card v-if="id" class="col-span-12">
-        <q-card-section class="text-right q-gutter-x-md">
+      <section-band v-if="pets" :title="lang.pet.title" :count="pets.length">
+        <template #actions>
           <q-btn
+            flat
+            no-caps
+            dense
+            :label="lang.open"
+            icon="i-mdi-open-in-new"
+            @click="openPets"
+          />
+        </template>
+        <q-list separator>
+          <pet-item v-for="pet in pets" :key="pet.id" :model-value="pet" />
+        </q-list>
+      </section-band>
+
+      <section-band
+        v-if="upcomingBookings"
+        :title="lang.booking.title"
+        :count="upcomingBookings.length"
+      >
+        <template #actions>
+          <q-btn
+            flat
+            no-caps
+            dense
             :label="lang.booking.labels.addBooking"
             icon="i-mdi-add"
-            outline
-            color="primary"
             @click="openCreateBookingDialog"
           />
-          <q-btn outline icon="i-mdi-open-in-new" @click="openBookings" />
-        </q-card-section>
-        <q-card-section>
-          <q-list v-if="upcomingBookings" class="col-12 col-md-6">
-            <q-item>
-              <q-item-section>
-                <q-item-label header>{{
-                  `${lang.booking.title} ${todayFormatted} – ${untilFormatted}`
-                }}</q-item-label>
-              </q-item-section>
-              <!-- <q-item-section side>
-              <q-btn
-                :label="lang.open"
-                flat
-                icon="i-mdi-open-in-new"
-                @click="openBookings"
-              />
-            </q-item-section> -->
-            </q-item>
+          <q-btn
+            flat
+            no-caps
+            dense
+            :label="lang.open"
+            icon="i-mdi-open-in-new"
+            @click="openBookings"
+          />
+        </template>
+        <q-list separator>
+          <booking-item
+            v-for="booking in upcomingBookings"
+            :key="booking.id"
+            show-icon
+            :model-value="booking"
+          />
+          <q-item v-if="!upcomingBookings.length">
+            <q-item-section
+              class="text-[12.5px] text-[var(--q-on-surface-variant)]"
+            >
+              {{ lang.listPages.emptyBookings }}
+            </q-item-section>
+          </q-item>
+        </q-list>
+        <!-- Earlier bookings stay collapsed: they are history, not today's work. -->
+        <q-expansion-item
+          v-if="otherBookings?.length"
+          class="border-t border-[var(--q-outline-variant)]"
+          :label="`${lang.previous} — ${lang.booking.title} ${fromFormatted} – ${todayFormatted}`"
+          :caption="`${otherBookings.length}`"
+        >
+          <q-list separator>
             <booking-item
-              v-for="booking in upcomingBookings"
+              v-for="booking in otherBookings"
               :key="booking.id"
               show-icon
               :model-value="booking"
             />
           </q-list>
-          <q-expansion-item v-if="otherBookings" class="col-12 col-md-6">
-            <template #header>
-              <q-item-label header>
-                {{
-                  `${lang.booking.title} ${fromFormatted} – ${todayFormatted}`
-                }}
-              </q-item-label>
-            </template>
-            <q-list v-if="otherBookings">
-              <booking-item
-                v-for="booking in otherBookings"
-                :key="booking.id"
-                show-icon
-                :model-value="booking"
-              />
-            </q-list>
-          </q-expansion-item>
-        </q-card-section>
+        </q-expansion-item>
+      </section-band>
 
-        <!-- <q-card-actions align="right" class="q-my-md q-px-md">
-        <q-btn
-          :label="lang.booking.labels.addBooking"
-          icon="i-mdi-add"
-          color="primary"
-          @click="openCreateBookingDialog"
-        />
-      </q-card-actions> -->
-      </q-card>
-
-      <q-card v-if="id" class="col-span-12 q-pa-md">
-        <q-card-section class="text-right">
+      <section-band v-if="id" :title="lang.daycare.title">
+        <template #actions>
           <q-btn
+            flat
+            no-caps
+            dense
             :label="lang.daycare.labels.addDaycare"
             icon="i-mdi-add"
-            outline
-            color="primary"
             @click="openCreateDaycareDialog"
           />
-        </q-card-section>
-        <q-card-section>
+        </template>
+        <div class="px-3 py-2">
           <customer-daycare-subscriptions-list
             v-if="customerDaycareSubscriptions"
             :model-value="customerDaycareSubscriptions"
             :opened="true"
             @update="openUpdateDaycareSubscriptionDialog"
           />
-        </q-card-section>
-        <q-card-section>
+        </div>
+        <!-- The month grid is 600px wide by design, and the band clips what overflows it: without a
+             scroller of its own the phone lost Wednesday onwards with no way to reach it. -->
+        <div class="px-3 pb-3 overflow-x-auto">
           <daycare-calendar-month
             :events="events"
             :disabled-weekdays="configuration.DAYCARE_DISABLED_WEEKDAYS"
@@ -167,20 +174,12 @@
               <daycare-status-select v-model="daycareDatesStatus" />
             </template>
           </daycare-calendar-month>
-        </q-card-section>
-
-        <!-- <q-card-actions align="right" class="q-px-md">
-        <q-btn
-          :label="lang.daycare.labels.addDaycare"
-          icon="i-mdi-add"
-          color="primary"
-          @click="openCreateDaycareDialog"
-        />
-      </q-card-actions> -->
-      </q-card>
+        </div>
+      </section-band>
     </div>
   </q-page>
 
+  <!-- The dialogs this page opens: the record, a booking, a daycare date, a subscription. -->
   <responsive-dialog
     ref="updateDialogRef"
     padding
@@ -247,10 +246,11 @@
     ></customer-daycare-subscription-form>
   </responsive-dialog>
 </template>
-
 <script setup lang="ts">
 import { ref, onMounted, nextTick, computed } from 'vue'
 import CustomerSelect from '../../components/employee/CustomerSelect.vue'
+import PageHeader from '../../components/shell/PageHeader.vue'
+import SectionBand from '../../components/shell/SectionBand.vue'
 import CustomerCard from '../../components/customer/CustomerCard.vue'
 import CustomerForm from '../../components/customer/CustomerForm.vue'
 import { ResponsiveDialog } from '@simsustech/quasar-components'
@@ -404,6 +404,12 @@ if (route.params.id) id.value = Number(route.params.id)
 
 // const { data: services, execute: executeServices } =
 //   useQuery('public.getServices')
+
+const customerName = computed(() =>
+  data.value
+    ? `${data.value.firstName ?? ''} ${data.value.lastName ?? ''}`.trim()
+    : ''
+)
 
 const upcomingBookings = computed(() =>
   bookings.value
