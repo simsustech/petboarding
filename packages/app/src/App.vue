@@ -18,7 +18,7 @@ export default {
 </script>
 
 <script setup lang="ts">
-import { provide, watch } from 'vue'
+import { onMounted, provide, watch } from 'vue'
 import { useConfiguration } from './configuration.js'
 import { useMeta } from 'quasar'
 import { EventBus } from 'quasar'
@@ -44,7 +44,14 @@ const bus = new EventBus<{
 provide<EventBus>('bus', bus)
 
 const configuration = useConfiguration()
-watch(configuration, (newVal) => {
+// `immediate`, and it matters: a watch fires on change, so a deployment that never updates its
+// configuration wrote no tones at all — measured, `--q-status-approved` was empty on a live page and
+// every `bg-status-*` chip painted nothing while its ink resolved fine. The tones are product
+// constants, so they belong on the page from the first render.
+const applyTones = (newVal: typeof configuration.value) => {
+  // `setThemeColors` writes CSS custom properties, so it needs a document: this setup also runs on the
+  // server, where writing one threw `document is not defined` and the page rendered the error stack.
+  if (typeof document === 'undefined') return
   const tones = tokenTones()
   setThemeColors({
     ...newVal.THEME_COLORS,
@@ -54,7 +61,9 @@ watch(configuration, (newVal) => {
     light: { ...newVal.THEME_COLORS?.light, ...tones.light },
     dark: { ...newVal.THEME_COLORS?.dark, ...tones.dark }
   })
-})
+}
+onMounted(() => applyTones(configuration.value))
+watch(configuration, applyTones)
 
 useMeta(() => {
   return {

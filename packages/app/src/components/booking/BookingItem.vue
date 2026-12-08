@@ -190,11 +190,14 @@ const emit = defineEmits<{
 const lang = useLang()
 
 const currentDate = new Date().toISOString().slice(0, 10)
-const { status, modelValue } = toRefs(props)
+const { modelValue } = toRefs(props)
+/**
+ * A booking that already ended recedes onto the secondary surface. State is never painted here: it
+ * is a chip on the row, one accent per row, so a band of four rows does not become four fills that
+ * fight the band header (ADR 005 gives every state one meaning and one tone).
+ */
 const getClasses = () => ({
-  'bg-green-2': status?.value === 'arriving' || status?.value === 'staying',
-  'bg-red-2': status?.value === 'departing',
-  'bg-$light-surface-container-high dark:bg-$dark-surface-container-high':
+  'bg-$light-surface-container-low dark:bg-$dark-surface-container-low':
     modelValue.value.endDate < currentDate
 })
 </script>
