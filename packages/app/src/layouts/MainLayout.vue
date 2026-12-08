@@ -463,6 +463,10 @@ const router = useRouter()
 const route = useRoute()
 const lang = useLang()
 
+// The toolbar reads SUPPORT_EMAIL, the footer HIDE_BRANDING and `title` reads TITLE;
+// bootstrap.ts fills the ref in the router's first navigation, this only binds it.
+const configuration = useConfiguration()
+
 const $q = useQuasar()
 
 const login = () => {
