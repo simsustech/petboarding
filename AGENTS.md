@@ -95,6 +95,11 @@ Use `git add -p` for mixed-concern files: accept feature hunks, reject unrelated
 
 After every task, send recap: `./scripts/ntfy.sh "<title>" "<recap>"`
 
+## Handoffs
+
+Handoff documents live with the other run artefacts: `.pi/handoffs/<YYYY-MM-DD>-<slug>.md`
+(gitignored). Do not create a `handoff/` directory at the repo root.
+
 ## Unit Tests (vitrify test)
 
 Tests live in `src/**/*.test.ts` and run via `pnpm vitrify test` (vitest with happy-dom).

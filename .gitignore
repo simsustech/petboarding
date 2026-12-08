@@ -28,7 +28,8 @@ docker-compose.*.override.yaml
 # Review-loop sessions: journals, certs and their status line
 .pi/review/
 .pi/review-loop-status.md
-handoff/
+# Handoff documents live with the other run artefacts
+.pi/handoffs/
 
 # Local review/scratch artifacts (not for commit)
 .scratch/
