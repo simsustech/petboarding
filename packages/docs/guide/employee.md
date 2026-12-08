@@ -154,7 +154,7 @@ The customer detail page shows:
 6. Upload a photo of the vaccination document (passport/certificate)
 7. Click **Submit**
 
-> **Compliance:** The kennel layout automatically checks vaccination compliance. Pets with expired or missing mandatory vaccinations show warning badges.
+> **Compliance:** The kennel layout automatically checks vaccination compliance. Pets with expired or missing required vaccinations show warning badges.
 
 ### Pet Relations
 
