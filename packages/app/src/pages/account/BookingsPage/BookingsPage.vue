@@ -159,7 +159,7 @@ const pets = computed(() =>
 const missingVaccinations = computed(() =>
   pets.value?.some(
     (pet) =>
-      pet.hasMandatoryVaccinations === false ||
+      pet.hasRequiredVaccinations === false ||
       pet.vaccinations?.every((vaccination) => vaccination.hasExpired)
   )
 )

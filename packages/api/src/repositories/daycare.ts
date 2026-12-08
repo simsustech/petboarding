@@ -165,7 +165,7 @@ export async function findDaycareDate({
     result.pets = result.pets.map((pet) => {
       return {
         ...pet,
-        hasMandatoryVaccinations: checkVaccinations({
+        hasRequiredVaccinations: checkVaccinations({
           species: pet.species,
           validVaccinations: pet.validVaccinations
         })
@@ -205,7 +205,7 @@ export async function findDaycareDates({
         daycareDate.pets = daycareDate.pets.map((pet) => {
           return {
             ...pet,
-            hasMandatoryVaccinations: checkVaccinations({
+            hasRequiredVaccinations: checkVaccinations({
               species: pet.species,
               validVaccinations: pet.validVaccinations
             })

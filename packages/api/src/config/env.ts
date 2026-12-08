@@ -33,8 +33,8 @@ export const appConfig = {
   daycareDisabledWeekdays: read('DAYCARE_DISABLED_WEEKDAYS')
     ?.split(',')
     .map(Number),
-  mandatoryVaccinationsDog: read('MANDATORY_VACCINATIONS_DOG')?.split(','),
-  mandatoryVaccinationsCat: read('MANDATORY_VACCINATIONS_CAT')?.split(','),
+  requiredVaccinationsDog: read('REQUIRED_VACCINATIONS_DOG')?.split(','),
+  requiredVaccinationsCat: read('REQUIRED_VACCINATIONS_CAT')?.split(','),
   termsAndConditionsUrl: read('TERMS_AND_CONDITIONS_URL'),
   unitOfMass: read('UNIT_OF_MASS'),
   currency: read('CURRENCY') || 'EUR',

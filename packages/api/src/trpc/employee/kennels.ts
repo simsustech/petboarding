@@ -50,7 +50,7 @@ export const employeeKennelRoutes = ({
       const daycareDatePetKennels = await getDaycareDatePetKennels(date)
       return [...bookingPetKennels, ...daycareDatePetKennels].map((pet) => ({
         ...pet,
-        hasMandatoryVaccinations: checkVaccinations({
+        hasRequiredVaccinations: checkVaccinations({
           species: pet.species,
           validVaccinations: pet.validVaccinations
         })
