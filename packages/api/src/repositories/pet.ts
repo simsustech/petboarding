@@ -29,7 +29,7 @@ export interface ParsedPet extends Omit<Pet, 'image'> {
   image: string | null
   vaccinations?: Vaccination[]
   validVaccinations?: string[]
-  hasMandatoryVaccinations?: boolean
+  hasRequiredVaccinations?: boolean
   alerts?: PetAlert[]
 }
 
@@ -40,9 +40,9 @@ export interface PetAlert {
   endDate: string | null
 }
 
-const mandatoryVaccinations: Record<string, string[]> = {
-  dog: config.mandatoryVaccinationsDog || ['parvo', 'distemper', 'hepatitis'],
-  cat: config.mandatoryVaccinationsCat || []
+const requiredVaccinations: Record<string, string[]> = {
+  dog: config.requiredVaccinationsDog || ['parvo', 'distemper', 'hepatitis'],
+  cat: config.requiredVaccinationsCat || []
 }
 export const checkVaccinations = ({
   species,
@@ -53,7 +53,7 @@ export const checkVaccinations = ({
 }) => {
   if (
     validVaccinations &&
-    mandatoryVaccinations[species].every((val) =>
+    requiredVaccinations[species].every((val) =>
       validVaccinations.includes(val)
     )
   ) {
@@ -305,7 +305,7 @@ export async function findPet({
   const result = (await query.executeTakeFirst()) as ParsedPet
 
   if (result.vaccinations) {
-    result.hasMandatoryVaccinations = checkVaccinations({
+    result.hasRequiredVaccinations = checkVaccinations({
       species: result.species,
       validVaccinations: result.validVaccinations
     })
@@ -334,7 +334,7 @@ export async function findPets({
 
   results = results.map((pet) => {
     if (pet.vaccinations) {
-      pet.hasMandatoryVaccinations = checkVaccinations({
+      pet.hasRequiredVaccinations = checkVaccinations({
         species: pet.species,
         validVaccinations: pet.validVaccinations
       })

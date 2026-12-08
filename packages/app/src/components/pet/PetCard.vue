@@ -128,7 +128,7 @@
       <q-item>
         <q-item-section avatar>
           <q-icon
-            v-if="!modelValue.hasMandatoryVaccinations"
+            v-if="!modelValue.hasRequiredVaccinations"
             name="i-mdi-warning"
             color="red"
           >
