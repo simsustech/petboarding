@@ -283,10 +283,16 @@ function find({
     query = query.select([withAlerts()])
   }
 
-  return query
-    .select(select)
-    .select([convertImageSql.as('image')])
-    .select([withCustomer])
+  return (
+    query
+      .select(select)
+      .select([convertImageSql.as('image')])
+      .select([withCustomer])
+      // Deceased pets stay visible on the customer page but sort last; without
+      // this the row order follows insertion, which puts a long-gone pet on top.
+      .orderBy('deceased', 'asc')
+      .orderBy('name', 'asc')
+  )
 }
 
 export async function findPet({
