@@ -33,6 +33,9 @@ services:
       interval: 2s
       timeout: 5s
       retries: 5
+      # A fresh volume initialises for ~15s before postgres listens; without this
+      # grace the 5x2s retry budget expires first and `up --wait` fails the stack.
+      start_period: 30s
     networks:
       test:
         aliases:
