@@ -430,18 +430,41 @@ test('the plain gutter class carries both axes', async ({ browser }) => {
   const gutter = await page.evaluate(() => {
     const row = document.querySelector('.q-page [class*="q-col-gutter-md"]')
     if (!row) return null
+    const child = row.querySelector(':scope > *')
     const cs = getComputedStyle(row)
-    return { columnGap: cs.columnGap, rowGap: cs.rowGap }
+    const ccs = child ? getComputedStyle(child) : null
+    return {
+      columnGap: cs.columnGap,
+      rowGap: cs.rowGap,
+      childPaddingInline: ccs?.paddingInlineStart ?? '',
+      childPaddingBlock: ccs?.paddingBlockStart ?? '',
+      childMarginInline: ccs?.marginInlineStart ?? '',
+      childMarginBlock: ccs?.marginBlockStart ?? ''
+    }
   })
   expect(gutter, 'the page renders a gutter row').not.toBeNull()
-  const g = gutter as { columnGap: string; rowGap: string }
-  // Measured before the fix: column-gap 16px, row-gap `normal` — wrapped rows
-  // touched while sitting 16px apart sideways.
-  expect(g.columnGap).not.toBe('normal')
+  const g = gutter as {
+    columnGap: string
+    rowGap: string
+    childPaddingInline: string
+    childPaddingBlock: string
+    childMarginInline: string
+    childMarginBlock: string
+  }
+  // The preset carries the plain class on both axes in one of two ways: `gap` on
+  // the row, or Quasar's own mechanism — negative margins on the container plus a
+  // positive margin (padding for `q-col-gutter-*`) on every child, which is the only
+  // one that also spaces a `display: block` container. Both axes must be carried
+  // either way; a single axis leaves wrapped rows touching vertically while sitting
+  // 16px apart sideways (measured before that fix: column-gap 16px, row-gap `normal`).
+  const gapBothAxes = g.columnGap !== 'normal' && g.rowGap !== 'normal'
+  const childBothAxes =
+    (g.childPaddingInline === '16px' && g.childPaddingBlock === '16px') ||
+    (g.childMarginInline === '16px' && g.childMarginBlock === '16px')
   expect(
-    g.rowGap,
-    `row-gap is ${g.rowGap}; quasar.css states the plain class on both axes`
-  ).not.toBe('normal')
+    gapBothAxes || childBothAxes,
+    `the plain gutter carries ${JSON.stringify(g)}`
+  ).toBe(true)
 })
 
 test('grid cards fill their column instead of capping at 300px', async ({
