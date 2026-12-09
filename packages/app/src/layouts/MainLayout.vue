@@ -1,15 +1,21 @@
 <template>
   <!-- The shell is Raster's, not the kit's: the rail's width, row height and active marker are
-       design decisions, and inheriting them from Md3Layout meant inheriting MD3's chrome. -->
-  <q-layout v-if="ready" view="lHh Lpr lFf">
+       design decisions, and inheriting them from Md3Layout meant inheriting MD3's chrome.
+       It renders from the first frame: a shell held back until `onMounted` is a shell the server
+       never sends, so the page arrives with an empty body and the client hydrates a markup it has
+       to invent — measured as "Hydration completed but contains mismatches" on every route. -->
+  <q-layout view="lHh Lpr lFf">
     <!-- The shell has a bar at every width: it says whose account this is and holds the overflow a
          person reaches for (language, dark mode, terms). It carries no navigation — destinations are the
          rail's — and it states the route's title only where the page has no head band of its own, so a
          converted page is not titled twice. -->
     <q-header>
       <q-toolbar>
+        <!-- The shell's own layout is decided in CSS, not in `$q.screen`: a render that branches on
+             the screen renders differently on the server (which has no viewport) than on the client,
+             and every shell route then hydrates a markup the server never sent. -->
         <q-btn
-          v-if="!$q.screen.gt.sm"
+          class="shell-menu-button"
           flat
           dense
           round
@@ -17,10 +23,13 @@
           icon="i-mdi-menu"
           @click="leftDrawerOpen = !leftDrawerOpen"
         />
-        <q-toolbar-title v-if="$q.screen.lt.md || !route.meta?.pageHeader">
+        <q-toolbar-title
+          class="shell-toolbar-title"
+          :class="{ 'shell-toolbar-title--owned': route.meta?.pageHeader }"
+        >
           {{ title }}
         </q-toolbar-title>
-        <q-space v-else />
+        <q-space />
 
         <user-menu-button
           v-if="user"
@@ -131,7 +140,13 @@
       <router-view name="fabs" :show-sticky="true" />
     </q-page-container>
 
-    <!-- The phone projection of the rail: first three of the active role's order plus More. -->
+    <!-- The phone projection of the rail: first three of the active role's order plus More.
+         Gated on `$q.screen` rather than only on the `lt-md` class, because `QLayout` measures a
+         rendered footer into its height: the server (no viewport, so `xs`) and the client at
+         hydration (Quasar's screen placeholder, also `xs`) both render it and match, and the
+         desktop then drops it after the hand-over — a post-hydration update, not a mismatch.
+         With the class alone the server counted 50px of footer a desktop never shows and every
+         `q-page` inline min-height disagreed (measured: 100vh-100px vs 100vh-50px). -->
     <q-footer class="lt-md raster-phone-footer">
       <navigation-bar
         :role="signedInRole"
@@ -220,7 +235,10 @@ onClickOutside(drawerRef, () => {
 // The right column is open by default on a desktop; below its breakpoint Quasar keeps it off-screen
 // and `q-drawer--on-top` overlays it when the page opens it. A drawer initialised open on a phone is
 // an overlay the person did not ask for (proven in the layout PoC, 2026-12-04).
-const contextOpen = ref($q.screen.gt.sm)
+// The initial value is the one the server also renders — closed — and `onMounted` opens it from the
+// real screen. `$q.screen` at setup time has no viewport on the server, so initialising from it here
+// made the two renders disagree and the drawer hydrate into a different tree.
+const contextOpen = ref(false)
 
 const isActive = (to: string) =>
   to === '/' ? route.path === '/' : route.path.startsWith(to)
@@ -239,6 +257,8 @@ onMounted(() => {
   // The rail opens expanded. It used to open collapsed with `mini-to-overlay`, which drew a 244px
   // rail over a page that had reserved only 64px — the first column of every page sat under it.
   if ($q.screen.gt.sm) leftDrawerOpen.value = true
+  // The context column follows the screen too, and only after hydration.
+  if ($q.screen.gt.sm) contextOpen.value = true
 })
 
 const labelOf = (destination: Destination) =>
@@ -406,7 +426,6 @@ const isAuthenticatedRoute = (route: string) => {
   )
 }
 
-const ready = ref(false)
 onMounted(async () => {
   if (__IS_PWA__) {
     await import('../pwa.js')
@@ -455,7 +474,6 @@ onMounted(async () => {
   }
 
   initActiveRole()
-  ready.value = true
 })
 </script>
 
@@ -533,5 +551,26 @@ onMounted(async () => {
 }
 .raster-phone-footer {
   border-top: 1px solid var(--q-outline-variant, currentColor);
+}
+</style>
+
+<style>
+/* The shell's responsive chrome, stated as CSS so the server's render and the client's hydration
+   agree: `$q.screen` has no viewport on the server, and a render that branches on it mismatches on
+   every route that wears the shell.
+   gt-sm (>= 600px) shows the rail's toggle in the drawer instead of the bar;
+   lt-md (< 1024px) sets the route's title in the bar; at md+ a page with its own head band owns it. */
+.shell-menu-button {
+  display: none;
+}
+@media (max-width: 599.98px) {
+  .shell-menu-button {
+    display: inline-flex;
+  }
+}
+@media (min-width: 1024px) {
+  .shell-toolbar-title--owned {
+    display: none;
+  }
 }
 </style>

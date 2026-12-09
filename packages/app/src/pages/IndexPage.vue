@@ -11,14 +11,12 @@
 
     <div class="flex flex-col gap-4 px-6 pt-4 pb-6 lg:flex-row lg:items-start">
       <div class="w-full shrink-0 lg:w-[18rem]">
+        <!-- A plain `<img>`, not `<q-img>`: Quasar's image component decides what to put inside on the
+             client (a loader, then the image once it decodes), so the server sends an empty box and
+             the client hydrates different children — measured as a hydration mismatch on this page.
+             The logo needs none of that machinery. -->
         <div class="flex justify-center">
-          <q-img
-            loading="eager"
-            style="max-width: 100px"
-            :img-style="{ overflow: 'visible', width: '100%' }"
-            :src="logo"
-            :alt="title"
-          />
+          <img :src="logo" :alt="title" style="max-width: 100px" />
         </div>
         <!-- The destinations the page offers. The list owns its rows, so it is not banded: a band's
              title over a list of links would say what the links already say. -->
