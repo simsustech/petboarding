@@ -25,7 +25,9 @@ export const useEmployeeGetBookingsQuery = defineQuery(() => {
     ],
     query: () =>
       trpc.employee.getBookings.query({
-        customerId: customerId.value,
+        // `null` is the app's "no filter" and the API's `optional(number)` rejects it, so the query
+        // failed validation and answered nothing: the page listed no bookings at all.
+        customerId: customerId.value ?? undefined,
         from: from.value,
         until: until.value
       })

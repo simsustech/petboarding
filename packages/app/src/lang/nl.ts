@@ -295,6 +295,9 @@ const lang: Language = {
       editBooking:
         'Klik op een reservering om deze uit te klappen en de datums te wijzigen of te annuleren.',
       upcomingBookings: 'Komende reserveringen',
+      inHouse: 'Nu aanwezig',
+      endedBookings: 'Afgelopen',
+      cancelledBookings: 'Geannuleerd',
       otherBookings: 'Overige reserveringen',
       overlapsWithUnavailablePeriod:
         'Reservering overlapt mogelijk met een drukke periode. Let op uw bevestigings email.',
@@ -721,7 +724,8 @@ const lang: Language = {
     emptyCustomers: 'Zoek een klant om de gegevens te zien.',
     emptyPets: 'Zoek een dier om de gegevens te zien.',
     noPets: 'Nog geen dieren.',
-    allPets: 'Alle dieren'
+    allPets: 'Alle dieren',
+    emptyBookings: 'Nog geen boekingen.'
   },
 
   administration: { title: 'Administratie' },

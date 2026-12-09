@@ -282,6 +282,9 @@ export interface Language {
       changeDaycareToBooking: string
       editBooking: string
       upcomingBookings: string
+      inHouse: string
+      endedBookings: string
+      cancelledBookings: string
       otherBookings: string
       overlapsWithUnavailablePeriod: string
       openInvoice: string
@@ -664,6 +667,7 @@ export interface Language {
     emptyPets: string
     noPets: string
     allPets: string
+    emptyBookings: string
   }
 
   administration: { title: string }

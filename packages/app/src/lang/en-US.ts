@@ -292,6 +292,9 @@ const lang: Language = {
       editBooking:
         'Click on a booking to expand it and to edit or cancel the dates.',
       upcomingBookings: 'Upcoming bookings',
+      inHouse: 'In house now',
+      endedBookings: 'Ended',
+      cancelledBookings: 'Canceled',
       otherBookings: 'Other bookings',
       overlapsWithUnavailablePeriod:
         'Booking possibly overlaps with a busy period. Please check your confirmation email.',
@@ -706,7 +709,8 @@ const lang: Language = {
     emptyCustomers: 'Search for a customer to see their details.',
     emptyPets: 'Search for a pet to see its details.',
     noPets: 'No pets yet.',
-    allPets: 'All pets'
+    allPets: 'All pets',
+    emptyBookings: 'No bookings yet.'
   },
 
   administration: { title: 'Administration' },

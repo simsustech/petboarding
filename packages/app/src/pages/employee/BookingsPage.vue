@@ -1,86 +1,98 @@
 <template>
-  <q-page padding>
-    <div v-if="data">
-      <q-list v-if="upcomingBookings?.length">
-        <q-item-label header>{{
-          lang.booking.messages.upcomingBookings
-        }}</q-item-label>
-        <booking-expansion-item
-          v-for="booking in upcomingBookings"
-          :key="booking.id"
-          :model-value="booking"
-          show-edit-button
-          show-history
-          show-icon
-          show-booking-services-edit-button
-          @update="openUpdateDialog"
-          @cancel="cancelBooking"
-          @open-customer="openCustomer"
-          @update-booking-invoice="updateBookingInvoice"
-          @update-booking-service="openUpdateBookingServiceDialog"
-        />
-      </q-list>
-      <q-list v-if="otherBookings?.length">
-        <q-item-label header>{{
-          lang.booking.messages.otherBookings
-        }}</q-item-label>
-        <booking-expansion-item
-          v-for="booking in otherBookings"
-          :key="booking.id"
-          :model-value="booking"
-          show-edit-button
-          show-history
-          show-icon
-          show-booking-services-edit-button
-          @update="openUpdateDialog"
-          @cancel="cancelBooking"
-          @open-customer="openCustomer"
-          @update-booking-invoice="updateBookingInvoice"
-        />
-      </q-list>
+  <!-- Two bands, the same grammar as the day overview's: what is still to come, and everything else.
+       The page had been a bare list on the padding with no title, and with no ids in the route it had
+       nothing to list at all — it read as a blank page. -->
+  <q-page class="q-page--flush">
+    <page-header :title="lang.booking.title" />
 
-      <!-- <booking-expansion-item
-        v-for="booking in data"
+    <section-band
+      :title="lang.booking.messages.inHouse"
+      :count="inHouseBookings.length"
+    >
+      <booking-expansion-item
+        v-for="booking in inHouseBookings"
         :key="booking.id"
         :model-value="booking"
         show-edit-button
         show-history
         show-icon
+        show-booking-services-edit-button
         @update="openUpdateDialog"
         @cancel="cancelBooking"
         @open-customer="openCustomer"
-      /> -->
-    </div>
+        @update-booking-invoice="updateBookingInvoice"
+        @update-booking-service="openUpdateBookingServiceDialog"
+      />
+      <div
+        v-if="!inHouseBookings.length"
+        class="px-3 py-6 text-center text-[13px] text-on-surface-variant"
+      >
+        {{ lang.listPages.emptyBookings }}
+      </div>
+    </section-band>
 
-    <responsive-dialog
-      ref="updateDialogRef"
-      padding
-      :icons="{ close: 'i-mdi-close' }"
-      persistent
-      @submit="update"
+    <section-band
+      v-if="upcomingBookings.length"
+      :title="lang.booking.messages.upcomingBookings"
+      :count="upcomingBookings.length"
     >
-      <booking-form
-        ref="updateBookingFormRef"
-        :pets="petsData"
-        :services="servicesData"
-        allow-hidden-services
-        ignore-terms-and-conditions
-        hide-approved-after-down-payment
-        allow-past-dates
-        @submit="updateBooking"
-      ></booking-form>
-    </responsive-dialog>
-    <responsive-dialog
-      ref="updateBookingServiceDialogRef"
-      padding
-      :icons="{ close: 'i-mdi-close' }"
-      @submit="submitBookingService"
+      <booking-expansion-item
+        v-for="booking in upcomingBookings"
+        :key="booking.id"
+        :model-value="booking"
+        show-edit-button
+        show-history
+        show-icon
+        show-booking-services-edit-button
+        @update="openUpdateDialog"
+        @cancel="cancelBooking"
+        @open-customer="openCustomer"
+        @update-booking-invoice="updateBookingInvoice"
+        @update-booking-service="openUpdateBookingServiceDialog"
+      />
+    </section-band>
+
+    <section-band
+      v-if="endedBookings.length"
+      :title="lang.booking.messages.endedBookings"
+      :count="endedBookings.length"
     >
-      <booking-service-form
-        ref="updateBookingServiceFormRef"
-        @submit="updateBookingService"
-      ></booking-service-form>
-    </responsive-dialog>
+      <booking-expansion-item
+        v-for="booking in endedBookings"
+        :key="booking.id"
+        :model-value="booking"
+        show-edit-button
+        show-history
+        show-icon
+        show-booking-services-edit-button
+        @update="openUpdateDialog"
+        @cancel="cancelBooking"
+        @open-customer="openCustomer"
+        @update-booking-invoice="updateBookingInvoice"
+        @update-booking-service="openUpdateBookingServiceDialog"
+      />
+    </section-band>
+
+    <section-band
+      v-if="cancelledBookings.length"
+      :title="lang.booking.messages.cancelledBookings"
+      :count="cancelledBookings.length"
+    >
+      <booking-expansion-item
+        v-for="booking in cancelledBookings"
+        :key="booking.id"
+        :model-value="booking"
+        show-edit-button
+        show-history
+        show-icon
+        show-booking-services-edit-button
+        @update="openUpdateDialog"
+        @cancel="cancelBooking"
+        @open-customer="openCustomer"
+        @update-booking-invoice="updateBookingInvoice"
+        @update-booking-service="openUpdateBookingServiceDialog"
+      />
+    </section-band>
   </q-page>
 </template>
 
@@ -102,9 +114,14 @@ import { ResponsiveDialog } from '@simsustech/quasar-components'
 import BookingForm from '../../components/booking/BookingForm.vue'
 import { extend, useQuasar } from 'quasar'
 import { useLang } from '../../lang/index.js'
+import PageHeader from 'src/components/shell/PageHeader.vue'
+import SectionBand from 'src/components/shell/SectionBand.vue'
 import { BOOKING_STATUS } from '@petboarding/tools/constants'
 import BookingServiceForm from '../../components/booking/BookingServiceForm.vue'
-import { useEmployeeGetBookingsByIdsQuery } from 'src/queries/employee/booking.js'
+import {
+  useEmployeeGetBookingsByIdsQuery,
+  useEmployeeGetBookingsQuery
+} from 'src/queries/employee/booking.js'
 import { useEmployeeGetPetsByCustomerId } from 'src/queries/employee/pet.js'
 import {
   useEmployeeCancelBookingMutation,
@@ -157,24 +174,57 @@ onBeforeRouteUpdate((to) => {
   }
 })
 
-const upcomingBookings = computed(() =>
-  data.value?.filter(
+// No ids in the route is the normal case: the page lists what the shop has coming, not a set of ids
+// somebody linked to. The window is the query's own (two years back, one year ahead).
+const windowQuery = useEmployeeGetBookingsQuery()
+const shown = computed(() =>
+  ids.value.length ? (data.value ?? []) : (windowQuery.bookings.value ?? [])
+)
+
+// Four states, because they are four different answers: the pet is here now, the pet is arriving,
+// the stay is over, the stay was called off. "Upcoming" used to mean all of the first three and "other"
+// the rest, so a booking that began two years ago sat at the top of the same list as next week's.
+const today = computed(() => new Date().toISOString().slice(0, 10))
+const liveStatuses = new Set<string>([
+  BOOKING_STATUS.APPROVED,
+  BOOKING_STATUS.PENDING,
+  BOOKING_STATUS.AWAITING_DOWNPAYMENT
+])
+const byStatus = (booking: { status?: { status?: string } }) =>
+  booking.status?.status
+// Two statuses mean called off: a canceled booking inside the cancellation period and one outside it.
+const isCancelled = (booking: { status?: { status?: string } }) =>
+  byStatus(booking) === BOOKING_STATUS.CANCELED ||
+  byStatus(booking) === BOOKING_STATUS.CANCELED_OUTSIDE_PERIOD
+
+const inHouseBookings = computed(() =>
+  shown.value.filter(
     (booking) =>
-      (booking.status?.status === BOOKING_STATUS.APPROVED ||
-        booking.status?.status === BOOKING_STATUS.PENDING ||
-        booking.status?.status === BOOKING_STATUS.AWAITING_DOWNPAYMENT) &&
-      booking.endDate >= new Date().toISOString().slice(0, 10)
+      liveStatuses.has(byStatus(booking) ?? '') &&
+      booking.startDate <= today.value &&
+      booking.endDate >= today.value
   )
 )
-const otherBookings = computed(() =>
-  data.value
-    ?.filter(
+const upcomingBookings = computed(() =>
+  shown.value.filter(
+    (booking) =>
+      liveStatuses.has(byStatus(booking) ?? '') &&
+      booking.startDate > today.value
+  )
+)
+const endedBookings = computed(() =>
+  shown.value
+    .filter(
       (booking) =>
-        !upcomingBookings.value
-          ?.map((upcomingBooking) => upcomingBooking.id)
-          .includes(booking.id)
+        booking.endDate < today.value &&
+        byStatus(booking) !== BOOKING_STATUS.CANCELLED
     )
-    .sort((a, b) => (a.startDate > b.startDate ? -1 : 1))
+    .sort((a, b) => (a.startDate < b.startDate ? 1 : -1))
+)
+const cancelledBookings = computed(() =>
+  shown.value
+    .filter((booking) => isCancelled(booking))
+    .sort((a, b) => (a.startDate < b.startDate ? 1 : -1))
 )
 
 const updateBookingFormRef = ref<typeof BookingForm>()
