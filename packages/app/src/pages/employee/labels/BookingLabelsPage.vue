@@ -20,8 +20,15 @@
 
     <!-- These labels belong to the booking the desk opened them for, so an empty sheet is not a
          filter anyone can clear here. -->
+    <!-- A failed request is a page-level fact: an empty sheet would read as "nothing selected". -->
+    <page-state
+      v-if="failed"
+      state="error"
+      :error="errorMessage"
+      @retry="execute"
+    />
     <div
-      v-if="!data?.length"
+      v-else-if="!data?.length"
       class="q-px-6 py-10 text-center text-[12.5px] text-[var(--q-on-surface-variant)]"
     >
       {{ lang.labelsPage.openBooking }}
@@ -32,7 +39,7 @@
            artefact, not this frame), so a narrow phone shows two columns of paper it can pan across. -->
       <div
         ref="labelsRef"
-        class="grid grid-cols-2 md:grid-cols-3 gap-3 p-3 justify-items-center overflow-x-auto"
+        class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 p-3 justify-items-center overflow-x-auto"
       >
         <booking-label
           v-for="booking in data"
@@ -53,9 +60,10 @@ export default {
 </script>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import BookingLabel from '../../../components/booking/BookingLabel.vue'
 import PageHeader from '../../../components/shell/PageHeader.vue'
+import PageState from '../../../components/States/PageState.vue'
 import SectionBand from '../../../components/shell/SectionBand.vue'
 import { useLang } from '../../../lang/index.js'
 import { onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router'
@@ -79,8 +87,14 @@ onBeforeRouteUpdate((to) => {
 const {
   bookings: data,
   refetch: execute,
-  ids: selectedBookings
+  ids: selectedBookings,
+  status,
+  error
 } = useEmployeeGetBookingLabelsQuery()
+const failed = computed(() => status.value === 'error')
+const errorMessage = computed(() =>
+  error.value instanceof Error ? error.value.message : undefined
+)
 if (Array.isArray(route.params.ids)) {
   selectedBookings.value = route.params.ids.map((id) => Number(id))
 }

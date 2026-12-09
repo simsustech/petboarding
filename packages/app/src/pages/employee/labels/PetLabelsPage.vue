@@ -31,8 +31,15 @@
     </page-header>
 
     <!-- Nothing selected yet: the page is a picker, so it says so instead of showing an empty sheet. -->
+    <!-- A failed request is a page-level fact: an empty sheet would read as "nothing selected". -->
+    <page-state
+      v-if="failed"
+      state="error"
+      :error="errorMessage"
+      @retry="execute"
+    />
     <div
-      v-if="!data?.length"
+      v-else-if="!data?.length"
       class="q-px-6 py-10 text-center text-[12.5px] text-[var(--q-on-surface-variant)]"
     >
       {{ lang.labelsPage.choosePets }}
@@ -43,7 +50,7 @@
            not this frame), so a narrow phone shows two columns of paper it can pan across. -->
       <div
         ref="labelsRef"
-        class="grid grid-cols-2 md:grid-cols-3 gap-3 p-3 justify-items-center overflow-x-auto"
+        class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 p-3 justify-items-center overflow-x-auto"
       >
         <pet-label v-for="pet in data" :key="pet.id" :model-value="pet" />
       </div>
@@ -58,9 +65,10 @@ export default {
 </script>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import PetLabel from '../../../components/pet/PetLabel.vue'
 import PageHeader from '../../../components/shell/PageHeader.vue'
+import PageState from '../../../components/States/PageState.vue'
 import SectionBand from '../../../components/shell/SectionBand.vue'
 import { useLang } from '../../../lang/index.js'
 import { onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router'
@@ -84,8 +92,15 @@ const setParam = (ids: number) => {
 const {
   pets: data,
   refetch: execute,
-  ids: selectedPetIds
+  ids: selectedPetIds,
+  status,
+  error
 } = useEmployeeGetPetLabelsQuery()
+// The composable hands back the query's own state, so a failure is readable here rather than silent.
+const failed = computed(() => status.value === 'error')
+const errorMessage = computed(() =>
+  error.value instanceof Error ? error.value.message : undefined
+)
 if (Array.isArray(route.params.ids)) {
   selectedPetIds.value = route.params.ids.map((id) => Number(id))
 }
