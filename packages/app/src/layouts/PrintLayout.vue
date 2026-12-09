@@ -85,7 +85,12 @@ onMounted(async () => {
   padding: 16px;
 }
 
-.print-root {
+/* The dark theme states its tokens on `body.body--dark *`, which outranks a bare
+   `.print-root` and put a near-black surface under near-black text on every print
+   page in a dark session (measured rgb(25, 28, 28)). Matching the same body class
+   puts the pin back above it. */
+.print-root,
+body.body--dark .print-root {
   color-scheme: light;
   /* Force light tokens below so a dark session still prints black-on-white. The
      surface-container family is pinned too: `.q-card` paints from
