@@ -1,5 +1,7 @@
 <template>
-  <md3-layout :ready="ready">
+  <!-- No `ready` prop: the layout renders from the first frame, so the server sends the shell it
+       renders and the client hydrates it instead of inventing one. -->
+  <md3-layout>
     <template #header-toolbar>
       <q-toolbar-title> {{ title }} </q-toolbar-title>
 
@@ -544,7 +546,6 @@ const isAuthenticatedRoute = (route: string) => {
   )
 }
 
-const ready = ref(false)
 onMounted(async () => {
   if (__IS_PWA__) {
     await import('../pwa.js')
@@ -591,8 +592,6 @@ onMounted(async () => {
       }
     }
   }
-
-  ready.value = true
 })
 </script>
 
