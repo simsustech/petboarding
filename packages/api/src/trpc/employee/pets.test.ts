@@ -38,6 +38,26 @@ afterAll(async () => {
   )
 })
 
+describe('employee.getPets pages the index', () => {
+  it('returns pets without being given any ids, and honours the page size', async () => {
+    await seedPetNamed('Floortest Alpha')
+    await seedPetNamed('Floortest Beta')
+
+    const one = await caller.getPets({ limit: 1, offset: 0 })
+    expect(one.length).toBe(1)
+    expect(one[0].name).toContain(SEED_PREFIX)
+
+    const both = await caller.getPets({ limit: 2, offset: 0 })
+    expect(both.length).toBe(2)
+    // Newest first, and no row repeated across the page boundary.
+    expect(both.map((pet) => pet.id)).toEqual(
+      [...both.map((pet) => pet.id)].sort((a, b) => b - a)
+    )
+    const second = await caller.getPets({ limit: 2, offset: 2 })
+    expect(second.map((pet) => pet.id)).not.toContain(both[0].id)
+  })
+})
+
 describe('employee.searchPets minimum query length', () => {
   it('returns nothing for a 1-character query but passes a 2-character one', async () => {
     await seedPetNamed('Xena')

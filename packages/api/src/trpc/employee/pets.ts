@@ -48,6 +48,31 @@ export const employeePetRoutes = ({
   fastify?: FastifyInstance
   procedure: typeof t.procedure
 }) => ({
+  // The Pets page is an index: it has to say what exists before it can filter anything. `getPetsByIds`
+  // answers a set of ids and an empty set with nothing at all, so a page that opened on it could only be
+  // used by somebody who already knew a name. One page of the newest pets, with the search narrowing it.
+  getPets: procedure
+    .input(
+      z
+        .object({
+          limit: z.number().int().positive().max(200),
+          offset: z.number().int().min(0).default(0)
+        })
+        .optional()
+    )
+    .query(async ({ input }) => {
+      return findPets({
+        criteria: {},
+        select: ['rating', 'comments'],
+        relations: {
+          vaccinations: true,
+          relations: true,
+          alerts: true
+        },
+        limit: input?.limit,
+        offset: input?.offset
+      })
+    }),
   searchPets: procedure.input(z.string()).query(async ({ input }) => {
     const searchPhrase = input
     if (input && input.length > 1) {

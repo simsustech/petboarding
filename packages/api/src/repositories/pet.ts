@@ -238,7 +238,9 @@ export function withAlerts(window?: string | AlertWindow) {
 function find({
   criteria,
   select,
-  relations
+  relations,
+  limit,
+  offset
 }: {
   criteria: Partial<Pet> & { ids?: number[] }
   select?: (keyof Pet)[]
@@ -247,6 +249,8 @@ function find({
     relations?: boolean
     alerts?: boolean
   }
+  limit?: number
+  offset?: number
 }) {
   if (select) select = [...defaultSelect, ...select]
   else select = [...defaultSelect]
@@ -283,10 +287,18 @@ function find({
     query = query.select([withAlerts()])
   }
 
-  return query
+  query = query
     .select(select)
     .select([convertImageSql.as('image')])
     .select([withCustomer])
+
+  // A browse list needs a shape that does not depend on the order rows happen to come back in, and a
+  // page of it needs a size: both are opt-in, so the by-ids and by-customer callers keep the query they
+  // had and no ordering is imposed on a lookup that already names its rows.
+  if (limit != void 0) query = query.orderBy('id', 'desc').limit(limit)
+  if (offset) query = query.offset(offset)
+
+  return query
 }
 
 export async function findPet({
@@ -316,19 +328,26 @@ export async function findPet({
 export async function findPets({
   criteria,
   select,
-  relations
+  relations,
+  limit,
+  offset
 }: {
   criteria: Partial<Pet> & { ids?: number[] }
   select?: (keyof Pet)[]
   relations?: {
     vaccinations?: boolean
     relations?: boolean
+    alerts?: boolean
   }
+  limit?: number
+  offset?: number
 }) {
   const query = find({
     criteria,
     select,
-    relations
+    relations,
+    limit,
+    offset
   })
   let results = (await query.execute()) as ParsedPet[]
 
