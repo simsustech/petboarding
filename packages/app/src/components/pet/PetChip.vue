@@ -209,6 +209,9 @@ interface Props {
   >
   showImage?: boolean
   showLastName?: boolean
+  // A band has room where a card does not: keep the customer's whole name instead of
+  // the three-character abbreviation the card-scale chip uses to stay inside 12em.
+  showFullLastName?: boolean
   onOpenPet?: boolean | Function
   showBadge?: boolean
   showFood?: boolean
@@ -225,11 +228,12 @@ const emit = defineEmits<{
   (e: 'openPet', id: number): void
 }>()
 
-const { modelValue, showLastName } = toRefs(props)
+const { modelValue, showLastName, showFullLastName } = toRefs(props)
 const truncate = (str: string, n: number) =>
   str.length > n ? str.slice(0, n) + '...' : str
 
 const truncateLastName = (lastName: string) => {
+  if (showFullLastName.value) return lastName
   const parts = lastName.split(' ')
   parts.splice(-1, 1, truncate(parts.at(-1) || '', 3))
   return parts.join(' ')

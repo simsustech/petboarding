@@ -611,6 +611,7 @@ export interface Language {
       date: string
       today: string
       tomorrow: string
+      print: string
     }
     dialog: {
       waitlist: string
@@ -633,6 +634,7 @@ export interface Language {
     }
     messages: {
       selectKennel: string
+      nobodyWaiting: string
     }
   }
   financial: {

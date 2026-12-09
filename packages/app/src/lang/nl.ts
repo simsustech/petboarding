@@ -664,7 +664,8 @@ const lang: Language = {
     labels: {
       date: 'Datum',
       today: 'Vandaag',
-      tomorrow: 'Morgen'
+      tomorrow: 'Morgen',
+      print: 'Afdrukken'
     },
     dialog: {
       waitlist: 'Wachtlijst',
@@ -688,7 +689,8 @@ const lang: Language = {
     },
     messages: {
       selectKennel:
-        'Klik op een huisdier en kies daarna een kennel of de wachtlijst.'
+        'Klik op een huisdier en kies daarna een kennel of de wachtlijst.',
+      nobodyWaiting: 'Geen dieren in de wachtrij.'
     }
   },
   financial: {

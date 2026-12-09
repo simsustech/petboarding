@@ -651,7 +651,8 @@ const lang: Language = {
     labels: {
       date: 'Date',
       today: 'Today',
-      tomorrow: 'Tomorrow'
+      tomorrow: 'Tomorrow',
+      print: 'Print'
     },
     dialog: {
       waitlist: 'Waiting list',
@@ -674,7 +675,8 @@ const lang: Language = {
       assignFailed: 'Could not place this pet. Nothing was changed.'
     },
     messages: {
-      selectKennel: 'Click on a pet, then choose a kennel or the waiting list.'
+      selectKennel: 'Click on a pet, then choose a kennel or the waiting list.',
+      nobodyWaiting: 'No pets waiting.'
     }
   },
   financial: {

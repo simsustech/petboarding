@@ -280,6 +280,15 @@ export const PET_CHIP_BADGE_INK_COLORS = {
   vaccinations: inkToken(badgeToken('vaccinations'))
 } as const
 
+/** The two day types a chip's fill names: a booking stay and a daycare date. The board's legend and
+ * its chips read them from here, so a swatch and the fill it explains cannot drift apart. */
+export const PET_DAY_TYPE_COLORS = {
+  booking: 'blue-2',
+  bookingInk: 'black',
+  daycare: 'yellow-2',
+  daycareInk: 'black'
+} as const
+
 export const PET_CHIP_BADGE_ICONS = {
   food: 'i-mdi-restaurant',
   medicines: 'i-mdi-medical-bag',
