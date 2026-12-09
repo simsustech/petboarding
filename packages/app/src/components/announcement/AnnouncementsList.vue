@@ -1,6 +1,8 @@
 <template>
   <q-list>
-    <q-item-label header>
+    <!-- The list's own title reads as a section title, not as a caption: the body below it is
+         larger than a `header` label, which inverted the hierarchy on the landing page. -->
+    <q-item-label class="announcements-list__title">
       {{ lang.announcement.title }}
     </q-item-label>
     <q-item v-for="(announcement, index) in modelValue" :key="index">
@@ -11,7 +13,9 @@
         />
       </q-item-section>
       <q-item-section>
-        <q-item-label overline>
+        <!-- An announcement's title is a title: `overline` renders it at label scale with wide
+             tracking, so the heading sat smaller than its own message. -->
+        <q-item-label class="announcements-list__item-title">
           {{ announcement.title }}
         </q-item-label>
         <q-item-label class="announcement-message">
@@ -68,6 +72,15 @@ export default {
 </script>
 
 <style scoped>
+.announcements-list__title {
+  font: var(--q-title-medium, 500 15px/1.3 inherit);
+  color: var(--q-on-surface);
+}
+
+.announcements-list__item-title {
+  font: var(--q-title-medium, 500 15px/1.3 inherit);
+  color: var(--q-on-surface);
+}
 /*
  * Quasar's `q-item__label` is nowrap+hidden and clipped long announcements. Unlayered
  * scoped CSS outranks the preset's layered list rules.

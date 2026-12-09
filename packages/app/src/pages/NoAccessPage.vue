@@ -1,5 +1,9 @@
 <template>
-  <q-page class="q-pa-md">
+  <!-- A gate is a page with one thing to read and one thing to do, so RoleGate is this page's frame:
+       it already states the title in Raster's headline voice, the role that is missing and the way
+       back. A PageHeader here would be a second h1 over the same sentence, and PageHeader's neighbours
+       are out of scope for this change. -->
+  <q-page class="q-page--flush">
     <role-gate :title="title" :role="role" home="/" />
   </q-page>
 </template>

@@ -1,35 +1,48 @@
 <template>
-  <q-page padding>
-    <div class="grid grid-cols-12 gap-3">
-      <q-card class="col-span-12 md:col-span-4">
-        <q-card-section>
-          <div class="text-center">
-            <q-img
-              loading="eager"
-              style="max-width: 100px"
-              :img-style="{ overflow: 'visible', width: '100%' }"
-              :src="logo"
-              :alt="title"
-            />
+  <!-- The landing page takes the same frame as every public route: a head band that names the page,
+       then the identity and what is being said today. It used to be two cards on the padding — a
+       section without a title inside a box, which is the grammar the staff pages left behind. -->
+  <q-page class="q-page--flush">
+    <page-header
+      :title="lang.welcome"
+      :context="title"
+      class="px-6 pt-5 pb-3 border-b border-[var(--q-outline-variant)]"
+    />
+
+    <div class="flex flex-col gap-4 px-6 pt-4 pb-6 lg:flex-row lg:items-start">
+      <div class="w-full shrink-0 lg:w-[18rem]">
+        <div class="flex justify-center">
+          <q-img
+            loading="eager"
+            style="max-width: 100px"
+            :img-style="{ overflow: 'visible', width: '100%' }"
+            :src="logo"
+            :alt="title"
+          />
+        </div>
+        <!-- The destinations the page offers. The list owns its rows, so it is not banded: a band's
+             title over a list of links would say what the links already say. -->
+        <dashboard-home-menu-list class="mt-4" />
+      </div>
+
+      <div class="min-w-0 flex-1">
+        <!-- The list carries its own header line (`lang.announcement.title`), so the box around it is
+             the band without repeating the title above it. -->
+        <div
+          class="border border-solid border-[var(--q-outline-variant)] rounded-[3px] overflow-hidden"
+        >
+          <announcements-list
+            v-if="announcements?.length"
+            :model-value="announcements"
+          />
+          <div
+            v-else
+            class="px-3 py-6 text-center text-[13px] text-[var(--q-on-surface-variant)]"
+          >
+            {{ lang.announcement.messages.none }}
           </div>
-        </q-card-section>
-        <q-card-section>
-          <dashboard-home-menu-list bordered />
-        </q-card-section>
-      </q-card>
-
-      <q-card class="col-span-12 md:col-span-6">
-        <announcements-list
-          v-if="announcements"
-          :model-value="announcements"
-          bordered
-        />
-      </q-card>
-
-      <!-- <div class="row justify-around q-mb-md">
-      <announcements-list v-model="announcements" bordered />
-    </div>
-    <div class="row justify-around q-ma-lg"></div> -->
+        </div>
+      </div>
     </div>
   </q-page>
 </template>
@@ -41,6 +54,8 @@ import { computed, onMounted, ref } from 'vue'
 import petboardingLogo from '../assets/logo.svg'
 import { useQuasar } from 'quasar'
 import DashboardHomeMenuList from 'src/components/dashboard/DashboardHomeMenuList.vue'
+import PageHeader from '../components/shell/PageHeader.vue'
+import { useLang } from '../lang/index.js'
 import {
   usePublicGetAnnouncementsQuery,
   usePublicGetUrgentAnnouncementsQuery
@@ -48,6 +63,7 @@ import {
 
 const configuration = useConfiguration()
 const $q = useQuasar()
+const lang = useLang()
 
 const title = computed(() => configuration.value.TITLE)
 const logo = ref(petboardingLogo)
@@ -62,7 +78,6 @@ onMounted(async () => {
   })
   await execute()
   await executeUrgentAnnouncements()
-  // executePeriods()
   if (urgentAnnouncements.value) {
     for (const urgentAnnouncement of urgentAnnouncements.value) {
       $q.dialog({

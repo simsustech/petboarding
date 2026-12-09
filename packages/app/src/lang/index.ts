@@ -470,6 +470,7 @@ export interface Language {
     }
     messages: {
       verifyDeletion: string
+      none: string
     }
   }
   category: {

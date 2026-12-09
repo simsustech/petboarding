@@ -495,7 +495,8 @@ const lang: Language = {
     },
     messages: {
       verifyDeletion:
-        'Are you sure you want to delete the following announcement?'
+        'Are you sure you want to delete the following announcement?',
+      none: 'No announcements right now.'
     }
   },
   category: {

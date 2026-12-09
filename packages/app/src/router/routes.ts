@@ -7,13 +7,18 @@ const routes: RouteRecordRaw[] = [
     path: '/',
     component: () => import('../layouts/MainLayout.vue'),
     children: [
-      { path: '', component: () => import('../pages/IndexPage.vue') },
+      {
+        path: '',
+        component: () => import('../pages/IndexPage.vue'),
+        meta: { pageHeader: true }
+      },
       {
         path: 'availability',
         alias: ['beschikbaarheid'],
         component: () => import('../pages/AvailabilityPage.vue'),
         meta: {
-          lang: 'availability'
+          lang: 'availability',
+          pageHeader: true
         }
       },
       {
@@ -399,7 +404,8 @@ const routes: RouteRecordRaw[] = [
       // but you can also remove it
       {
         path: '/:catchAll(.*)*',
-        component: () => import('../pages/Error404Page.vue')
+        component: () => import('../pages/Error404Page.vue'),
+        meta: { pageHeader: true }
       }
     ]
   },
@@ -434,12 +440,14 @@ const routes: RouteRecordRaw[] = [
       {
         path: 'termsandconditions',
         component: () => import('../pages/TermsAndConditions.vue'),
-        alias: ['algemenevoorwaarden']
+        alias: ['algemenevoorwaarden'],
+        meta: { pageHeader: true }
       },
       {
         path: 'privacypolicy',
         component: () => import('../pages/PrivacyPolicy.vue'),
-        alias: ['privacyverklaring']
+        alias: ['privacyverklaring'],
+        meta: { pageHeader: true }
       }
     ]
   }

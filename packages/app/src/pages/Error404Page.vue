@@ -1,29 +1,28 @@
 <template>
-  <!-- Rendered inside the app shell (no `fullscreen`), clamped so 375px does not
-       overflow, at full contrast, with the primary CTA (audit: error404.png).
-       Surface + primary accents rather than a `bg-primary` slab: the primary is a
-       light teal in dark mode, so white-on-primary measured 1.71:1 there (audit:
-       contrast-probe 2026-10-06). The CTA button already pairs primary with its
-       on-primary via the theme, so it flips on its own. -->
-  <q-page class="text-center flex flex-center">
-    <div>
+  <!-- Rendered inside the app shell (no `fullscreen`), so it takes the frame every other public
+       route takes: a head band that names what happened, then one centred statement under it. The
+       numeral is decoration — the h1 above it carries the message a screen reader reads — and it
+       stays a primary accent on the surface rather than a `bg-primary` slab, because the primary is
+       a light teal in dark mode and white-on-primary measured 1.71:1 there (audit: contrast-probe
+       2026-10-06). The flat CTA pairs primary with its on-primary through the theme, so it flips on
+       its own. -->
+  <q-page class="q-page--flush">
+    <page-header
+      :title="lang[404]"
+      class="px-6 pt-5 pb-3 border-b border-[var(--q-outline-variant)]"
+    />
+
+    <div class="flex flex-col items-center px-6 py-12 text-center">
       <div
+        aria-hidden="true"
         class="text-primary"
-        style="font-size: clamp(6rem, 18vmin, 14rem); line-height: 1"
+        style="font-size: clamp(5rem, 16vmin, 12rem); line-height: 1"
       >
         404
       </div>
 
-      <div class="text-h2">{{ lang[404] }}</div>
-
-      <!-- Flat, primary-coloured label. A filled `bg-primary` button cannot be
-           relied on here: Quasar's own `.q-btn { background-color: transparent }`
-           is loaded after the preset's utilities and only loses in dark mode,
-           where `.body--dark .bg-primary` out-specifies it — a `color="primary"`
-           button measured transparent in light (2026-10-06). The label reads at
-           6.5:1 in light and 10:1 in dark. -->
       <q-btn
-        class="q-mt-xl"
+        class="mt-8"
         color="primary"
         flat
         to="/"
@@ -35,6 +34,7 @@
 </template>
 
 <script setup lang="ts">
+import PageHeader from '../components/shell/PageHeader.vue'
 import { useLang } from '../lang/index.js'
 
 const lang = useLang()

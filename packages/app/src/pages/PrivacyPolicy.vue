@@ -1,15 +1,101 @@
 <template>
-  <q-markdown class="q-pa-md" :src="privacyPolicy" />
+  <!-- A document, not a text dump: the head band names it, then the fetched markdown below it in a
+       measure a person can read (68ch — the 15px body voice puts that at roughly 65 characters a
+       line) with headings that speak above the paragraphs. The seed's own `# Privacy policy` line is
+       dropped: the page header already carries that title, and rendering both would be two h1s. The
+       Dutch half is a section of its own, so its heading is the page's h2 and its text sits below it. -->
+  <!-- A `<div>`, not a `<q-page>`: these documents are reached through `/print/*`, whose layout is
+       deliberately shell-less — a `q-page` there throws "QPage needs to be a deep child of QLayout"
+       and the page renders nothing at all. -->
+  <div>
+    <page-header
+      :title="lang.privacyPolicy"
+      class="px-6 pt-5 pb-3 border-b border-[var(--q-outline-variant)]"
+    />
+
+    <div class="px-6 pt-4 pb-8">
+      <article class="public-doc max-w-[68ch]">
+        <q-markdown :src="body" />
+      </article>
+    </div>
+  </div>
 </template>
 
 <script setup lang="ts">
-import { onMounted } from 'vue'
+import { computed, onMounted } from 'vue'
 import { QMarkdown } from '@quasar/quasar-ui-qmarkdown'
+import PageHeader from '../components/shell/PageHeader.vue'
+import { useLang } from '../lang/index.js'
 import { usePublicGetPrivacyPolicyQuery } from 'src/queries/public'
 
+const lang = useLang()
+
 const { privacyPolicy, refetch: execute } = usePublicGetPrivacyPolicyQuery()
+
+const body = computed(() => {
+  const source = (privacyPolicy.value ?? '').replace(
+    /^#\s+.+\n(?:[ \t]*\n)?/,
+    ''
+  )
+  let inSection = false
+  return source
+    .split('\n')
+    .map((line) => {
+      const marker = /^(#{1,6})\s/.exec(line)?.[1]
+      if (!marker) return line
+      if (marker.length === 1) inSection = true
+      // Under the page header a document's own level-2 clause already reads as a section; a
+      // language's title is a section of its own, so everything below it moves one level down.
+      return marker.length === 2 && !inSection ? line : `#${line}`
+    })
+    .join('\n')
+})
 
 onMounted(async () => {
   execute()
 })
 </script>
+
+<style scoped>
+/* The fetched markdown is the page's body voice, and its headings are the hierarchy above it. The
+   plugin ships its own sizes with !important, so a rule here has to be specific and important too. */
+.public-doc :deep(.q-markdown--paragraph),
+.public-doc :deep(.q-markdown--list),
+.public-doc :deep(li),
+.public-doc :deep(p) {
+  font: var(--q-body-large);
+  color: var(--q-on-surface);
+}
+
+.public-doc :deep(p) {
+  margin: 0 0 0.85rem;
+}
+
+.public-doc :deep(h2) {
+  margin: 1.75rem 0 0.5rem;
+  font: var(--q-title-large) !important;
+  color: var(--q-on-surface);
+}
+
+.public-doc :deep(h3) {
+  margin: 1.25rem 0 0.35rem;
+  font: var(--q-title-medium) !important;
+  color: var(--q-on-surface);
+}
+
+.public-doc :deep(h4) {
+  margin: 1rem 0 0.25rem;
+  font: var(--q-title-small) !important;
+  color: var(--q-on-surface);
+}
+
+.public-doc :deep(ul),
+.public-doc :deep(ol) {
+  margin: 0 0 0.85rem;
+  padding-left: 1.25rem;
+}
+
+.public-doc :deep(a) {
+  color: var(--q-primary);
+}
+</style>

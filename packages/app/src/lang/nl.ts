@@ -505,7 +505,8 @@ const lang: Language = {
     },
     messages: {
       verifyDeletion:
-        'Weet u zeker dat u de volgende aankondiging wilt verwijderen?'
+        'Weet u zeker dat u de volgende aankondiging wilt verwijderen?',
+      none: 'Momenteel geen aankondigingen.'
     }
   },
   category: {
