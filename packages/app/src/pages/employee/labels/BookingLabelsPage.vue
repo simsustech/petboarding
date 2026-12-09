@@ -1,18 +1,48 @@
 <template>
-  <q-page padding>
-    <q-toolbar>
-      <q-btn icon="i-mdi-printer" @click="printLabels" />
-    </q-toolbar>
+  <!--
+    Same frame as the pet labels: a head band that owns the print trigger, then the sheet. It had
+    been a lone printer icon on the padding over a stack of labels, so the page never said what it
+    was or how many labels it was about to print.
+  -->
+  <q-page class="q-page--flush">
+    <page-header :title="lang.labelsBookings">
+      <template #actions>
+        <q-btn
+          flat
+          dense
+          no-caps
+          icon="i-mdi-printer"
+          :label="lang.labelsPage.print"
+          @click="printLabels"
+        />
+      </template>
+    </page-header>
 
-    <div ref="labelsRef" class="">
-      <booking-label
-        v-for="booking in data"
-        :key="booking.id"
-        :model-value="booking"
-        :width="LABEL_WIDTH"
-        :height="LABEL_HEIGHT"
-      />
+    <!-- These labels belong to the booking the desk opened them for, so an empty sheet is not a
+         filter anyone can clear here. -->
+    <div
+      v-if="!data?.length"
+      class="q-px-6 py-10 text-center text-[12.5px] text-[var(--q-on-surface-variant)]"
+    >
+      {{ lang.labelsPage.openBooking }}
     </div>
+
+    <section-band v-else :title="lang.booking.title" :count="data.length">
+      <!-- The well scrolls rather than clipping: a label is a fixed mm box drawn 1:1 (the print
+           artefact, not this frame), so a narrow phone shows two columns of paper it can pan across. -->
+      <div
+        ref="labelsRef"
+        class="grid grid-cols-2 md:grid-cols-3 gap-3 p-3 justify-items-center overflow-x-auto"
+      >
+        <booking-label
+          v-for="booking in data"
+          :key="booking.id"
+          :model-value="booking"
+          :width="LABEL_WIDTH"
+          :height="LABEL_HEIGHT"
+        />
+      </div>
+    </section-band>
   </q-page>
 </template>
 
@@ -25,20 +55,21 @@ export default {
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
 import BookingLabel from '../../../components/booking/BookingLabel.vue'
+import PageHeader from '../../../components/shell/PageHeader.vue'
+import SectionBand from '../../../components/shell/SectionBand.vue'
+import { useLang } from '../../../lang/index.js'
 import { onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router'
 import { useEmployeeGetBookingLabelsQuery } from 'src/queries/employee/labels/booking'
 
 const LABEL_WIDTH = import.meta.env.VITE_LABEL_WIDTH || 62
 const LABEL_HEIGHT = import.meta.env.VITE_LABEL_HEIGHT || 62
 
+const lang = useLang()
 const route = useRoute()
 const router = useRouter()
 
 const labelsRef = ref()
-// const selectedBookings = ref<number[]>([])
-// if (Array.isArray(route.params.ids)) {
-//   selectedBookings.value = [...route.params.ids.map((id) => Number(id))]
-// }
+
 onBeforeRouteUpdate((to) => {
   if (to.params.ids && Array.isArray(to.params.ids)) {
     selectedBookings.value = to.params.ids.map((val) => Number(val))
@@ -53,12 +84,6 @@ const {
 if (Array.isArray(route.params.ids)) {
   selectedBookings.value = route.params.ids.map((id) => Number(id))
 }
-// const { data, execute } = useQuery('employee.getBookingsByIds', {
-//   args: reactive({ ids: selectedBookings }),
-//   reactive: {
-//     args: true
-//   }
-// })
 
 const printLabels = async () => {
   router.push(`/print/bookings/${selectedBookings.value.join('/')}`)

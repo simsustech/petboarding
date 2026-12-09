@@ -681,7 +681,12 @@ export interface Language {
     connected: string
     failed: string
   }
-  labelsPage: { title: string }
+  labelsPage: {
+    title: string
+    print: string
+    choosePets: string
+    openBooking: string
+  }
   document: { title: string }
   home: string
   labelsBookings: string

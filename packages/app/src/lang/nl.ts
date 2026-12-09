@@ -739,7 +739,12 @@ const lang: Language = {
     connected: 'Verbonden',
     failed: 'Verbinding mislukt'
   },
-  labelsPage: { title: 'Labels' },
+  labelsPage: {
+    title: 'Labels',
+    print: 'Afdrukken',
+    choosePets: 'Kies een dier om de labels af te drukken.',
+    openBooking: 'Open een boeking om de labels af te drukken.'
+  },
   home: 'Start',
   labelsBookings: 'Boekingslabels',
   navigation: {

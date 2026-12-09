@@ -1,24 +1,53 @@
 <template>
-  <q-page padding>
-    <q-toolbar>
-      <pet-select
-        :model-value="selectedPetIds"
-        multiple
-        clearable
-        :filled="false"
-        rounded
-        standout
-        @update:model-value="setParam"
-      >
-        <template #prepend> <q-icon name="i-mdi-search" /> </template>
-      </pet-select>
+  <!--
+    The page is a sheet, not a form: the head band owns the picker and the print trigger, and what
+    follows is the page of labels the front desk cuts up. It had been a bare toolbar on the padding
+    over a stack of labels, which read as a list rather than as the sheet it becomes on paper.
+  -->
+  <q-page class="q-page--flush">
+    <page-header :title="lang.labelsPage.title">
+      <template #actions>
+        <pet-select
+          class="w-72"
+          outlined
+          dense
+          hide-bottom-space
+          :model-value="selectedPetIds"
+          multiple
+          clearable
+          @update:model-value="setParam"
+        >
+          <template #prepend><q-icon name="i-mdi-search" /></template>
+        </pet-select>
+        <q-btn
+          flat
+          dense
+          no-caps
+          icon="i-mdi-printer"
+          :label="lang.labelsPage.print"
+          @click="printLabels"
+        />
+      </template>
+    </page-header>
 
-      <q-btn icon="i-mdi-printer" @click="printLabels" />
-    </q-toolbar>
-
-    <div ref="labelsRef" class="">
-      <pet-label v-for="pet in data" :key="pet.id" :model-value="pet" />
+    <!-- Nothing selected yet: the page is a picker, so it says so instead of showing an empty sheet. -->
+    <div
+      v-if="!data?.length"
+      class="q-px-6 py-10 text-center text-[12.5px] text-[var(--q-on-surface-variant)]"
+    >
+      {{ lang.labelsPage.choosePets }}
     </div>
+
+    <section-band v-else :title="lang.pet.title" :count="data.length">
+      <!-- The well scrolls rather than clipping: a label is a 58mm box drawn 1:1 (the print artefact,
+           not this frame), so a narrow phone shows two columns of paper it can pan across. -->
+      <div
+        ref="labelsRef"
+        class="grid grid-cols-2 md:grid-cols-3 gap-3 p-3 justify-items-center overflow-x-auto"
+      >
+        <pet-label v-for="pet in data" :key="pet.id" :model-value="pet" />
+      </div>
+    </section-band>
   </q-page>
 </template>
 
@@ -31,16 +60,17 @@ export default {
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
 import PetLabel from '../../../components/pet/PetLabel.vue'
+import PageHeader from '../../../components/shell/PageHeader.vue'
+import SectionBand from '../../../components/shell/SectionBand.vue'
+import { useLang } from '../../../lang/index.js'
 import { onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router'
 import { useEmployeeGetPetLabelsQuery } from 'src/queries/employee/labels/pet'
 
+const lang = useLang()
 const route = useRoute()
 const router = useRouter()
 const labelsRef = ref()
-// const selectedPetIds = ref<number[]>([])
-// if (Array.isArray(route.params.ids)) {
-//   selectedPetIds.value = [...route.params.ids.map((id) => Number(id))]
-// }
+
 onBeforeRouteUpdate((to) => {
   if (to.params.ids && Array.isArray(to.params.ids)) {
     selectedPetIds.value = to.params.ids.map((val) => Number(val))
@@ -59,12 +89,6 @@ const {
 if (Array.isArray(route.params.ids)) {
   selectedPetIds.value = route.params.ids.map((id) => Number(id))
 }
-// const { data, execute } = useQuery('employee.getPetsByIds', {
-//   args: reactive({ ids: selectedPetIds }),
-//   reactive: {
-//     args: true
-//   }
-// })
 
 const printLabels = async () => {
   router.push({

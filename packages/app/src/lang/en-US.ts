@@ -724,7 +724,12 @@ const lang: Language = {
     connected: 'Connected',
     failed: 'Connection failed'
   },
-  labelsPage: { title: 'Labels' },
+  labelsPage: {
+    title: 'Labels',
+    print: 'Print',
+    choosePets: 'Choose a pet to print its labels.',
+    openBooking: 'Open a booking to print its labels.'
+  },
   home: 'Home',
   labelsBookings: 'Booking labels',
   navigation: {
