@@ -68,7 +68,8 @@ const lang: Language = {
     empty: 'Geen boekingen of dagopvang deze week.',
     emptyDay: 'Geen boekingen of dagopvang deze dag.',
     swipeHint: 'Veeg om de rest van de week te zien.',
-    legend: 'Legenda'
+    legend: 'Legenda',
+    stay: 'Verblijf'
   },
   availability: {
     selectDates: 'Kies aankomst en vertrek',

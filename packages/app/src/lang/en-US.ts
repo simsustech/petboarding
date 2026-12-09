@@ -68,7 +68,8 @@ const lang: Language = {
     empty: 'No bookings or daycare this week.',
     emptyDay: 'No bookings or daycare on this day.',
     swipeHint: 'Swipe to see the rest of the week.',
-    legend: 'Legend'
+    legend: 'Legend',
+    stay: 'Stay'
   },
   availability: {
     selectDates: 'Select arrival and departure',

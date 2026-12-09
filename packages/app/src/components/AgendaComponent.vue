@@ -1,40 +1,69 @@
 <template>
-  <div class="grid grid-cols-12 gap-3">
-    <slot name="navigation" />
-    <date-input
-      v-model="selectedDate"
-      class="col-span-12 md:col-span-7"
-      hide-bottom-space
-      :label="lang.kennellayout.labels.date"
-      format="DD-MM-YYYY"
-      clearable
-      :date="{
-        noUnset: true,
-        firstDayOfWeek: '1'
-      }"
-      :icons="{
-        event: 'i-mdi-event',
-        clear: 'i-mdi-clear'
-      }"
-    >
-    </date-input>
+  <!--
+    The page is a header and one grid: the title owns the controls (status, date, Day/Week, the
+    legend and the last-name switch), then one navigation row, then the calendar. The grid keeps its
+    class hooks; only the frame around it and the content inside a day cell changed.
+  -->
+  <page-header :title="lang.agenda.title">
+    <template #actions>
+      <!-- PageHeader's own action row does not wrap (it must not, on a desktop), so this wrapper is
+           what wraps when five controls cannot share the line with the title. -->
+      <div
+        class="flex flex-wrap items-center gap-2 max-w-[calc(100vw_-_2.5rem)] sm:max-w-none"
+      >
+        <slot name="navigation" />
+        <date-input
+          v-model="selectedDate"
+          class="w-[11.75rem] shrink-0"
+          dense
+          outlined
+          hide-bottom-space
+          :label="lang.kennellayout.labels.date"
+          format="DD-MM-YYYY"
+          clearable
+          :date="{ noUnset: true, firstDayOfWeek: '1' }"
+          :icons="{ event: 'i-mdi-event', clear: 'i-mdi-clear' }"
+        />
+        <q-btn-toggle
+          v-model="view"
+          dense
+          no-caps
+          toggle-color="primary"
+          :options="[
+            { label: lang.agenda.day, value: 'day' },
+            { label: lang.agenda.week, value: 'week' }
+          ]"
+        />
+        <q-btn
+          flat
+          dense
+          no-caps
+          icon="i-mdi-information-outline"
+          :label="lang.agenda.legend"
+          aria-haspopup="menu"
+        >
+          <q-menu>
+            <div class="q-pa-sm column q-gutter-sm">
+              <agenda-legend />
+              <q-separator />
+              <pet-legend />
+            </div>
+          </q-menu>
+        </q-btn>
+        <q-toggle
+          v-model="showLastNames"
+          dense
+          :label="lang.customer.fields.lastName"
+        />
+      </div>
+    </template>
+  </page-header>
 
-    <q-btn-toggle
-      v-model="view"
-      spread
-      class="col-span-12 md:col-span-2"
-      push
-      toggle-color="primary"
-      :options="[
-        { label: lang.agenda.day, value: 'day' },
-        { label: lang.agenda.week, value: 'week' }
-      ]"
-    />
-  </div>
-  <div class="row items-center justify-center q-gutter-sm q-mb-sm">
+  <div class="flex flex-wrap items-center gap-2 px-6 pt-3">
     <q-btn
       dense
       flat
+      round
       icon="i-mdi-chevron-left"
       :aria-label="lang.previous"
       @click="onPrev"
@@ -48,6 +77,7 @@
     <q-btn
       dense
       flat
+      round
       icon="i-mdi-chevron-right"
       :aria-label="lang.next"
       @click="onNext"
@@ -61,28 +91,10 @@
       @click="onToday"
     />
   </div>
-  <q-btn
-    class="q-mb-sm"
-    outline
-    dense
-    icon="i-mdi-information-outline"
-    :label="lang.agenda.legend"
-    aria-haspopup="menu"
-  >
-    <q-menu>
-      <div class="q-pa-sm column q-gutter-sm">
-        <agenda-legend />
-        <q-separator />
-        <pet-legend />
-      </div>
-    </q-menu>
-  </q-btn>
-  <div class="row q-mb-md">
-    <q-toggle v-model="showLastNames" :label="lang.customer.fields.lastName" />
-  </div>
+
   <div
     v-if="view === 'week' && swipeHint"
-    class="text-caption text-grey q-px-sm q-pt-xs"
+    class="px-6 pt-1 text-caption text-[var(--q-on-surface-variant)]"
   >
     {{ lang.agenda.swipeHint }}
   </div>
@@ -111,20 +123,24 @@
       @change="onChange"
     >
       <template #day="{ scope: { timestamp } }">
+        <!-- The 48rem measure is the day view's readability rule; in the week it is each column's
+             own width, so one wrapper serves both. The q-list is the measure the day-view spec reads. -->
         <div class="q-mx-auto" style="max-width: 48rem; width: 100%">
-          <q-list>
+          <q-list dense class="agenda-day__list">
             <q-item
               v-for="booking in agendaMaps.servicesMap[timestamp.date] || []"
               :key="booking.id"
+              dense
             >
               <q-item-section>
                 <q-item-label
                   v-for="service in booking.services"
                   :key="service.id"
+                  class="text-[12px]"
                 >
                   {{ service.service?.name }}
                 </q-item-label>
-                <q-item-label caption>
+                <q-item-label caption class="text-[11px]">
                   {{ booking.pets?.map((pet) => pet.name).join(',') }}
                 </q-item-label>
                 <q-menu context-menu>
@@ -141,29 +157,25 @@
               </q-item-section>
             </q-item>
           </q-list>
-          <q-separator
-            v-if="getNumberOfBookingPets(timestamp.date) > 0"
-            class="q-pt-none"
-            inset
-          />
-          <a
-            v-if="getNumberOfBookingPets(timestamp.date) > 0"
-            class="text-center text-subtitle-1"
-            >{{ lang.booking.title }}
-            {{ getNumberOfBookingPets(timestamp.date) }}</a
-          >
-          <q-separator
-            v-if="getNumberOfBookingPets(timestamp.date) > 0"
-            class="q-pt-none q-mb-md"
-            inset
-          />
+
+          <!-- The day owns one number per list, so each list opens with its own band head. A zero
+               is not a count: it says the column is empty, and the column already says that. -->
           <div
-            v-for="booking in agendaMaps.arrivalsMap[timestamp.date] || []"
-            :key="booking.id"
+            v-if="getNumberOfBookingPets(timestamp.date) > 0"
+            class="agenda-day__head"
           >
+            <span
+              >{{ lang.booking.title }}
+              {{ getNumberOfBookingPets(timestamp.date) }}</span
+            >
+          </div>
+          <div class="agenda-day__rows">
             <agenda-chip
+              v-for="booking in agendaMaps.arrivalsMap[timestamp.date] || []"
+              :key="`arrival-${booking.id}`"
               :model-value="booking"
               :show-last-name="showLastNames"
+              :show-full-last-name="view === 'day'"
               type="arrival"
               :selected-pets="selectedPets"
               @click="onClickPet"
@@ -172,15 +184,26 @@
             >
               <q-tooltip>{{ formatBooking(booking) }}</q-tooltip>
             </agenda-chip>
-          </div>
-          <div
-            v-for="booking in agendaMaps.departuresMap[timestamp.date] || []"
-            :key="booking.id"
-            class="justify-end text-right"
-          >
             <agenda-chip
+              v-for="booking in getBookingStays(timestamp.date)"
+              :key="`stay-${booking.id}`"
               :model-value="booking"
               :show-last-name="showLastNames"
+              :show-full-last-name="view === 'day'"
+              type="stay"
+              :selected-pets="selectedPets"
+              @click="onClickPet"
+              @open-booking="onOpenBooking"
+              @open-pets="onOpenPets"
+            >
+              <q-tooltip>{{ formatBooking(booking) }}</q-tooltip>
+            </agenda-chip>
+            <agenda-chip
+              v-for="booking in agendaMaps.departuresMap[timestamp.date] || []"
+              :key="`departure-${booking.id}`"
+              :model-value="booking"
+              :show-last-name="showLastNames"
+              :show-full-last-name="view === 'day'"
               type="departure"
               :selected-pets="selectedPets"
               @click="onClickPet"
@@ -190,43 +213,23 @@
               <q-tooltip>{{ formatBooking(booking) }}</q-tooltip>
             </agenda-chip>
           </div>
-          <div
-            v-for="booking in getBookingStays(timestamp.date)"
-            :key="booking.id"
-            class="justify-center text-center"
-          >
-            <agenda-chip
-              :model-value="booking"
-              :show-last-name="showLastNames"
-              type="stay"
-              :selected-pets="selectedPets"
-              @click="onClickPet"
-              @open-booking="onOpenBooking"
-              @open-pets="onOpenPets"
-            >
-              <q-tooltip>{{ formatBooking(booking) }}</q-tooltip>
-            </agenda-chip>
-          </div>
 
-          <a
-            v-if="getNumberOfDaycarePets(timestamp.date) > 0"
-            class="text-center text-subtitle-1"
-            >{{ lang.daycare.title }}
-            {{ getNumberOfDaycarePets(timestamp.date) }}</a
-          >
-          <q-separator
-            v-if="getNumberOfDaycarePets(timestamp.date) > 0"
-            class="q-pt-none q-mb-md"
-            inset
-          />
           <div
-            v-for="daycareDate in agendaMaps.daycareMap[timestamp.date] || []"
-            :key="daycareDate.id"
-            class="text-center justify-center"
+            v-if="getNumberOfDaycarePets(timestamp.date) > 0"
+            class="agenda-day__head"
           >
+            <span
+              >{{ lang.daycare.title }}
+              {{ getNumberOfDaycarePets(timestamp.date) }}</span
+            >
+          </div>
+          <div class="agenda-day__rows">
             <agenda-chip
+              v-for="daycareDate in agendaMaps.daycareMap[timestamp.date] || []"
+              :key="`daycare-${daycareDate.id}`"
               :model-value="daycareDate"
               :show-last-name="showLastNames"
+              :show-full-last-name="view === 'day'"
               type="daycare"
               @open-pets="onOpenPets"
             >
@@ -269,6 +272,7 @@ import { formatBookingDates } from './booking/BookingItemContent.vue'
 import type { Timestamp } from '@quasar/quasar-ui-qcalendar'
 import AgendaLegend from './agenda/AgendaLegend.vue'
 import PetLegend from './pet/PetLegend.vue'
+import PageHeader from './shell/PageHeader.vue'
 import { DateInput } from '@simsustech/quasar-components/form'
 export interface Props {
   bookings?: Booking[]

@@ -67,6 +67,7 @@ export interface Language {
     emptyDay: string
     swipeHint: string
     legend: string
+    stay: string
   }
   availability: {
     selectDates: string

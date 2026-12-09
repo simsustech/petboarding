@@ -267,6 +267,17 @@ export const AGENDA_CHIP_BADGE_ICONS = {
   isDoubleBooked: 'i-mdi-event-busy'
 }
 
+/**
+ * What a chip in a day cell is. The fill names the day type (PET_DAY_TYPE_COLORS, which the legend
+ * reads too), so the glyph names the event: arrival, departure, the middle of a stay, a daycare day.
+ */
+export const AGENDA_EVENT_ICONS = {
+  arrival: 'i-mdi-login',
+  departure: 'i-mdi-logout',
+  stay: 'i-mdi-bed-outline',
+  daycare: 'i-mdi-weather-sunny'
+} as const
+
 export const PET_CHIP_BADGE_COLORS = {
   food: badgeToken('food'),
   medicines: badgeToken('medicines'),
@@ -280,8 +291,9 @@ export const PET_CHIP_BADGE_INK_COLORS = {
   vaccinations: inkToken(badgeToken('vaccinations'))
 } as const
 
-/** The two day types a chip's fill names: a booking stay and a daycare date. The board's legend and
- * its chips read them from here, so a swatch and the fill it explains cannot drift apart. */
+/** The two day types a chip's fill names: a booking stay and a daycare date. The board's legend, the
+ * agenda's legend and both sets of chips read them from here, so a swatch and the fill it explains
+ * cannot drift apart. */
 export const PET_DAY_TYPE_COLORS = {
   booking: 'blue-2',
   bookingInk: 'black',

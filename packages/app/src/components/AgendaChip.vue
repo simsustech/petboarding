@@ -1,23 +1,28 @@
 <template>
-  <div class="q-mb-md">
+  <!-- One line per pet, not a card: the day column holds a cell, so the chip is a row whose
+       overline is the time and whose glyph is the event. The fill is the day type (the legend's own
+       two swatches), because a fill per event named nothing the reader could look up. -->
+  <div
+    class="agenda-chip px-2 py-1 border-b border-[var(--q-outline-variant)] last:border-0"
+  >
     <pet-chip
       v-for="(pet, index) in modelValue.pets"
+      :key="pet.id"
       :overline="timeLabel"
       :model-value="pet"
       :show-last-name="showLastName"
+      :show-full-last-name="showFullLastName"
       :selected="selectedPets?.includes(pet.id!)"
       :class="{
         'text-strike':
           modelValue.status?.status === 'canceled' ||
-          modelValue.status === 'canceled',
-        'q-mt-none': true,
-        'q-mb-xs': modelValue.pets.length === 1,
-        'q-pr-sm': true
+          modelValue.status === 'canceled'
       }"
-      dense
+      compact
       show-badge
-      :icon="icons[type]"
-      :color="colors[type]"
+      :icon="AGENDA_EVENT_ICONS[type]"
+      :color="fill.color"
+      :text-color="fill.ink"
       @click="emit('click', { data: pet.id!, done: () => {} })"
       @open-pet="emit('openPets', petIds)"
     >
@@ -86,13 +91,15 @@ export default {
 
 <script setup lang="ts">
 import type { Booking, DaycareDate } from '@petboarding/api/zod'
-import { computed, ref, toRefs } from 'vue'
+import { computed, toRefs } from 'vue'
 
 import { useLang } from '../lang/index.js'
 import {
   AGENDA_CHIP_BADGE_COLORS,
   AGENDA_CHIP_BADGE_INK_COLORS,
-  AGENDA_CHIP_BADGE_ICONS
+  AGENDA_CHIP_BADGE_ICONS,
+  AGENDA_EVENT_ICONS,
+  PET_DAY_TYPE_COLORS
 } from '../configuration.js'
 import PetChip from './pet/PetChip.vue'
 
@@ -103,6 +110,8 @@ export interface Props {
   onOpenPets?: (payload: { ids: number[] }) => void
   onOpenBooking?: (id: number) => void
   showLastName?: boolean
+  /** The day column has the measure for a whole surname; a week column keeps the abbreviation. */
+  showFullLastName?: boolean
 }
 
 const props = defineProps<Props>()
@@ -143,18 +152,25 @@ const timeLabel = computed(() => {
   return ''
 })
 
-const icons = ref({
-  arrival: 'i-mdi-add',
-  departure: 'i-mdi-cancel',
-  stay: undefined,
-  daycare: undefined
-})
-
-const colors = ref({
-  arrival: 'green',
-  departure: 'red',
-  standby: 'yellow',
-  stay: undefined,
-  daycare: undefined
-})
+/** The fill names the day type, the same two values PetLegend explains. */
+const fill = computed(() =>
+  props.type === 'daycare'
+    ? {
+        color: PET_DAY_TYPE_COLORS.daycare,
+        ink: PET_DAY_TYPE_COLORS.daycareInk
+      }
+    : {
+        color: PET_DAY_TYPE_COLORS.booking,
+        ink: PET_DAY_TYPE_COLORS.bookingInk
+      }
+)
 </script>
+
+<style scoped>
+/* A chip in a column is a row, so its content stays on one line while the column has room and
+   wraps below that rather than clipping a name or a badge. */
+.agenda-chip :deep(.q-chip__content > div) {
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+</style>

@@ -1,5 +1,5 @@
 <template>
-  <q-page padding class="column">
+  <q-page class="q-page--flush column">
     <agenda-component
       ref="agendaComponentRef"
       :bookings="bookingsData"
@@ -11,7 +11,10 @@
       <template #navigation>
         <booking-status-select
           v-model="status"
-          class="col-span-12 md:col-span-3"
+          dense
+          outlined
+          hide-bottom-space
+          class="w-[9.5rem] shrink-0"
           :options="statusOptions"
         />
       </template>
