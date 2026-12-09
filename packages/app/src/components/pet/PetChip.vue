@@ -67,7 +67,7 @@
           <q-tooltip>{{ lang.pet.messages.hasMedication }}</q-tooltip>
         </q-badge>
         <q-badge
-          v-if="!modelValue.hasMandatoryVaccinations"
+          v-if="!modelValue.hasRequiredVaccinations"
           :style="{
             padding: '0px',
             'padding-left': '3px',
@@ -187,7 +187,7 @@ type Pet = Pick<
   | 'id'
   | 'name'
   | 'image'
-  | 'hasMandatoryVaccinations'
+  | 'hasRequiredVaccinations'
   | 'medicines'
   | 'food'
   | 'alerts'
@@ -202,7 +202,7 @@ interface Props {
     | 'name'
     | 'customer'
     | 'image'
-    | 'hasMandatoryVaccinations'
+    | 'hasRequiredVaccinations'
     | 'medicines'
     | 'food'
     | 'alerts'

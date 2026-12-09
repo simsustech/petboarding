@@ -373,6 +373,9 @@ watch(locale, (newVal, oldVal) => {
 // present before the first render, so no layout awaits it), but the layout still reads
 // it: the title fallback, the branding switch and the support e-mail row.
 const configuration = useConfiguration()
+const accountExpansionItemRef = ref()
+const employeeExpansionItemRef = ref()
+const adminExpansionItemRef = ref()
 
 const {
   bookingsCount: numberOfPendingBookings,

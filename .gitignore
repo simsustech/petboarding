@@ -36,6 +36,10 @@ docker-compose.*.override.yaml
 .review/
 .review-loop-status.md
 handoff/
+.pi/review/
+.pi/review-loop-status.md
+# Handoff documents live with the other run artefacts
+.pi/handoffs/
 
 # Local review/scratch artifacts (not for commit)
 .scratch/

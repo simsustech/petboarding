@@ -36,7 +36,7 @@ export const petValidation = {
   customerId: z.number().optional(),
   customer: customer.optional(),
   vaccinations: vaccination.array().optional(),
-  hasMandatoryVaccinations: z.boolean().optional(),
+  hasRequiredVaccinations: z.boolean().optional(),
   insured: z.boolean().nullable().optional(),
   relations: z
     .record(

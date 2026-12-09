@@ -47,23 +47,26 @@ const configuration = useConfiguration()
 // `immediate`, and it matters: a watch fires on change, so a deployment that never updates its
 // configuration wrote no tones at all — measured, `--q-status-approved` was empty on a live page and
 // every `bg-status-*` chip painted nothing while its ink resolved fine. The tones are product
-// constants, so they belong on the page from the first render.
-const applyTones = (newVal: typeof configuration.value) => {
-  // `setThemeColors` writes CSS custom properties, so it needs a document: this setup also runs on the
-  // server, where writing one threw `document is not defined` and the page rendered the error stack.
-  if (typeof document === 'undefined') return
-  const tones = tokenTones()
-  setThemeColors({
-    ...newVal.THEME_COLORS,
-    // ADR 005: the status and alert tones are product constants — a deployment's
-    // source colour must not re-hue "approved" — so they merge *over* the
-    // configured colours, and they apply even when nothing is configured.
-    light: { ...newVal.THEME_COLORS?.light, ...tones.light },
-    dark: { ...newVal.THEME_COLORS?.dark, ...tones.dark }
-  })
+// constants, so they belong on the page from the first render. `setThemeColors` writes CSS custom
+// properties, so it needs a document: this setup also runs on the server, where writing one threw
+// `document is not defined` and the page rendered the error stack.
+if (typeof document !== 'undefined') {
+  watch(
+    configuration,
+    (newVal) => {
+      const tones = tokenTones()
+      setThemeColors({
+        ...newVal.THEME_COLORS,
+        // ADR 005: the status and alert tones are product constants — a deployment's
+        // source colour must not re-hue "approved" — so they merge *over* the
+        // configured colours, and they apply even when nothing is configured.
+        light: { ...newVal.THEME_COLORS?.light, ...tones.light },
+        dark: { ...newVal.THEME_COLORS?.dark, ...tones.dark }
+      })
+    },
+    { immediate: true }
+  )
 }
-onMounted(() => applyTones(configuration.value))
-watch(configuration, applyTones)
 
 useMeta(() => {
   return {

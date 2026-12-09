@@ -789,7 +789,7 @@ export async function findBooking({
     result.pets = result.pets.map((pet) => {
       return {
         ...pet,
-        hasMandatoryVaccinations: checkVaccinations({
+        hasRequiredVaccinations: checkVaccinations({
           species: pet.species,
           validVaccinations: pet.validVaccinations
         })
@@ -853,7 +853,7 @@ export async function findBookings({
       booking.pets = booking.pets.map((pet) => {
         return {
           ...pet,
-          hasMandatoryVaccinations: checkVaccinations({
+          hasRequiredVaccinations: checkVaccinations({
             species: pet.species,
             validVaccinations: pet.validVaccinations
           })

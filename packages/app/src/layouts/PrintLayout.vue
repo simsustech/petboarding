@@ -12,7 +12,11 @@ import { useQuasar } from 'quasar'
 import { useOAuthClient, user, oAuthClient } from '../oauth.js'
 import { useRoute, useRouter } from 'vue-router'
 import { loadLang } from '../lang/index.js'
-import { useConfiguration, quasarLanguageMap } from '../configuration.js'
+import {
+  useConfiguration,
+  quasarLanguageMap,
+  languageImports
+} from '../configuration.js'
 
 import {
   loadLang as loadComponentsFormLang,

@@ -15,6 +15,30 @@ import { getBookingPetKennels } from '../../repositories/kennel.js'
 import { findBuildings } from '../../repositories/building.js'
 import { checkVaccinations } from '../../repositories/pet.js'
 
+export type PetKennelEntry = {
+  id: number
+  kennelId: number | null
+  bookingId?: number | null
+  daycareDateId?: number | null
+}
+
+/**
+ * Collapse the booking and daycare lists to one entry per pet, so a pet with a
+ * booking and a daycare date (or a duplicated daycare row) renders one chip.
+ */
+export function mergePetKennels<T extends PetKennelEntry>(entries: T[]): T[] {
+  const rank = (entry: T) =>
+    (entry.kennelId === null ? 0 : 2) +
+    (entry.bookingId === null || entry.bookingId === undefined ? 0 : 1)
+
+  const byPetId = new Map<number, T>()
+  for (const entry of entries) {
+    const current = byPetId.get(entry.id)
+    if (!current || rank(entry) > rank(current)) byPetId.set(entry.id, entry)
+  }
+  return [...byPetId.values()]
+}
+
 export const employeeKennelRoutes = ({
   // fastify,
   procedure
@@ -48,9 +72,12 @@ export const employeeKennelRoutes = ({
       const { date } = input
       const bookingPetKennels = await getBookingPetKennels(date)
       const daycareDatePetKennels = await getDaycareDatePetKennels(date)
-      return [...bookingPetKennels, ...daycareDatePetKennels].map((pet) => ({
+      return mergePetKennels([
+        ...bookingPetKennels,
+        ...daycareDatePetKennels
+      ]).map((pet) => ({
         ...pet,
-        hasMandatoryVaccinations: checkVaccinations({
+        hasRequiredVaccinations: checkVaccinations({
           species: pet.species,
           validVaccinations: pet.validVaccinations
         })

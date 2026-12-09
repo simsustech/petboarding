@@ -190,7 +190,7 @@ const lang: Language = {
       isChemicallySterilized: 'Pet is chemically sterilized.',
       showVaccinations: 'Show vaccinations',
       vaccinationsMissing:
-        'Pet does not have all mandatory vaccinations. Contact your veterinarian and do not forget to bring the passport of your pet.',
+        'Pet does not have every vaccination required for its species. Contact your veterinarian and do not forget to bring the passport of your pet.',
       delete:
         'Are you sure you want to delete the following pet? Type the name of the pet in the box below to confirm.',
       foodMoreThanTwoTimesADay: 'More than two meals a day.',
@@ -535,10 +535,10 @@ const lang: Language = {
       openingTimes:
         'Please arrive at the time as is shown in your booking. If you are unable to make it, let us know in time.',
       petHealth:
-        'Make sure your pet is in good health, dewormed and treated for fleas and has all mandatory vaccinations.',
+        'Make sure your pet is in good health, dewormed and treated for fleas and has every vaccination required for its species.',
       vaccinations: `Do not forget to bring proof of vaccination (the pet's passport)!`,
       missingVaccinations:
-        'Our data shows that your pet(s) does not have all mandatory vaccinations or that they will expire soon. We would kindly ask you to check this and make sure it is in order before the next booking.'
+        'Our data shows that your pet(s) does not have every vaccination required for its species, or that they will expire soon. We would kindly ask you to check this and make sure it is in order before the next booking.'
     }
   },
   daycareSubscription: {

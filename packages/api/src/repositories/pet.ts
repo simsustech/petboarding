@@ -29,7 +29,7 @@ export interface ParsedPet extends Omit<Pet, 'image'> {
   image: string | null
   vaccinations?: Vaccination[]
   validVaccinations?: string[]
-  hasMandatoryVaccinations?: boolean
+  hasRequiredVaccinations?: boolean
   alerts?: PetAlert[]
 }
 
@@ -40,9 +40,9 @@ export interface PetAlert {
   endDate: string | null
 }
 
-const mandatoryVaccinations: Record<string, string[]> = {
-  dog: config.mandatoryVaccinationsDog || ['parvo', 'distemper', 'hepatitis'],
-  cat: config.mandatoryVaccinationsCat || []
+const requiredVaccinations: Record<string, string[]> = {
+  dog: config.requiredVaccinationsDog || ['parvo', 'distemper', 'hepatitis'],
+  cat: config.requiredVaccinationsCat || []
 }
 export const checkVaccinations = ({
   species,
@@ -53,7 +53,7 @@ export const checkVaccinations = ({
 }) => {
   if (
     validVaccinations &&
-    mandatoryVaccinations[species].every((val) =>
+    requiredVaccinations[species].every((val) =>
       validVaccinations.includes(val)
     )
   ) {
@@ -291,11 +291,14 @@ function find({
     .select(select)
     .select([convertImageSql.as('image')])
     .select([withCustomer])
+    // Deceased pets stay visible on the customer page but sort last; without
+    // this the row order follows insertion, which puts a long-gone pet on top.
+    .orderBy('deceased', 'asc')
+    .orderBy('name', 'asc')
 
-  // A browse list needs a shape that does not depend on the order rows happen to come back in, and a
-  // page of it needs a size: both are opt-in, so the by-ids and by-customer callers keep the query they
-  // had and no ordering is imposed on a lookup that already names its rows.
-  if (limit != void 0) query = query.orderBy('id', 'desc').limit(limit)
+  // A browse page needs a size: opt-in, so the by-ids and by-customer callers keep the whole,
+  // ordered result and no window is imposed on a lookup that already names its rows.
+  if (limit != void 0) query = query.limit(limit)
   if (offset) query = query.offset(offset)
 
   return query
@@ -317,7 +320,7 @@ export async function findPet({
   const result = (await query.executeTakeFirst()) as ParsedPet
 
   if (result.vaccinations) {
-    result.hasMandatoryVaccinations = checkVaccinations({
+    result.hasRequiredVaccinations = checkVaccinations({
       species: result.species,
       validVaccinations: result.validVaccinations
     })
@@ -353,7 +356,7 @@ export async function findPets({
 
   results = results.map((pet) => {
     if (pet.vaccinations) {
-      pet.hasMandatoryVaccinations = checkVaccinations({
+      pet.hasRequiredVaccinations = checkVaccinations({
         species: pet.species,
         validVaccinations: pet.validVaccinations
       })

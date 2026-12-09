@@ -66,6 +66,7 @@ const seed = async () => {
     sterilized: true,
     customerId: nr,
     rating: nr === 2 ? 4 : 0,
+    deceased: false,
     // Pet photo. The layout/picker show a camera icon (and preview on hover)
     // only when `image` is non-empty, so the fixture supplies one per pet; the
     // demo seed fetches bytes over the network, which a hermetic e2e seed must
@@ -81,6 +82,51 @@ const seed = async () => {
       kind: 'Generic'
     }
   }))
+
+  // Pets 6 and 7 belong to customer 1 and pin the customer page's pet order:
+  // `Alfa` sorts before `name1`, and the deceased `Aiko` was inserted
+  // *before* `Alfa` — so without an ORDER BY the rows come back
+  // name1, Aiko, Alfa while the page must show Alfa, name1, Aiko.
+  pets.push(
+    {
+      species: 'dog',
+      name: 'Aiko',
+      breed: 'Aiko',
+      categoryId: 1,
+      birthDate: '2015-06-01',
+      gender: 'female',
+      sterilized: true,
+      customerId: 1,
+      rating: 0,
+      deceased: true,
+      image: Buffer.from(PET_PHOTO_ORANGE_B64, 'base64'),
+      food: {
+        timesADay: 2,
+        amount: 200,
+        amountUnit: 'gram' as const,
+        kind: 'Generic'
+      }
+    },
+    {
+      species: 'dog',
+      name: 'Alfa',
+      breed: 'Alfa',
+      categoryId: 1,
+      birthDate: '2019-03-14',
+      gender: 'male',
+      sterilized: true,
+      customerId: 1,
+      rating: 0,
+      deceased: false,
+      image: Buffer.from(PET_PHOTO_TEAL_B64, 'base64'),
+      food: {
+        timesADay: 2,
+        amount: 250,
+        amountUnit: 'gram' as const,
+        kind: 'Generic'
+      }
+    }
+  )
 
   const petAlerts = [
     {
