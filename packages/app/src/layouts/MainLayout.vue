@@ -140,13 +140,10 @@
       <router-view name="fabs" :show-sticky="true" />
     </q-page-container>
 
-    <!-- The phone projection of the rail: first three of the active role's order plus More.
-         Gated on `$q.screen` rather than only on the `lt-md` class, because `QLayout` measures a
-         rendered footer into its height: the server (no viewport, so `xs`) and the client at
-         hydration (Quasar's screen placeholder, also `xs`) both render it and match, and the
-         desktop then drops it after the hand-over — a post-hydration update, not a mismatch.
-         With the class alone the server counted 50px of footer a desktop never shows and every
-         `q-page` inline min-height disagreed (measured: 100vh-100px vs 100vh-50px). -->
+    <!-- The phone projection of the rail: the active role's first three destinations plus More.
+         Hidden above `md` by its class, like the drawer's overlay: `QLayout` counts a rendered
+         footer into its height, so the server (no viewport) and the client at hydration (Quasar's
+         screen placeholder) both count the same 50px, and a desktop drops it after the hand-over. -->
     <q-footer class="lt-md raster-phone-footer">
       <navigation-bar
         :role="signedInRole"
