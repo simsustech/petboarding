@@ -174,3 +174,39 @@ describe('createOrUpdateDaycareDates for a date with several rows', () => {
     }
   })
 })
+
+describe('createOrUpdateDaycareDates with a date repeated in one payload', () => {
+  it('creates one row and links every distinct pet the entries named', async () => {
+    // The multi-day picker can yield the same date twice; each entry used to be
+    // compared only against the pre-loop snapshot, so both inserted.
+    const repeatedDate = format(addDays(new Date(), 31), 'yyyy-MM-dd')
+
+    await createOrUpdateDaycareDates(
+      [
+        { date: repeatedDate, customerId, petIds: [petIds[0]] },
+        { date: repeatedDate, customerId, petIds: [petIds[1], petIds[0]] }
+      ],
+      { useCustomerDaycareSubscription: true }
+    )
+
+    const rows = await db
+      .selectFrom('daycareDates')
+      .select('id')
+      .where('customerId', '=', customerId)
+      .where('date', '=', repeatedDate)
+      .execute()
+
+    expect(rows).toHaveLength(1)
+
+    const links = await db
+      .selectFrom('daycareDatePetKennel')
+      .select('petId')
+      .where('daycareDateId', '=', rows[0].id)
+      .orderBy('petId')
+      .execute()
+
+    expect(links.map((link) => link.petId)).toEqual(
+      [...petIds].sort((a, b) => a - b)
+    )
+  })
+})

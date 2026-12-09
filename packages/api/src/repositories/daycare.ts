@@ -106,7 +106,8 @@ function withCustomerDaycareSubscription(
 
 function find({
   criteria,
-  select
+  select,
+  trx
 }: {
   criteria: Partial<DaycareDate> & {
     from?: string
@@ -115,11 +116,12 @@ function find({
     ids?: number[]
   }
   select?: (keyof DaycareDate)[]
+  trx?: Transaction<DB>
 }) {
   if (select) select = [...defaultSelect, ...select]
   else select = [...defaultSelect]
 
-  let query = db.selectFrom('daycareDates')
+  let query = (trx ?? db).selectFrom('daycareDates')
 
   if (criteria.id) {
     query = query.where('id', '=', criteria.id)
@@ -183,7 +185,8 @@ export async function findDaycareDatesByIds(ids: number[]) {
 
 export async function findDaycareDates({
   criteria,
-  select
+  select,
+  trx
 }: {
   criteria: Partial<DaycareDate> & {
     from?: string
@@ -192,10 +195,12 @@ export async function findDaycareDates({
     ids?: number[]
   }
   select?: (keyof DaycareDate)[]
+  trx?: Transaction<DB>
 }) {
   const query = find({
     criteria,
-    select
+    select,
+    trx
   })
   const results = await query.execute()
 
@@ -352,6 +357,31 @@ async function createDaycareDateWithSubscription(
   return insertDaycareDate(trx, { daycareDate, petIds })
 }
 
+async function createDaycareDateInTransaction(
+  trx: Transaction<DB>,
+  {
+    daycareDate,
+    petIds,
+    options
+  }: {
+    daycareDate: NewDaycareDate
+    petIds: number[]
+    options?: {
+      useCustomerDaycareSubscription?: boolean
+      ignoreCustomerDaycareSubscriptionErrors?: boolean
+    }
+  }
+): Promise<boolean> {
+  if (!options?.useCustomerDaycareSubscription) {
+    return insertDaycareDate(trx, { daycareDate, petIds })
+  }
+  return createDaycareDateWithSubscription(trx, {
+    daycareDate,
+    petIds,
+    options
+  })
+}
+
 export async function createDaycareDate({
   daycareDate,
   petIds,
@@ -367,19 +397,42 @@ export async function createDaycareDate({
   if (!options?.useCustomerDaycareSubscription) {
     return db
       .transaction()
-      .execute((trx) => insertDaycareDate(trx, { daycareDate, petIds }))
+      .execute((trx) =>
+        createDaycareDateInTransaction(trx, { daycareDate, petIds, options })
+      )
   }
 
   // The selection reads the days left and then writes: without a lock two
   // bookings of the same customer both spend the last day.
   return db.transaction().execute(async (trx) => {
     await lockCustomerDaycareSubscriptions(trx, daycareDate.customerId)
-    return createDaycareDateWithSubscription(trx, {
-      daycareDate,
-      petIds,
-      options
-    })
+    return createDaycareDateInTransaction(trx, { daycareDate, petIds, options })
   })
+}
+
+/**
+ * Collapse a date repeated inside one payload into a single entry, so the
+ * snapshot comparison cannot let both copies through.
+ */
+function mergeRepeatedDates(
+  daycareDates: (Omit<NewDaycareDate, 'status'> & { petIds: number[] })[]
+) {
+  const byDate = new Map<
+    string,
+    Omit<NewDaycareDate, 'status'> & { petIds: number[] }
+  >()
+  for (const daycareDate of daycareDates) {
+    const merged = byDate.get(daycareDate.date)
+    if (merged) {
+      merged.petIds = [...new Set([...merged.petIds, ...daycareDate.petIds])]
+    } else {
+      byDate.set(daycareDate.date, {
+        ...daycareDate,
+        petIds: [...new Set(daycareDate.petIds)]
+      })
+    }
+  }
+  return [...byDate.values()]
 }
 
 export async function updateDaycareDate(
@@ -543,80 +596,88 @@ export async function createOrUpdateDaycareDates(
 ) {
   const customerId = daycareDates[0].customerId
   if (customerId) {
-    const currentDaycareDates = await findDaycareDates({
-      criteria: {
-        customerId,
-        dates: daycareDates.map((daycareDate) => daycareDate.date)
-      }
-    })
-
-    const newDaycareDates = daycareDates.filter(
-      (daycareDate) =>
-        !currentDaycareDates.some(
-          (currentDaycareDate) => daycareDate.date === currentDaycareDate.date
-        )
-    )
-
-    const updatedDaycareDates = currentDaycareDates
-      .filter((daycareDate) =>
-        [
-          DAYCARE_DATE_STATUS.CANCELED,
-          DAYCARE_DATE_STATUS.APPROVED,
-          DAYCARE_DATE_STATUS.PENDING,
-          options?.updateRejectedDaycareDates
-            ? DAYCARE_DATE_STATUS.REJECTED
-            : undefined
-        ].includes(daycareDate.status)
-      )
-      .map((daycareDate) => {
-        return {
-          ...daycareDate,
-          petIds:
-            daycareDates.find((d) => d.date === daycareDate.date)?.petIds ||
-            daycareDate.pets.map((pet) => pet.id)
-        }
-      })
-
-    for (const newDaycareDate of newDaycareDates) {
-      await createDaycareDate({
-        daycareDate: {
-          date: newDaycareDate.date,
-          comments: newDaycareDate.comments,
+    // The snapshot must be read under the same lock and transaction as the
+    // inserts, or two requests (or one repeated date) both see "not there yet".
+    return db.transaction().execute(async (trx) => {
+      await lockCustomerDaycareSubscriptions(trx, customerId)
+      const mergedDaycareDates = mergeRepeatedDates(daycareDates)
+      const currentDaycareDates = await findDaycareDates({
+        criteria: {
           customerId,
-          status: DAYCARE_DATE_STATUS.PENDING
+          dates: mergedDaycareDates.map((daycareDate) => daycareDate.date)
         },
-        petIds: newDaycareDate.petIds,
-        options
+        trx
       })
-    }
-    for (const updatedDaycareDate of updatedDaycareDates) {
-      // Target the row we read, by id. Updating by `(date, customerId)` matched
-      // *every* row for that date, and a day can legitimately have more than one
-      // row: `createDaycareDate` splits a date across subscriptions when one
-      // subscription has fewer days left than the number of pets. Two rows for
-      // the same date write the same `date, customer_id,
-      // customer_daycare_subscription_id` triple and trip
-      // `daycare_dates_unique` (present on the production database), which the
-      // employee page reported as a bare BAD_REQUEST.
-      await updateDaycareDate(
-        {
-          id: updatedDaycareDate.id,
-          date: updatedDaycareDate.date,
-          customerId
-        },
-        {
-          daycareDate: {
-            date: updatedDaycareDate.date,
-            comments: updatedDaycareDate.comments,
-            customerId,
-            status: DAYCARE_DATE_STATUS.PENDING,
-            customerDaycareSubscriptionId:
-              updatedDaycareDate.customerDaycareSubscriptionId
-          },
-          petIds: updatedDaycareDate.petIds
-        }
+
+      const newDaycareDates = mergedDaycareDates.filter(
+        (daycareDate) =>
+          !currentDaycareDates.some(
+            (currentDaycareDate) => daycareDate.date === currentDaycareDate.date
+          )
       )
-    }
-    return true
+
+      const updatedDaycareDates = currentDaycareDates
+        .filter((daycareDate) =>
+          [
+            DAYCARE_DATE_STATUS.CANCELED,
+            DAYCARE_DATE_STATUS.APPROVED,
+            DAYCARE_DATE_STATUS.PENDING,
+            options?.updateRejectedDaycareDates
+              ? DAYCARE_DATE_STATUS.REJECTED
+              : undefined
+          ].includes(daycareDate.status)
+        )
+        .map((daycareDate) => {
+          return {
+            ...daycareDate,
+            petIds:
+              mergedDaycareDates.find((d) => d.date === daycareDate.date)
+                ?.petIds || daycareDate.pets.map((pet) => pet.id)
+          }
+        })
+
+      for (const newDaycareDate of newDaycareDates) {
+        await createDaycareDateInTransaction(trx, {
+          daycareDate: {
+            date: newDaycareDate.date,
+            comments: newDaycareDate.comments,
+            customerId,
+            status: DAYCARE_DATE_STATUS.PENDING
+          },
+          petIds: newDaycareDate.petIds,
+          options
+        })
+      }
+      for (const updatedDaycareDate of updatedDaycareDates) {
+        // Target the row we read, by id. Updating by `(date, customerId)` matched
+        // *every* row for that date, and a day can legitimately have more than one
+        // row: `createDaycareDate` splits a date across subscriptions when one
+        // subscription has fewer days left than the number of pets. Two rows for
+        // the same date write the same `date, customer_id,
+        // customer_daycare_subscription_id` triple and trip
+        // `daycare_dates_unique` (present on the production database), which the
+        // employee page reported as a bare BAD_REQUEST.
+        await updateDaycareDateInTransaction(
+          trx,
+          {
+            id: updatedDaycareDate.id,
+            date: updatedDaycareDate.date,
+            customerId
+          },
+          {
+            daycareDate: {
+              date: updatedDaycareDate.date,
+              comments: updatedDaycareDate.comments,
+              customerId,
+              status: DAYCARE_DATE_STATUS.PENDING,
+              customerDaycareSubscriptionId:
+                updatedDaycareDate.customerDaycareSubscriptionId
+            },
+            petIds: updatedDaycareDate.petIds
+          }
+        )
+      }
+      return true
+    })
   }
 }
