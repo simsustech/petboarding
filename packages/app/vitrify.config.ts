@@ -133,6 +133,14 @@ export default async function ({
   const config: VitrifyConfig = {
     plugins: [QuasarComponentsPlugin()],
     vitrify: {
+      // The SSR server build otherwise puts `nostics` in a `vendor` chunk that
+      // imports `vueRouter.mjs`, while vue-router imports nostics back out of
+      // `vendor`: an ESM cycle in which nostics' non-hoisted
+      // `var createRegistryIs` can be read before it is assigned, so every
+      // debug build died at boot. One chunk for the pair removes the cycle.
+      chunks: {
+        router: ['nostics', 'vue-router']
+      },
       plugins: [
         {
           plugin: QuasarPlugin,
