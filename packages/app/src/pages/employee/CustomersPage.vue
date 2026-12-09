@@ -162,19 +162,26 @@
             @update="openUpdateDaycareSubscriptionDialog"
           />
         </div>
-        <!-- The month grid is 600px wide by design, and the band clips what overflows it: without a
-             scroller of its own the phone lost Wednesday onwards with no way to reach it. -->
-        <div class="px-3 pb-3 overflow-x-auto">
-          <daycare-calendar-month
-            :events="events"
-            :disabled-weekdays="configuration.DAYCARE_DISABLED_WEEKDAYS"
-            @change-date="onChangeDate"
-          >
-            <template #navigation>
-              <daycare-status-select v-model="daycareDatesStatus" />
-            </template>
-          </daycare-calendar-month>
-        </div>
+        <!-- The calendar is a page in its own right (a month grid, its own navigation, its own status
+             filter), so it opens in place rather than running the record off the bottom of the screen:
+             the band above it is what says "this customer has daycare at all". -->
+        <q-expansion-item
+          class="border-t border-[var(--q-outline-variant)]"
+          :label="lang.daycare.calendar"
+          default-closed
+        >
+          <div class="px-3 pb-3 overflow-x-auto">
+            <daycare-calendar-month
+              :events="events"
+              :disabled-weekdays="configuration.DAYCARE_DISABLED_WEEKDAYS"
+              @change-date="onChangeDate"
+            >
+              <template #navigation>
+                <daycare-status-select v-model="daycareDatesStatus" />
+              </template>
+            </daycare-calendar-month>
+          </div>
+        </q-expansion-item>
       </section-band>
     </div>
   </q-page>

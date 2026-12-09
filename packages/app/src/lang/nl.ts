@@ -364,6 +364,7 @@ const lang: Language = {
   daycare: {
     title: 'Dagopvang',
     daycare: 'Dagopvang',
+    calendar: 'Kalender',
     fields: {
       status: 'Status'
     },
