@@ -1,11 +1,19 @@
 <template>
   <q-page class="q-page--flush column">
+    <!-- A request that failed is a page-level fact: the grid below would render as a week with
+         nothing booked, so the failure takes the grid's place and offers the retry. -->
+    <page-state
+      v-if="failed"
+      state="error"
+      :error="errorMessage"
+      @retry="refetch"
+    />
     <agenda-component
+      v-else
       ref="agendaComponentRef"
       :bookings="bookingsData"
       :daycare-dates="daycareDatesData"
       :opening-times="openingTimesData"
-      @click-pet="onClickPet"
       @change-date="onChangeDate"
     >
       <template #navigation>
@@ -30,8 +38,10 @@ export default {
 
 <script setup lang="ts">
 import { BOOKING_STATUS } from '@petboarding/tools/constants'
+import { useQueryCache } from '@pinia/colada'
 import AgendaComponent from '../../components/AgendaComponent.vue'
-import { onMounted, ref } from 'vue'
+import PageState from '../../components/States/PageState.vue'
+import { onMounted, ref, computed } from 'vue'
 import BookingStatusSelect from '../../components/booking/BookingStatusSelect.vue'
 import { onBeforeRouteUpdate } from 'vue-router'
 import { useLang } from '../../lang/index.js'
@@ -40,21 +50,6 @@ import { useEmployeeGetAgendaQuery } from 'src/queries/employee/agenda'
 import { usePublicGetOpeningTimesQuery } from 'src/queries/public'
 
 const lang = useLang()
-const selectedPets = ref<number[]>([])
-// const status = ref<BOOKING_STATUS>(BOOKING_STATUS.APPROVED)
-
-const onClickPet: InstanceType<
-  typeof AgendaComponent
->['$props']['onClickPet'] = ({ data }) => {
-  const petId = data
-  if (selectedPets.value.includes(petId)) {
-    const index = selectedPets.value.findIndex((id) => id === petId)
-    if (index !== -1) selectedPets.value.splice(index, 1)
-  } else {
-    selectedPets.value.push(petId)
-  }
-}
-
 const agendaComponentRef = ref<typeof AgendaComponent>()
 // const route = useRoute()
 const router = useRouter()
@@ -72,8 +67,34 @@ const {
   daycareDates: daycareDatesData,
   startDate,
   endDate,
-  status
+  status,
+  refetch
 } = useEmployeeGetAgendaQuery()
+
+/**
+ * The query composable returns the data only, so the page reads its two cache entries: a request
+ * that failed must name itself and offer a retry instead of rendering as an empty week. Entries are
+ * keyed exactly as the queries in `queries/employee/agenda.ts` key them.
+ */
+const queryCache = useQueryCache()
+const agendaEntry = (name: string) =>
+  queryCache.get([
+    name,
+    startDate.value,
+    endDate.value,
+    { status: status.value }
+  ])
+const failedEntry = computed(() =>
+  [
+    agendaEntry('employeeAgendaBookings'),
+    agendaEntry('employeeAgendaDaycareDates')
+  ].find((entry) => entry?.state.value.status === 'error')
+)
+const failed = computed(() => Boolean(failedEntry.value))
+const errorMessage = computed(() => {
+  const error = failedEntry.value?.state.value.error
+  return error instanceof Error ? error.message : undefined
+})
 
 // const startDate = ref('')
 // const endDate = ref('')
@@ -129,3 +150,15 @@ onMounted(async () => {
   await executeOpeningTimes()
 })
 </script>
+
+<style scoped>
+/* PageState's root is a block; here it is a column that owns the page's remaining height, so a
+   failed request does not leave a short message on an otherwise empty page. */
+.page-state {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 0;
+}
+</style>

@@ -16,15 +16,40 @@
       :style="{
         'white-space': 'normal !important'
       }"
-      :class="compact ? 'row items-center q-gutter-xs' : ''"
+      :class="compact ? 'pet-chip__row' : ''"
     >
-      <div v-if="overline" class="text-overline">{{ overline }}</div>
-      <div>{{ label }}</div>
-      <div v-if="!compact" class="text-caption">{{ food }}</div>
-      <div v-if="caption" class="text-caption">{{ caption }}</div>
+      <div
+        :class="compact ? 'pet-chip__identity' : 'pet-chip__identity--plain'"
+      >
+        <div v-if="overline" class="text-overline">{{ overline }}</div>
+        <!-- The name is what a reader reaches for, so in a compact row it is the only control.
+             The row itself stays a row: a chip's own click turns it into a button, and a 24px
+             button is a target a finger cannot hit without taking the row above or below. -->
+        <div
+          v-if="isNameControl"
+          class="pet-chip__name-link"
+          role="link"
+          tabindex="0"
+          :title="label"
+          @click="onNameClick?.()"
+          @keydown.enter.prevent="onNameClick?.()"
+          @keydown.space.prevent="onNameClick?.()"
+        >
+          <div class="pet-chip__name">{{ label }}</div>
+        </div>
+        <div
+          v-else
+          :class="compact ? 'pet-chip__name' : ''"
+          :title="compact ? label : undefined"
+        >
+          {{ label }}
+        </div>
+        <div v-if="!compact" class="text-caption">{{ food }}</div>
+        <div v-if="caption" class="text-caption">{{ caption }}</div>
+      </div>
       <div
         v-if="showBadge || $slots['badge']"
-        class="row items-center q-gutter-xs"
+        :class="compact ? 'pet-chip__badges' : 'row items-center q-gutter-xs'"
       >
         <q-badge
           v-if="modelValue.food?.timesADay > 2"
@@ -163,6 +188,72 @@
 
 .pet-chip--compact .q-chip__content
   align-items: center
+
+// A compact row carries identity, the time and the badges on one line. The name is the fact and
+// the time and badges are its attributes, so the name is the only element that yields: the
+// time-and-name group never breaks, the name shrinks inside it, and when a column cannot hold the
+// badges too they move to a second line rather than the name to an ellipsis.
+.pet-chip--compact .pet-chip__row
+  display: flex
+  flex-wrap: wrap
+  align-items: center
+  column-gap: 0.125em
+  row-gap: 0.125em
+  min-width: 0
+  max-width: 100%
+
+.pet-chip--compact .pet-chip__identity
+  display: flex
+  align-items: center
+  gap: 0.25em
+  min-width: 0
+  max-width: 100%
+
+// The page chip has no row of its own: the wrapper must not create one.
+.pet-chip__identity--plain
+  display: contents
+
+.pet-chip--compact .text-overline
+  flex: none
+
+.pet-chip--compact .pet-chip__name
+  flex: 0 1 auto
+  min-width: 0
+  overflow: hidden
+  white-space: nowrap
+  text-overflow: ellipsis
+
+// The control keeps its text div ellipsizing inside a box that can carry the target:
+// `overflow: hidden` on the text would clip the hit area along with it.
+.pet-chip--compact .pet-chip__name-link
+  position: relative
+  flex: 0 1 auto
+  min-width: 0
+  max-width: 100%
+  cursor: pointer
+
+.pet-chip--compact .pet-chip__name-link .pet-chip__name
+  display: block
+  width: 100%
+
+// The preset's own hit-area idiom applied horizontally: a name is one line tall, so the target
+// grows sideways to 44px and never overlaps the row above or below it.
+.pet-chip--compact .pet-chip__name-link:after
+  content: ''
+  position: absolute
+  top: 50%
+  left: 0
+  right: 0
+  height: 100%
+  min-width: var(--q-control-target)
+  margin-inline: calc((var(--q-control-target) - 100%) / -2)
+  transform: translateY(-50%)
+
+.pet-chip--compact .pet-chip__badges
+  display: flex
+  align-items: center
+  gap: 0.125em
+  flex: none
 </style>
 
 <script setup lang="ts">
@@ -218,6 +309,8 @@ interface Props {
   compact?: boolean
   overline?: string
   caption?: string
+  /** Makes the compact row's name the control that opens the pet's page. */
+  onNameClick?: () => void
 }
 
 const props = defineProps<Props>()
@@ -229,6 +322,9 @@ const emit = defineEmits<{
 }>()
 
 const { modelValue, showLastName, showFullLastName } = toRefs(props)
+const isNameControl = computed(() =>
+  Boolean(props.compact && props.onNameClick)
+)
 const truncate = (str: string, n: number) =>
   str.length > n ? str.slice(0, n) + '...' : str
 

@@ -293,12 +293,16 @@ export const PET_CHIP_BADGE_INK_COLORS = {
 
 /** The two day types a chip's fill names: a booking stay and a daycare date. The board's legend, the
  * agenda's legend and both sets of chips read them from here, so a swatch and the fill it explains
- * cannot drift apart. */
+ * cannot drift apart.
+ *
+ * The values are MD3 container roles, not palette shades: `blue-2` named no rule in the emitted
+ * sheet (no `.bg-blue-2`), so a chip painted the surface and its ink sat on near-white. A role
+ * brings its own on-colour, which is why the ink half is a role too. */
 export const PET_DAY_TYPE_COLORS = {
-  booking: 'blue-2',
-  bookingInk: 'black',
-  daycare: 'yellow-2',
-  daycareInk: 'black'
+  booking: 'secondary-container',
+  bookingInk: 'on-secondary-container',
+  daycare: 'tertiary-container',
+  daycareInk: 'on-tertiary-container'
 } as const
 
 export const PET_CHIP_BADGE_ICONS = {

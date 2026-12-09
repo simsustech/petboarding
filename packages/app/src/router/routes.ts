@@ -258,7 +258,8 @@ const routes: RouteRecordRaw[] = [
               }
             },
             meta: {
-              lang: 'agenda'
+              lang: 'agenda',
+              pageHeader: true
             }
           },
           {
@@ -288,13 +289,13 @@ const routes: RouteRecordRaw[] = [
             children: [
               {
                 path: 'pets/:ids*',
-                meta: { lang: 'labelsPage' },
+                meta: { lang: 'labelsPage', pageHeader: true },
                 component: () =>
                   import('../pages/employee/labels/PetLabelsPage.vue')
               },
               {
                 path: 'bookings/:ids*',
-                meta: { lang: 'labelsPage' },
+                meta: { lang: 'labelsPage', pageHeader: true },
                 component: () =>
                   import('../pages/employee/labels/BookingLabelsPage.vue')
               }

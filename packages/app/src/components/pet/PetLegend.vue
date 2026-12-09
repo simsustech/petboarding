@@ -13,8 +13,7 @@
       class="flex items-center gap-1.5"
     >
       <q-badge
-        :color="dayType.color"
-        :text-color="dayType.ink"
+        :class="[dayType.fill, dayType.ink]"
         rounded
         class="h-2.5 w-2.5 p-0"
       />
@@ -69,13 +68,13 @@ const lang = useLang()
 const DAY_TYPES = computed(() => [
   {
     label: lang.value.booking.title,
-    color: PET_DAY_TYPE_COLORS.booking,
-    ink: PET_DAY_TYPE_COLORS.bookingInk
+    fill: `bg-${PET_DAY_TYPE_COLORS.booking}`,
+    ink: `text-${PET_DAY_TYPE_COLORS.bookingInk}`
   },
   {
     label: lang.value.daycare.title,
-    color: PET_DAY_TYPE_COLORS.daycare,
-    ink: PET_DAY_TYPE_COLORS.daycareInk
+    fill: `bg-${PET_DAY_TYPE_COLORS.daycare}`,
+    ink: `text-${PET_DAY_TYPE_COLORS.daycareInk}`
   }
 ])
 

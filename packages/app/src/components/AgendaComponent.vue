@@ -24,9 +24,12 @@
           :date="{ noUnset: true, firstDayOfWeek: '1' }"
           :icons="{ event: 'i-mdi-event', clear: 'i-mdi-clear' }"
         />
+        <!-- The group's segments are `flex-grow: 1` inside a shrinking action row, which squeezed
+             them below their labels and clipped the highlighted segment. `shrink-0` keeps the box
+             the size of its labels; dropping `dense` gives each segment the real 10px padding. -->
         <q-btn-toggle
           v-model="view"
-          dense
+          class="shrink-0"
           no-caps
           toggle-color="primary"
           :options="[
@@ -64,6 +67,7 @@
       dense
       flat
       round
+      class="agenda-nav"
       icon="i-mdi-chevron-left"
       :aria-label="lang.previous"
       @click="onPrev"
@@ -78,6 +82,7 @@
       dense
       flat
       round
+      class="agenda-nav"
       icon="i-mdi-chevron-right"
       :aria-label="lang.next"
       @click="onNext"
@@ -98,157 +103,162 @@
   >
     {{ lang.agenda.swipeHint }}
   </div>
-  <!-- The 600px canvas is wider than a phone, so it scrolls inside this container rather
-       than widening the document — a document wider than the viewport makes the phone's
-       layout viewport pan, which drags the fixed header/footer along with the content.
+  <!-- The week canvas holds seven 120px columns; a phone pans it inside this container rather than
+       widening the document — a document wider than the viewport makes the phone's layout viewport
+       pan, which drags the fixed header/footer along with the content.
        `col` (flex + max-width: 100%) and `column` (flex-direction) both matter: without
        `column` the grid collapses to its 20rem floor instead of filling the page. -->
-  <div
-    class="col column overflow-x-auto overscroll-x-contain agenda-scroll"
-    tabindex="0"
-  >
-    <q-calendar-agenda
-      class="col"
-      ref="calendar"
-      v-model="date"
-      :view="view"
-      :weekdays="[1, 2, 3, 4, 5, 6, 0]"
-      column-options-id="id"
-      column-options-label="label"
-      :day-min-height="200"
-      :locale="$q.lang.isoName"
-      :style="calendarStyle"
-      animated
-      bordered
-      @change="onChange"
+  <div class="col column relative min-h-0">
+    <div
+      class="col column overflow-x-auto overscroll-x-contain agenda-scroll"
+      tabindex="0"
     >
-      <template #day="{ scope: { timestamp } }">
-        <!-- The 48rem measure is the day view's readability rule; in the week it is each column's
+      <q-calendar-agenda
+        class="col"
+        ref="calendar"
+        v-model="date"
+        :view="view"
+        :weekdays="[1, 2, 3, 4, 5, 6, 0]"
+        column-options-id="id"
+        column-options-label="label"
+        :day-min-height="200"
+        :locale="$q.lang.isoName"
+        :style="calendarStyle"
+        animated
+        bordered
+        @change="onChange"
+      >
+        <template #day="{ scope: { timestamp } }">
+          <!-- The 48rem measure is the day view's readability rule; in the week it is each column's
              own width, so one wrapper serves both. The q-list is the measure the day-view spec reads. -->
-        <div class="q-mx-auto" style="max-width: 48rem; width: 100%">
-          <q-list dense class="agenda-day__list">
-            <q-item
-              v-for="booking in agendaMaps.servicesMap[timestamp.date] || []"
-              :key="booking.id"
-              dense
-            >
-              <q-item-section>
-                <q-item-label
-                  v-for="service in booking.services"
-                  :key="service.id"
-                  class="text-[12px]"
-                >
-                  {{ service.service?.name }}
-                </q-item-label>
-                <q-item-label caption class="text-[11px]">
-                  {{ booking.pets?.map((pet) => pet.name).join(',') }}
-                </q-item-label>
-                <q-menu context-menu>
-                  <q-list>
-                    <q-item clickable :to="`/employee/bookings/${booking.id}`">
-                      <q-item-section>
-                        <q-item-label>
-                          {{ lang.open }}
-                        </q-item-label>
-                      </q-item-section>
-                    </q-item>
-                  </q-list>
-                </q-menu>
-              </q-item-section>
-            </q-item>
-          </q-list>
+          <div class="q-mx-auto" style="max-width: 48rem; width: 100%">
+            <q-list dense class="agenda-day__list">
+              <q-item
+                v-for="booking in agendaMaps.servicesMap[timestamp.date] || []"
+                :key="booking.id"
+                dense
+              >
+                <q-item-section>
+                  <q-item-label
+                    v-for="service in booking.services"
+                    :key="service.id"
+                    class="text-[12px]"
+                  >
+                    {{ service.service?.name }}
+                  </q-item-label>
+                  <q-item-label caption class="text-[11px]">
+                    {{ booking.pets?.map((pet) => pet.name).join(',') }}
+                  </q-item-label>
+                  <q-menu context-menu>
+                    <q-list>
+                      <q-item
+                        clickable
+                        :to="`/employee/bookings/${booking.id}`"
+                      >
+                        <q-item-section>
+                          <q-item-label>
+                            {{ lang.open }}
+                          </q-item-label>
+                        </q-item-section>
+                      </q-item>
+                    </q-list>
+                  </q-menu>
+                </q-item-section>
+              </q-item>
+            </q-list>
 
-          <!-- The day owns one number per list, so each list opens with its own band head. A zero
+            <!-- The day owns one number per list, so each list opens with its own band head. A zero
                is not a count: it says the column is empty, and the column already says that. -->
-          <div
-            v-if="getNumberOfBookingPets(timestamp.date) > 0"
-            class="agenda-day__head"
-          >
-            <span
-              >{{ lang.booking.title }}
-              {{ getNumberOfBookingPets(timestamp.date) }}</span
+            <div
+              v-if="getNumberOfBookingPets(timestamp.date) > 0"
+              class="agenda-day__head"
             >
-          </div>
-          <div class="agenda-day__rows">
-            <agenda-chip
-              v-for="booking in agendaMaps.arrivalsMap[timestamp.date] || []"
-              :key="`arrival-${booking.id}`"
-              :model-value="booking"
-              :show-last-name="showLastNames"
-              :show-full-last-name="view === 'day'"
-              type="arrival"
-              :selected-pets="selectedPets"
-              @click="onClickPet"
-              @open-booking="onOpenBooking"
-              @open-pets="onOpenPets"
-            >
-              <q-tooltip>{{ formatBooking(booking) }}</q-tooltip>
-            </agenda-chip>
-            <agenda-chip
-              v-for="booking in getBookingStays(timestamp.date)"
-              :key="`stay-${booking.id}`"
-              :model-value="booking"
-              :show-last-name="showLastNames"
-              :show-full-last-name="view === 'day'"
-              type="stay"
-              :selected-pets="selectedPets"
-              @click="onClickPet"
-              @open-booking="onOpenBooking"
-              @open-pets="onOpenPets"
-            >
-              <q-tooltip>{{ formatBooking(booking) }}</q-tooltip>
-            </agenda-chip>
-            <agenda-chip
-              v-for="booking in agendaMaps.departuresMap[timestamp.date] || []"
-              :key="`departure-${booking.id}`"
-              :model-value="booking"
-              :show-last-name="showLastNames"
-              :show-full-last-name="view === 'day'"
-              type="departure"
-              :selected-pets="selectedPets"
-              @click="onClickPet"
-              @open-booking="onOpenBooking"
-              @open-pets="onOpenPets"
-            >
-              <q-tooltip>{{ formatBooking(booking) }}</q-tooltip>
-            </agenda-chip>
-          </div>
+              <span
+                >{{ lang.booking.title }}
+                {{ getNumberOfBookingPets(timestamp.date) }}</span
+              >
+            </div>
+            <div class="agenda-day__rows">
+              <agenda-chip
+                v-for="booking in agendaMaps.arrivalsMap[timestamp.date] || []"
+                :key="`arrival-${booking.id}`"
+                :model-value="booking"
+                :show-last-name="showLastNames"
+                :show-full-last-name="view === 'day'"
+                :show-event-icon="view === 'day'"
+                type="arrival"
+                @open-booking="onOpenBooking"
+                @open-pets="onOpenPets"
+              >
+                <q-tooltip>{{ formatBooking(booking) }}</q-tooltip>
+              </agenda-chip>
+              <agenda-chip
+                v-for="booking in getBookingStays(timestamp.date)"
+                :key="`stay-${booking.id}`"
+                :model-value="booking"
+                :show-last-name="showLastNames"
+                :show-full-last-name="view === 'day'"
+                :show-event-icon="view === 'day'"
+                type="stay"
+                @open-booking="onOpenBooking"
+                @open-pets="onOpenPets"
+              >
+                <q-tooltip>{{ formatBooking(booking) }}</q-tooltip>
+              </agenda-chip>
+              <agenda-chip
+                v-for="booking in agendaMaps.departuresMap[timestamp.date] ||
+                []"
+                :key="`departure-${booking.id}`"
+                :model-value="booking"
+                :show-last-name="showLastNames"
+                :show-full-last-name="view === 'day'"
+                :show-event-icon="view === 'day'"
+                type="departure"
+                @open-booking="onOpenBooking"
+                @open-pets="onOpenPets"
+              >
+                <q-tooltip>{{ formatBooking(booking) }}</q-tooltip>
+              </agenda-chip>
+            </div>
 
-          <div
-            v-if="getNumberOfDaycarePets(timestamp.date) > 0"
-            class="agenda-day__head"
-          >
-            <span
-              >{{ lang.daycare.title }}
-              {{ getNumberOfDaycarePets(timestamp.date) }}</span
+            <div
+              v-if="getNumberOfDaycarePets(timestamp.date) > 0"
+              class="agenda-day__head"
             >
+              <span
+                >{{ lang.daycare.title }}
+                {{ getNumberOfDaycarePets(timestamp.date) }}</span
+              >
+            </div>
+            <div class="agenda-day__rows">
+              <agenda-chip
+                v-for="daycareDate in agendaMaps.daycareMap[timestamp.date] ||
+                []"
+                :key="`daycare-${daycareDate.id}`"
+                :model-value="daycareDate"
+                :show-last-name="showLastNames"
+                :show-full-last-name="view === 'day'"
+                :show-event-icon="view === 'day'"
+                type="daycare"
+                @open-pets="onOpenPets"
+              >
+              </agenda-chip>
+            </div>
           </div>
-          <div class="agenda-day__rows">
-            <agenda-chip
-              v-for="daycareDate in agendaMaps.daycareMap[timestamp.date] || []"
-              :key="`daycare-${daycareDate.id}`"
-              :model-value="daycareDate"
-              :show-last-name="showLastNames"
-              :show-full-last-name="view === 'day'"
-              type="daycare"
-              @open-pets="onOpenPets"
-            >
-            </agenda-chip>
-          </div>
-        </div>
-      </template>
-      <template #day-container>
-        <div
-          v-if="emptyPeriod"
-          class="column items-center justify-center text-center q-pa-md"
-          style="position: absolute; top: 0; right: 0; bottom: 0; left: 0"
-        >
-          <span>{{
-            view === 'day' ? lang.agenda.emptyDay : lang.agenda.empty
-          }}</span>
-        </div>
-      </template>
-    </q-calendar-agenda>
+        </template>
+      </q-calendar-agenda>
+    </div>
+    <!-- One message for the period, not one per day column: the slot that rendered it lived inside
+       the calendar, so a quiet week put the same sentence in all seven columns and a screen reader
+       read it seven times. `pointer-events: none` keeps the empty grid pannable underneath. -->
+    <div
+      v-if="emptyPeriod"
+      class="absolute inset-0 flex items-center justify-center text-center q-pa-md pointer-events-none"
+    >
+      <span>{{
+        view === 'day' ? lang.agenda.emptyDay : lang.agenda.empty
+      }}</span>
+    </div>
   </div>
 </template>
 
@@ -263,7 +273,15 @@ import { QCalendarAgenda } from '@quasar/quasar-ui-qcalendar/QCalendarAgenda'
 import type { QCalendarAgenda as QCalendarAgendaInstance } from '@quasar/quasar-ui-qcalendar'
 
 import AgendaChip from './AgendaChip.vue'
-import { ref, toRefs, watch, computed, onMounted, onUnmounted } from 'vue'
+import {
+  ref,
+  toRefs,
+  watch,
+  computed,
+  onMounted,
+  onUnmounted,
+  nextTick
+} from 'vue'
 import { date as dateUtil, useQuasar } from 'quasar'
 import type { Booking, DaycareDate, OpeningTime } from '@petboarding/api/zod'
 import { useLang } from '../lang/index.js'
@@ -278,23 +296,12 @@ export interface Props {
   bookings?: Booking[]
   daycareDates?: DaycareDate[]
   openingTimes?: OpeningTime[]
-  selectedPets?: number[]
 }
 const props = defineProps<Props>()
-const { bookings, daycareDates, selectedPets } = toRefs(props)
+const { bookings, daycareDates } = toRefs(props)
 const $q = useQuasar()
 
 const emit = defineEmits<{
-  (
-    e: 'clickPet',
-    {
-      data,
-      done
-    }: {
-      data: number
-      done: () => void
-    }
-  ): void
   (
     e: 'changeDate',
     {
@@ -338,11 +345,16 @@ const setDate = (newDate: string) => {
 }
 
 const view = ref('week')
-// The week keeps a 600px canvas (it scrolls inside `.agenda-scroll` rather than
-// widening the document); the day view is a single column and fits the phone.
+// A week column has to hold one line of the row it renders — the time, the name and the badges —
+// which measured 111px of content at 10:00 and a five-character name; 120px is the smallest column
+// that does. `cell-width`, which the agenda component accepts as a prop, is not honoured in week
+// view (measured: prop 84, rendered columns 56px), so the canvas is stated as a min-width on the
+// calendar and `.agenda-scroll` does the panning. A document wider than the viewport would make the
+// phone's layout viewport pan and drag the fixed header along with the content.
+const WEEK_CANVAS_MIN = 7 * 120
 const calendarStyle = computed(() => ({
   height: '100%',
-  minWidth: view.value === 'week' ? '600px' : undefined,
+  minWidth: view.value === 'week' ? `${WEEK_CANVAS_MIN}px` : undefined,
   minHeight: '20rem'
 }))
 const calendar = ref<QCalendarAgendaInstance>()
@@ -355,27 +367,36 @@ const calendar = ref<QCalendarAgendaInstance>()
  * 744, measured 2026-10-06) and at 1440px where the canvas fits too
  * (1336 == 1336). ResizeObserver covers the cases a resize event misses:
  * the view switch and the calendar growing as its data lands.
+ *
+ * The same measurement feeds the column width, which is what makes the pan real: a fixed
+ * `cell-width` puts the head row and the day columns into one scrolling canvas, so the labels
+ * travel with the columns they name. A pane-shaped wrapper clipped the columns instead, which is
+ * why the copy promised a pan that no element could perform.
  */
 const swipeHint = ref(false)
-const updateSwipeHint = () => {
+const measureScroll = () => {
   const el = document.querySelector<HTMLElement>('.agenda-scroll')
+  if (!el) return
   swipeHint.value = Boolean(el && el.scrollWidth > el.clientWidth + 1)
 }
 let hintObserver: ResizeObserver | undefined
 onMounted(() => {
-  updateSwipeHint()
-  window.addEventListener('resize', updateSwipeHint)
+  measureScroll()
+  window.addEventListener('resize', measureScroll)
   const el = document.querySelector<HTMLElement>('.agenda-scroll')
   if (el && typeof ResizeObserver !== 'undefined') {
-    hintObserver = new ResizeObserver(() => updateSwipeHint())
+    hintObserver = new ResizeObserver(() => measureScroll())
     hintObserver.observe(el)
     if (el.firstElementChild) hintObserver.observe(el.firstElementChild)
   }
 })
 onUnmounted(() => {
-  window.removeEventListener('resize', updateSwipeHint)
+  window.removeEventListener('resize', measureScroll)
   hintObserver?.disconnect()
 })
+// The view switch changes the canvas without changing the container's width, which a resize observer
+// cannot see.
+watch(view, () => nextTick(measureScroll))
 
 const agendaMaps = computed(() => {
   const servicesMap: Record<string, Booking[]> = {}
@@ -478,13 +499,6 @@ const formatBooking = (booking: Booking) =>
     locale: $q.lang.isoName
   })
 
-const onClickPet: InstanceType<typeof AgendaChip>['$props']['onClick'] = ({
-  data,
-  done
-}) => {
-  emit('clickPet', { data, done })
-}
-
 const onOpenBooking: InstanceType<
   typeof AgendaChip
 >['$props']['onOpenBooking'] = (id) => router.push(`/employee/bookings/${id}`)
@@ -542,3 +556,23 @@ defineExpose({
   setDate
 })
 </script>
+
+<style scoped>
+/* The two chevrons are icon-only controls whose glyph was wider than the box the dense round
+   variant gives them (content 36 > 28, measured at 1440 and 390). A 44px box is the size that
+   holds the icon and is the touch target the control already claims. */
+.agenda-nav {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+}
+
+/* The head and the day columns are one canvas inside `.agenda-scroll`, so they pan together. The
+   preset's sticky-head rule also pins the head to the scrollport's left edge, which would leave
+   the labels behind while the columns moved: keep the vertical pin, drop the horizontal one. */
+.agenda-scroll :deep(.q-calendar-agenda__head.q-calendar__sticky) {
+  left: auto;
+}
+</style>
