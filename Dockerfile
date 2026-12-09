@@ -31,10 +31,14 @@ COPY --from=linked-modular-api-fastify-checkout ./ /build/packages/modular-api-f
 COPY --from=linked-modular-api-quasar-components ./ /build/packages/modular-api-quasar-components/
 
 # Inject link: overrides into pnpm-workspace.yaml for every local package that
-# has a package.json, then install. --no-frozen-lockfile is only used when linked
-# packages are present, so the lockfile records the link: entries (and the
-# linked package's own deps) and pnpm deploy can resolve them.
-RUN node -e "const fs=require('fs'),path=require('path'),y=fs.readFileSync('pnpm-workspace.yaml','utf8'),pkgs='/build/packages';let ov={};fs.readdirSync(pkgs).forEach(d=>{let p=path.join(pkgs,d,'package.json');if(fs.existsSync(p)){let pkg=JSON.parse(fs.readFileSync(p,'utf8'));ov[pkg.name]='link:./packages/'+d}});if(Object.keys(ov).length){let ovBlock='overrides:\\n'+Object.entries(ov).map(([k,v])=>'  \"'+k+'\": \"'+v+'\"').join('\\n')+'\\n';let n=y.replace(/^overrides:[\s\S]*?(?=\n\S|$)/m,'');fs.writeFileSync('pnpm-workspace.yaml',ovBlock+'\n'+n);fs.writeFileSync('/tmp/has-linked','')}" \
+# has a package.json, then install. The overrides are merged into the existing
+# block (scripts/inject-link-overrides.mjs) so the pins this repo relies on,
+# such as the `typescript` one, survive the image build.
+# --no-frozen-lockfile is only used when linked packages are present, so the
+# lockfile records the link: entries (and the linked package's own deps) and
+# pnpm deploy can resolve them.
+RUN rm -f /tmp/has-linked \
+  && node scripts/inject-link-overrides.mjs pnpm-workspace.yaml /build/packages \
   && if [ -f /tmp/has-linked ]; then pnpm install --no-frozen-lockfile; else pnpm install --frozen-lockfile; fi
 
 FROM install-stage AS build-stage

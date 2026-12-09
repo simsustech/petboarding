@@ -106,4 +106,8 @@ allowBuilds:
   simple-git-hooks: true
 
 overrides:
+  # vue-tsc 3.4.1 crashes on typescript 7 (ERR_PACKAGE_PATH_NOT_EXPORTED for
+  # ./lib/tsc — the 7.0 npm package ships the native binary, no JS API), and
+  # TS 7 removed `baseUrl`, which packages/api and packages/app still use.
+  # Both block the bump; revisit when Vue Language Tools v4 content mappers ship.
   'typescript': '6.0.3'
