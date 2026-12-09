@@ -125,6 +125,20 @@
       />
     </q-drawer>
 
+    <!-- The phone projection of the rail: the active role's first three destinations plus More.
+         Declared before the page container, which is the order Quasar's own layouts document
+         (QLayout's default slot: QHeader, QFooter, QDrawer, QPageContainer). `QLayout` counts a
+         footer into its height and `QPage` reads that height for its inline `min-height`: a footer
+         after the container registered its 50px only once the page had hydrated, so the server sent
+         calc(100vh - 100px) while the client expected calc(100vh - 50px) on every route that wears
+         the shell. -->
+    <q-footer class="lt-md raster-phone-footer">
+      <navigation-bar
+        :role="signedInRole"
+        :account-roles="user?.roles as Role[] | undefined"
+      />
+    </q-footer>
+
     <q-page-container>
       <!-- Pages that render <page-header> declare meta.pageHeader and own the h1;
            every other route keeps this one, so a route has exactly one. -->
@@ -139,17 +153,6 @@
       <router-view />
       <router-view name="fabs" :show-sticky="true" />
     </q-page-container>
-
-    <!-- The phone projection of the rail: the active role's first three destinations plus More.
-         Hidden above `md` by its class, like the drawer's overlay: `QLayout` counts a rendered
-         footer into its height, so the server (no viewport) and the client at hydration (Quasar's
-         screen placeholder) both count the same 50px, and a desktop drops it after the hand-over. -->
-    <q-footer class="lt-md raster-phone-footer">
-      <navigation-bar
-        :role="signedInRole"
-        :account-roles="user?.roles as Role[] | undefined"
-      />
-    </q-footer>
   </q-layout>
 </template>
 
