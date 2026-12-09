@@ -1,52 +1,94 @@
 <template>
-  <q-page padding>
-    <q-toolbar class="q-mb-lg">
-      <pet-select
-        style="flex: 1"
-        :hint="lang.listPages.searchPets"
-        :model-value="ids"
-        multiple
-        clearable
-        :filled="false"
-        rounded
-        standout
-        @update:model-value="setParam"
+  <!-- The page is the section's index: it says what exists, and the search narrows it. It used to open
+       on one 55px field and a sentence, which only served somebody who already knew a pet's name. -->
+  <q-page class="q-page--flush">
+    <page-header :title="lang.pet.title">
+      <template #actions>
+        <pet-select
+          class="w-72"
+          outlined
+          dense
+          hide-bottom-space
+          :model-value="ids"
+          multiple
+          clearable
+          @update:model-value="setParam"
+        >
+          <template #prepend> <q-icon name="i-mdi-search" /> </template>
+        </pet-select>
+      </template>
+    </page-header>
+
+    <section-band :title="lang.pet.title" :count="shown.length">
+      <template #actions>
+        <q-btn
+          v-if="ids.length"
+          flat
+          dense
+          no-caps
+          icon="i-mdi-chevron-left"
+          :label="lang.listPages.allPets"
+          data-testid="pets-back"
+          @click="setParam([])"
+        />
+        <q-btn
+          v-if="!ids.length && canLoadMore"
+          flat
+          dense
+          no-caps
+          icon="i-mdi-chevron-down"
+          :label="lang.more"
+          data-testid="pets-more"
+          @click="loadMore"
+        />
+      </template>
+
+      <!-- One line per pet while browsing; the full card for the pets a search or a link selected.
+           A card is a record, not a list item: nine cards of every field was 3,400px of page for seven
+           pets, and it answered "what does this pet's record say" before "which pet is this". -->
+      <div v-if="!ids.length && shown.length" data-testid="pets-list">
+        <pet-row
+          v-for="pet in shown"
+          :key="pet.id"
+          :model-value="pet"
+          @click="setParam([pet.id])"
+        />
+      </div>
+
+      <div
+        v-else-if="shown.length"
+        class="grid grid-cols-1 gap-3 p-3 lg:grid-cols-2"
+        data-testid="pets-cards"
       >
-        <template #prepend> <q-icon name="i-mdi-search" /> </template>
-      </pet-select>
-    </q-toolbar>
+        <pet-card
+          v-for="pet in shown"
+          :key="pet.id"
+          :model-value="pet"
+          :categories="categories"
+          use-rating
+          use-comments
+          show-add-vaccination
+          show-relations
+          :allow-delete="user?.roles.includes('administrator')"
+          @update:model-value="() => execute()"
+          @add:vaccination="openCreateVaccinationDialog"
+          @update:vaccination="openUpdateVaccinationDialog"
+          @update="openUpdatePetDialog"
+          @open-customer="openCustomer"
+          @delete="deletePet"
+          :show-alerts="true"
+        />
+      </div>
 
-    <!-- Nothing selected yet: the page is a search, so it says so instead of
-         rendering an empty list (audit: employee-pets.png). The token flips with
-         the scheme — `text-grey-7` measured 3.71:1 on the dark surface. -->
-    <div
-      v-if="!data?.length"
-      class="q-pa-lg flex flex-center text-body1 text-on-surface-variant"
-    >
-      {{ lang.listPages.emptyPets }}
-    </div>
-
-    <div class="row q-col-gutter-md">
-      <pet-card
-        v-for="pet in data"
-        :key="pet.id"
-        class="col-12 col-md-4"
-        :model-value="pet"
-        :categories="categories"
-        use-rating
-        use-comments
-        show-add-vaccination
-        show-relations
-        :allow-delete="user?.roles.includes('administrator')"
-        @update:model-value="(pet) => execute()"
-        @add:vaccination="openCreateVaccinationDialog"
-        @update:vaccination="openUpdateVaccinationDialog"
-        @update="openUpdatePetDialog"
-        @open-customer="openCustomer"
-        @delete="deletePet"
-        :show-alerts="true"
-      />
-    </div>
+      <!-- Inside the band, next to the count it is talking about, where the bookings band says it has
+           none — not centred grey text floating on the surface. -->
+      <div
+        v-else
+        class="px-3 py-6 text-center text-[13px] text-on-surface-variant"
+      >
+        {{ ids.length ? lang.listPages.emptyPets : lang.listPages.noPets }}
+      </div>
+    </section-band>
   </q-page>
 
   <responsive-dialog
@@ -103,8 +145,9 @@ export default {
 </script>
 
 <script setup lang="ts">
-import { ref, onMounted, nextTick } from 'vue'
+import { computed, ref, onMounted, nextTick } from 'vue'
 import PetSelect from '../../components/employee/PetSelect.vue'
+import PetRow from 'src/components/pet/PetRow.vue'
 import PetCard, {
   type OpenCustomerHandler,
   type DeleteHandler
@@ -115,8 +158,13 @@ import { extend, useQuasar } from 'quasar'
 import { onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router'
 import VaccinationForm from '../../components/vaccination/VaccinationForm.vue'
 import { useLang } from '../../lang/index.js'
+import PageHeader from 'src/components/shell/PageHeader.vue'
+import SectionBand from 'src/components/shell/SectionBand.vue'
 import { user } from '../../oauth.js'
-import { useEmployeeGetPetsQuery } from 'src/queries/employee/pet.js'
+import {
+  useEmployeeGetPetsQuery,
+  useEmployeeListPetsQuery
+} from 'src/queries/employee/pet.js'
 import { usePublicGetCategories } from 'src/queries/public.js'
 import { useEmployeeUpdatePetMutation } from 'src/mutations/employee/pet.js'
 import { useAdminDeletePetMutation } from 'src/mutations/admin/pet.js'
@@ -144,6 +192,19 @@ const setParam = (ids: number[]) => router.push({ params: { ids } })
 
 const { pets: data, refetch: execute, ids } = useEmployeeGetPetsQuery()
 ids.value = ((route.params.ids as string[]) || []).map((id) => Number(id))
+
+// Two queries, one list: the ids the route names when it names any (a search, or a link from a
+// customer), the newest pets otherwise. `show-alerts` and the vaccination dialogs keep working on both.
+const listQuery = useEmployeeListPetsQuery()
+const shown = computed(() =>
+  ids.value.length ? (data.value ?? []) : (listQuery.pets.value ?? [])
+)
+const canLoadMore = computed(
+  () => (listQuery.pets.value?.length ?? 0) >= listQuery.limit.value
+)
+const loadMore = () => {
+  listQuery.offset.value += listQuery.limit.value
+}
 
 const { categories, refetch: executeCategories } = usePublicGetCategories()
 const { mutateAsync: updatePetMutation } = useEmployeeUpdatePetMutation()

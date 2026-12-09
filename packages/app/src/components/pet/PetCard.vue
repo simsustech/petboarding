@@ -52,78 +52,7 @@
         />
       </div>
     </template>
-    <q-list>
-      <!-- <form-item field="name" :model-value="modelValue.name" /> -->
-      <form-item
-        v-if="modelValue.customer?.lastName"
-        field="lastName"
-        :model-value="modelValue.customer.lastName"
-      />
-      <form-item
-        :label="lang.pet.fields.breed"
-        :model-value="modelValue.breed"
-      />
-      <form-item
-        :label="lang.pet.fields.birthDate"
-        :model-value="formatDate(modelValue.birthDate)"
-      />
-      <gender-item :model-value="modelValue.gender" />
-      <boolean-item
-        :label="lang.pet.fields.sterilized"
-        :model-value="modelValue.sterilized"
-      />
-      <form-item
-        :label="lang.pet.fields.chemicalSterilizationDate"
-        :model-value="formatDate(modelValue.chemicalSterilizationDate)"
-      ></form-item>
-      <form-item
-        :label="lang.pet.fields.color"
-        :model-value="modelValue.color"
-      />
-      <form-item
-        :label="lang.pet.fields.medicines"
-        :model-value="modelValue.medicines"
-      />
-      <form-item
-        :label="lang.pet.fields.food"
-        :model-value="
-          modelValue.food
-            ? `${modelValue.food?.timesADay ?? ''}x ${modelValue.food.amount || ''}
-                    ${lang.pet.food.unit[modelValue.food?.amountUnit] ?? ''} ${modelValue.food?.kind}`
-            : undefined
-        "
-      />
-      <form-item
-        :label="lang.pet.fields.weight"
-        :model-value="
-          modelValue.weight
-            ? `${modelValue.weight} ${configuration.UNIT_OF_MASS || 'kg'}`
-            : null
-        "
-      />
-      <form-item
-        :label="lang.pet.fields.chipNumber"
-        :model-value="modelValue.chipNumber"
-      />
-      <form-item
-        :label="lang.pet.fields.particularities"
-        :model-value="modelValue.particularities"
-      />
-      <pet-category-item
-        :model-value="modelValue.categoryId"
-        :categories="categories"
-        :species="modelValue.species"
-      />
-      <boolean-item
-        :label="lang.pet.fields.insured"
-        :model-value="modelValue.insured"
-      />
-      <form-item
-        v-if="useComments"
-        :label="lang.pet.fields.comments"
-        :model-value="modelValue.comments"
-      />
-    </q-list>
+    <field-list :fields="fields" />
     <q-list v-if="modelValue.vaccinations || showAddVaccination">
       <q-item>
         <q-item-section avatar>
@@ -363,6 +292,7 @@ import { useQuasar } from 'quasar'
 import { QStyledCard } from '@simsustech/quasar-components'
 import type { Pet as PetType, Category } from '@petboarding/api/zod'
 import { useLang } from '../../lang/index.js'
+import FieldList from 'src/components/shell/FieldList.vue'
 import {
   FormItem,
   GenderItem,
@@ -472,7 +402,7 @@ const attrs = useAttrs()
 const lang = useLang()
 const $q = useQuasar()
 
-const { modelValue } = toRefs(props)
+const { modelValue, categories, useComments } = toRefs(props)
 
 const { mutateAsync: setPetRelation } = useEmployeeSetPetRelation()
 
@@ -523,6 +453,67 @@ const deletePet = (pet: Pet) => {
 }
 
 const configuration = useConfiguration()
+
+// The record's fields, in the order the old stacked list had them. A card is a record, so the same
+// definition-list shape as the customer record: label and value on one line, two pairs per line.
+const fields = computed(() => {
+  const pet = modelValue.value
+  const category = pet.categoryId
+    ? categories.value?.[pet.species]?.[pet.categoryId]?.name
+    : undefined
+  return [
+    {
+      label: lang.value.customer.fields.lastName,
+      value: pet.customer?.lastName
+    },
+    { label: lang.value.pet.fields.breed, value: pet.breed },
+    {
+      label: lang.value.pet.fields.birthDate,
+      value: formatDate(pet.birthDate)
+    },
+    {
+      label: lang.value.pet.fields.gender,
+      value: lang.value.pet.genders[pet.gender]
+    },
+    {
+      label: lang.value.pet.fields.sterilized,
+      value: pet.sterilized ? lang.value.yes : lang.value.no
+    },
+    {
+      label: lang.value.pet.fields.chemicalSterilizationDate,
+      value: formatDate(pet.chemicalSterilizationDate)
+    },
+    { label: lang.value.pet.fields.color, value: pet.color },
+    { label: lang.value.pet.fields.medicines, value: pet.medicines },
+    {
+      label: lang.value.pet.fields.food,
+      value: pet.food
+        ? `${pet.food.timesADay ?? ''}x ${pet.food.amount || ''} ${
+            lang.value.pet.food.unit[pet.food.amountUnit] ?? ''
+          } ${pet.food.kind ?? ''}`
+        : undefined
+    },
+    {
+      label: lang.value.pet.fields.weight,
+      value: pet.weight
+        ? `${pet.weight} ${configuration.UNIT_OF_MASS || 'kg'}`
+        : null
+    },
+    { label: lang.value.pet.fields.chipNumber, value: pet.chipNumber },
+    {
+      label: lang.value.pet.fields.particularities,
+      value: pet.particularities
+    },
+    { label: lang.value.pet.fields.category, value: category },
+    {
+      label: lang.value.pet.fields.insured,
+      value: pet.insured ? lang.value.yes : lang.value.no
+    },
+    ...(useComments.value
+      ? [{ label: lang.value.pet.fields.comments, value: pet.comments }]
+      : [])
+  ]
+})
 
 const petRelationsDialogRef = ref<typeof ResponsiveDialog>()
 const petAlertsDialogRef = ref<typeof ResponsiveDialog>()

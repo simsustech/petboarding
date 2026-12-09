@@ -10,20 +10,7 @@
       :model-value="modelValue.rating"
       class="mb-1"
     />
-    <dl
-      class="grid grid-cols-[6.5rem_minmax(0,1fr)] sm:grid-cols-[7rem_minmax(0,1fr)_7rem_minmax(0,1fr)] gap-x-4 gap-y-1 text-[13px]"
-    >
-      <template v-for="field in fields" :key="field.label">
-        <dt
-          class="text-[11.5px] uppercase tracking-[0.09em] text-[var(--q-on-surface-variant)]"
-        >
-          {{ field.label }}
-        </dt>
-        <dd class="min-w-0 truncate" :title="field.value">
-          {{ field.value || '—' }}
-        </dd>
-      </template>
-    </dl>
+    <field-list :fields="fields" wide />
     <div
       v-if="useComments && modelValue.comments"
       class="mt-2 pt-2 border-t border-[var(--q-outline-variant)] text-[13px]"
@@ -47,6 +34,7 @@ export default {
 import type { Customer } from '@petboarding/api/zod'
 import { useLang } from '../../lang/index.js'
 import { computed, toRefs } from 'vue'
+import FieldList from 'src/components/shell/FieldList.vue'
 
 export interface Props {
   modelValue: Customer

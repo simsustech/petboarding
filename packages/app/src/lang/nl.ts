@@ -27,6 +27,9 @@ const lang: Language = {
   page: 'Pagina',
   next: 'Volgende',
   previous: 'Vorige',
+  more: 'Meer',
+  yes: 'Ja',
+  no: 'Nee',
   today: 'Vandaag',
   delete: 'Verwijderen',
   documentation: 'Documentatie',
@@ -716,7 +719,9 @@ const lang: Language = {
     searchCustomers: 'Typ om klanten te zoeken...',
     searchPets: 'Typ om dieren te zoeken...',
     emptyCustomers: 'Zoek een klant om de gegevens te zien.',
-    emptyPets: 'Zoek een dier om de gegevens te zien.'
+    emptyPets: 'Zoek een dier om de gegevens te zien.',
+    noPets: 'Nog geen dieren.',
+    allPets: 'Alle dieren'
   },
 
   administration: { title: 'Administratie' },

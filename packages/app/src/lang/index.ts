@@ -25,6 +25,9 @@ export interface Language {
   page: string
   next: string
   previous: string
+  more: string
+  yes: string
+  no: string
   today: string
   delete: string
   documentation: string
@@ -659,6 +662,8 @@ export interface Language {
     searchPets: string
     emptyCustomers: string
     emptyPets: string
+    noPets: string
+    allPets: string
   }
 
   administration: { title: string }

@@ -27,6 +27,9 @@ const lang: Language = {
   page: 'Page',
   next: 'Next',
   previous: 'Previous',
+  more: 'More',
+  yes: 'Yes',
+  no: 'No',
   today: 'Today',
   delete: 'Delete',
   documentation: 'Documentation',
@@ -701,7 +704,9 @@ const lang: Language = {
     searchCustomers: 'Type to search customers...',
     searchPets: 'Type to search pets...',
     emptyCustomers: 'Search for a customer to see their details.',
-    emptyPets: 'Search for a pet to see its details.'
+    emptyPets: 'Search for a pet to see its details.',
+    noPets: 'No pets yet.',
+    allPets: 'All pets'
   },
 
   administration: { title: 'Administration' },

@@ -23,6 +23,33 @@ export const useEmployeeGetPetsQuery = defineQuery(() => {
   }
 })
 
+// The index page needs a page of pets it was not given the ids of. `getPetsByIds` answers an empty id
+// list with an empty list, so the search there was the only way in.
+export const useEmployeeListPetsQuery = defineQuery(() => {
+  const limit = ref(25)
+  const offset = ref(0)
+
+  const { data: pets, ...rest } = useQuery({
+    enabled: !import.meta.env.SSR,
+    key: () => [
+      'employeeListPets',
+      { limit: limit.value, offset: offset.value }
+    ],
+    query: () =>
+      trpc.employee.getPets.query({
+        limit: limit.value,
+        offset: offset.value
+      })
+  })
+
+  return {
+    pets,
+    limit,
+    offset,
+    ...rest
+  }
+})
+
 export const useEmployeeGetPetQuery = defineQuery(() => {
   const id = ref<number | null>(null)
 
