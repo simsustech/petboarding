@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, type Browser, type Page } from '@playwright/test'
 
@@ -46,6 +46,13 @@ export interface AuthState {
     origin: string
     localStorage: { name: string; value: string }[]
   }[]
+  /**
+   * Session-scoped tokens, which Playwright's `storageState` never serialises. A dev build keeps
+   * the OIDC tokens in `sessionStorage` (packages/app/src/oauth.ts), so without this field a saved
+   * login replays every cookie and no token — the app renders signed out and every spec that asserts
+   * a signed-in shell fails at its first line.
+   */
+  sessionStorage?: { name: string; value: string }[]
 }
 
 const slug = (email: string) => email.replace(/[^a-zA-Z0-9]+/g, '-')
@@ -82,7 +89,11 @@ export async function saveAuthState(browser: Browser, email: string) {
   await page.waitForURL(/.*user/)
 
   mkdirSync(AUTH_DIR, { recursive: true })
-  await context.storageState({ path: statePath(email) })
+  const state = await context.storageState()
+  state.sessionStorage = await page.evaluate(() =>
+    Object.entries(sessionStorage).map(([name, value]) => ({ name, value }))
+  )
+  writeFileSync(statePath(email), JSON.stringify(state, null, 2))
   await context.close()
 }
 
@@ -100,6 +111,15 @@ export async function applyAuthState(page: Page, state: AuthState) {
         } catch {
           // ignore storage failures (e.g. private mode)
         }
+      }
+    }
+    // The dev build's tokens live here; the init script runs before any app code, so the client
+    // finds a session instead of starting signed out.
+    for (const item of s.sessionStorage ?? []) {
+      try {
+        sessionStorage.setItem(item.name, item.value)
+      } catch {
+        // ignore storage failures (e.g. private mode)
       }
     }
   }, state)
