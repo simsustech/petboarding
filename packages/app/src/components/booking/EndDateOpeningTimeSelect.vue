@@ -25,7 +25,8 @@ export interface Props {
   modelValue?: string | number
   required?: boolean
   label: string
-  date: string
+  /** Null while the booking form has no end date yet; the query wants a real date string. */
+  date?: string | null
   type?: OPENING_TIME_TYPE
 }
 const props = defineProps<Props>()
@@ -36,6 +37,8 @@ const { openingTimes, date: openingTimesDate } =
   usePublicGetEndDateOpeningTimesQuery()
 
 watch(date, (newVal) => {
-  openingTimesDate.value = newVal
+  if (typeof newVal === 'string' && newVal.length > 0) {
+    openingTimesDate.value = newVal
+  }
 })
 </script>
