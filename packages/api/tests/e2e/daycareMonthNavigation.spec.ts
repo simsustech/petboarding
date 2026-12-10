@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { initializePage, login } from './setup'
+import { initializePage, login, waitForAppReady } from './setup'
 
 test('daycare form jumps to the clicked adjacent month and tracks the day', async ({
   browser
@@ -9,6 +9,9 @@ test('daycare form jumps to the clicked adjacent month and tracks the day', asyn
   await login({ page, email: 'test1@petboarding.app', password: 'qjiNWdT8L' })
 
   await page.goto('/account/daycare')
+  // The page is server-rendered: its markup is visible before Vue mounts, and a
+  // click that lands first is a silent no-op.
+  await waitForAppReady(page)
   // The FAB renders only once the pets query returns — wait for it instead of
   // the fixed 4s sleep it replaced.
   await page.locator('#fabAdd').waitFor({ state: 'visible', timeout: 15000 })
@@ -59,6 +62,10 @@ test('agenda moves between periods with prev, next and today', async ({
 
   // the seeded bookings live in the week of 2024-01-01
   await page.goto('/employee/agenda/2024-01-01')
+  // The week label is in the server-rendered markup, so it is visible before
+  // Vue has mounted the calendar; the first Next click then reaches no handler
+  // and the period never moves.
+  await waitForAppReady(page)
 
   const label = page.locator('text=/\\d{1,2} \\S{3}.*\\d{1,2} \\S{3}/').first()
   // The old 5s sleep was redundant with this wait.
