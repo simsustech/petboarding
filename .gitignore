@@ -26,6 +26,8 @@ docker-compose.*.override.yaml
 .pi/research/
 .pi/plans/
 # Review-loop sessions: journals, certs and their status line
+.review/
+**/.pi/mcp.json
 .pi/review/
 .pi/review-loop-status.md
 # Handoff documents live with the other run artefacts

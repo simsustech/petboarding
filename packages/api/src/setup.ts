@@ -289,6 +289,11 @@ export default async function (fastify: FastifyInstance) {
 
   await fastify.register(appSsrPlugin, {
     host,
+    // The app package is injected into node_modules (`injectWorkspacePackages`), so the plugin's
+    // default appDir — resolved relative to its own module — points at the injected copy, which
+    // holds only `dist/` and therefore no `vitrify.config.ts`. Naming the workspace package keeps
+    // the dev server reading the real config.
+    appDir: new URL('../../app/', import.meta.url),
     onAppRendered: hooks.appOnAppRendered
   })
 

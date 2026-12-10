@@ -1,5 +1,5 @@
 import { type Browser, expect, Locator, Page } from '@playwright/test'
-import { applyAuthState, readAuthState } from './auth-state'
+import { applyAuthState, authStateIsFresh, readAuthState } from './auth-state'
 
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
@@ -114,7 +114,9 @@ export const login = async ({
   // Replay the state `global-setup` captured for this role (auth-state.ts); the
   // full OIDC round-trip below is only the fallback when it is missing.
   const state = readAuthState(email)
-  if (state) {
+  // A state whose token has expired replays every cookie and a dead bearer: the app renders the
+  // signed-out shell and the failure surfaces as a UI assertion. Fall back to the real flow instead.
+  if (state && authStateIsFresh(state)) {
     await applyAuthState(page, state)
     return
   }
@@ -128,7 +130,9 @@ export const login = async ({
   // Wait for the login form itself instead of `networkidle`: the field is the
   // real precondition, and networkidle adds its full 500ms floor to every test.
   const emailField = page.locator('text="Email"').first()
-  await emailField.waitFor({ state: 'visible', timeout: 15000 })
+  // The interaction page is its own app through the same dev server; a cold hit transforms its
+  // modules while the form is still absent. 45 s is the same budget the capture uses.
+  await emailField.waitFor({ state: 'visible', timeout: 45_000 })
 
   await expect(page).toHaveURL(/.*login/)
 
