@@ -79,7 +79,8 @@ test('grid fills the page', async ({ browser }) => {
 
 /**
  * Step 2 — mobile: the overflowing week shows a swipe hint and the last day row stays above the footer.
- * The 600px canvas must scroll inside a container the agenda itself owns: widening the document
+ * The canvas (seven 120px columns, `WEEK_CANVAS_MIN` in AgendaComponent.vue) must scroll inside a
+ * container the agenda itself owns: widening the document
  * makes the phone's layout viewport pan, which drags the fixed header/footer along with it.
  */
 test('mobile reachability', async ({ browser }) => {
@@ -135,7 +136,11 @@ test('mobile reachability', async ({ browser }) => {
     canvas,
     'E-stop: .agenda-scroll is missing — ask, do not assert a negative'
   ).not.toBe(null)
-  expect(canvas!.scrollWidth, 'the week keeps its 600px canvas').toBe(600)
+  // Seven 120px columns are what the week column needs to hold one row's time, name and badges;
+  // the canvas constant is stated in AgendaComponent.vue rather than hand-measured.
+  expect(canvas!.scrollWidth, 'the week keeps its seven 120px columns').toBe(
+    7 * 120
+  )
   expect(
     canvas!.clientWidth,
     `the container is ${canvas!.clientWidth}px wide — narrower than the canvas`
@@ -265,7 +270,9 @@ test('day view lays content on a readable measure', async ({ browser }) => {
   await page.getByRole('button', { name: 'Day', exact: true }).click()
   await page.waitForTimeout(1000)
 
-  // The day's content sits on a readable measure, centred in the band.
+  // The day's content sits on a readable measure, centred in the band. The measure is 48rem, but
+  // the shell reserves a 320px context column above 1024, so at 1280 the page column itself is
+  // 728px: the content fills it rather than overflowing it.
   const geo = await page.evaluate(() => {
     const col = document
       .querySelector('.q-calendar-agenda__day')
@@ -285,10 +292,15 @@ test('day view lays content on a readable measure', async ({ browser }) => {
     geo!.width,
     `day content is ${Math.round(geo!.width)}px wide`
   ).toBeLessThanOrEqual(48 * 16 + 24)
+  const pageColumn = await page.evaluate(
+    () => document.querySelector('.q-page')?.getBoundingClientRect().width ?? 0
+  )
   expect(
     geo!.width,
-    `day content uses the measure — ${Math.round(geo!.width)}px is a content hug, not 48rem`
-  ).toBeGreaterThanOrEqual(48 * 16 - 24)
+    `the day content fills its measure — ${Math.round(geo!.width)}px of a ${Math.round(
+      Math.min(48 * 16, pageColumn)
+    )}px measure is a content hug`
+  ).toBeGreaterThanOrEqual(Math.min(48 * 16, pageColumn) - 24)
   expect(
     Math.abs(geo!.leftGap - geo!.rightGap),
     'the day content is centred in the band'
