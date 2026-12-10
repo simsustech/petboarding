@@ -191,7 +191,7 @@ const routes: RouteRecordRaw[] = [
               },
               {
                 path: 'buildings',
-                meta: { lang: 'building' },
+                meta: { lang: 'building', pageHeader: true },
                 components: {
                   default: () =>
                     import('../pages/admin/configuration/BuildingsPage/BuildingsPage.vue'),

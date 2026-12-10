@@ -717,7 +717,8 @@ const lang: Language = {
     noPets: 'No pets yet.',
     allPets: 'All pets',
     emptyBookings: 'No bookings yet.',
-    emptyContactPeople: 'No contact people yet.'
+    emptyContactPeople: 'No contact people yet.',
+    noResults: 'Nothing here yet.'
   },
 
   administration: { title: 'Administration' },

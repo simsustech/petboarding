@@ -675,6 +675,7 @@ export interface Language {
     allPets: string
     emptyBookings: string
     emptyContactPeople: string
+    noResults: string
   }
 
   administration: { title: string }

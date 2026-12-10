@@ -732,7 +732,8 @@ const lang: Language = {
     noPets: 'Nog geen dieren.',
     allPets: 'Alle dieren',
     emptyBookings: 'Nog geen boekingen.',
-    emptyContactPeople: 'Nog geen contactpersonen.'
+    emptyContactPeople: 'Nog geen contactpersonen.',
+    noResults: 'Hier staat nog niets.'
   },
 
   administration: { title: 'Administratie' },
