@@ -30,9 +30,17 @@ export default defineConfig({
   // Default per-test timeout. (`use.timeout` is not a Playwright option — it was
   // inert here, so tests silently ran on the 30s built-in default.)
   timeout: 60000,
+  // Artefacts live outside the dev server's watched root. `vitrify dev` restarts fastify whenever
+  // a file under its root changes, and `packages/api` IS that root here — so an HTML report or a
+  // saved auth state written mid-run restarted the server the run was talking to (measured as
+  // `ERR_CONNECTION_REFUSED` in the middle of a spec).
+  outputDir: process.env.PW_OUT_DIR ?? '/tmp/pw-rv2/results',
   reporter: [
-    ['html'],
-    ['json', { outputFile: './test-results.json' }],
+    [
+      'html',
+      { outputFolder: process.env.PW_REPORT_DIR ?? '/tmp/pw-rv2/report' }
+    ],
+    ['json', { outputFile: '/tmp/pw-rv2/test-results.json' }],
     // Posts the run's progress to the review plugin on the dev server (REVIEW_URL, or the journal
     // dir's session.json). Silence when no server answers: the run's own reporters still land.
     [

@@ -12,7 +12,9 @@ import { expect, type Browser, type Page } from '@playwright/test'
  * client's localStorage tokens, so both have to be replayed.
  */
 
-const AUTH_DIR = join(import.meta.dirname, '.auth')
+// Outside the dev server's watched root, for the same reason as the reports: writing state into
+// `packages/api` made vitrify restart fastify while a spec was talking to it.
+const AUTH_DIR = process.env.E2E_AUTH_DIR ?? '/tmp/pw-rv2/auth'
 
 // `global-setup` has no test `use.baseURL`, so the state helper navigates by
 // absolute URL.
