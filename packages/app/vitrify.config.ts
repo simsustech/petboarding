@@ -1,5 +1,6 @@
 import type { VitrifyConfig } from 'vitrify'
 import {
+  ReviewPlugin,
   PiniaPlugin,
   type PiniaPluginOptions,
   QuasarPlugin,
@@ -145,6 +146,20 @@ export default async function ({
         {
           plugin: QuasarPlugin,
           options: quasarConf as QuasarPluginOptions
+        },
+        {
+          // The review surface on the app's own dev server. Mounted unconditionally on purpose: the
+          // plugin refuses anything but `command: 'dev'` in development mode, so a production build
+          // proves the exclusion instead of relying on this config to be conditional.
+          plugin: ReviewPlugin,
+          options: {
+            dir: '.review/dev',
+            title: 'Petboarding — review',
+            e2e: {
+              routes: 'src/router/routes.ts',
+              specs: '../api/tests/e2e/**/*.spec.ts'
+            }
+          }
         },
         {
           plugin: PiniaPlugin,

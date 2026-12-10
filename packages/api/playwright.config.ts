@@ -30,7 +30,16 @@ export default defineConfig({
   // Default per-test timeout. (`use.timeout` is not a Playwright option — it was
   // inert here, so tests silently ran on the 30s built-in default.)
   timeout: 60000,
-  reporter: [['html'], ['json', { outputFile: './test-results.json' }]],
+  reporter: [
+    ['html'],
+    ['json', { outputFile: './test-results.json' }],
+    // Posts the run's progress to the review plugin on the dev server (REVIEW_URL, or the journal
+    // dir's session.json). Silence when no server answers: the run's own reporters still land.
+    [
+      './tests/e2e/review-reporter.ts',
+      { dir: '../../.review/dev', url: process.env.REVIEW_URL }
+    ]
+  ],
   use: {
     launchOptions: {
       // `slowMo` is a debugging aid (25ms per Playwright action) and pure
