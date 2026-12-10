@@ -1,5 +1,5 @@
 import { ref, type Ref } from 'vue'
-import { Loading, Notify } from 'quasar'
+import { Notify } from 'quasar'
 import { useLang } from './lang/index.js'
 import type { Pet } from '@petboarding/api/zod'
 import {
@@ -335,26 +335,18 @@ const fetchConfiguration = async () => {
 }
 
 export const loadConfiguration = async (locale: Ref<string>) => {
-  // This runs before the app is mounted (a navigation guard) and during the server render; neither
-  // has a loading overlay to show, and touching one would write to the DOM.
-  if (!import.meta.env.SSR) {
-    Loading.show({
-      message: lang.value.configuration.loading + '...',
-      boxClass: 'bg-grey-2 text-grey-9',
-      spinnerColor: 'primary'
-    })
-  }
+  // No overlay: this runs in the router's first navigation and during the server render, before the
+  // app is mounted, and Quasar's Loading plugin builds its child app from a parent that does not
+  // exist yet — `createChildApp(undefined).config` threw on every boot, on every route (measured on
+  // the dev server, where the guard runs before `app.use(Quasar)`). The server-rendered shell is
+  // already on screen while the configuration arrives.
   return fetchConfiguration()
     .then((res) => {
       configuration.value = { ...configuration.value, ...res }
       if (configuration.value.LANG) locale.value = configuration.value.LANG
     })
-    .then(() => {
-      if (!import.meta.env.SSR) Loading.hide()
-    })
     .catch(() => {
-      if (!import.meta.env.SSR) Loading.hide()
-      // No notification surface exists yet, and a throw here aborts the initial navigation, which
+      // Notify needs a mounted app too, and a throw here aborts the initial navigation, which
       // would leave the page server-rendered and never hydrated.
       if (typeof Notify.create === 'function') {
         Notify.create({
