@@ -1,24 +1,53 @@
 <template>
-  <q-page padding>
-    <div v-if="ready">
-      <div v-if="contactPeopleData?.length" class="row q-col-gutter-md">
+  <!-- The customer's own pets: a list, so it gets a band that counts them and says when there are
+       none. The card keeps its own grammar — the frame around it is what changed. -->
+  <q-page class="q-page--flush">
+    <page-header :title="lang.pet.title" />
+
+    <!-- A failed request is a page-level fact: an empty band would read as "you have no pets". -->
+    <page-state
+      v-if="failed"
+      state="error"
+      :error="errorMessage"
+      @retry="retry"
+    />
+    <page-state v-else-if="pending" state="loading" :rows="3" />
+
+    <!-- Pets hang off the contact people the customer registered; without them the band says where
+         the prerequisite is instead of counting zero. -->
+    <section-band
+      v-else-if="!contactPeopleData?.length"
+      :title="lang.pet.title"
+    >
+      <div class="px-3 py-6 text-center text-[13px] text-on-surface-variant">
+        <router-link class="q-link" to="/account/contactpeople">{{
+          lang.pet.messages.addContactPeople
+        }}</router-link>
+      </div>
+    </section-band>
+
+    <section-band v-else :title="lang.pet.title" :count="data?.length ?? 0">
+      <div
+        v-if="data?.length"
+        class="grid grid-cols-1 gap-3 p-3 lg:grid-cols-2 xl:grid-cols-3"
+      >
         <pet-card
           v-for="pet in data"
           :key="pet.id"
-          class="col-12 col-md-4"
           :model-value="pet"
           :categories="categories"
           @update="openUpdateDialog"
         />
       </div>
-
-      <div v-else>
-        <router-link class="q-link" to="/account/contactpeople">{{
-          lang.pet.messages.addContactPeople
-        }}</router-link>
+      <div
+        v-else
+        class="px-3 py-6 text-center text-[13px] text-on-surface-variant"
+      >
+        {{ lang.listPages.noPets }}
       </div>
-    </div>
+    </section-band>
   </q-page>
+
   <responsive-dialog
     ref="updateDialogRef"
     padding
@@ -58,10 +87,13 @@ export default {
 </script>
 
 <script setup lang="ts">
-import { ref, nextTick, onMounted, inject } from 'vue'
+import { ref, nextTick, onMounted, inject, computed } from 'vue'
 import { ResourcePage, ResponsiveDialog } from '@simsustech/quasar-components'
 import PetForm from '../../../components/pet/PetForm.vue'
 import PetCard from '../../../components/pet/PetCard.vue'
+import PageHeader from '../../../components/shell/PageHeader.vue'
+import SectionBand from '../../../components/shell/SectionBand.vue'
+import PageState from '../../../components/States/PageState.vue'
 import { useLang } from '../../../lang/index.js'
 import { extend } from 'quasar'
 
@@ -84,31 +116,56 @@ bus.on('account-open-pets-create-dialog', () => {
 
 const lang = useLang()
 
-// const { data: contactPeopleData, execute: executeContactPeople } = useQuery(
-//   'user.getContactPeople',
-//   {
-//     // immediate: true
-//   }
-// )
-
-// const { data: categories, execute: executeCategories } = useQuery(
-//   'public.getCategories',
-//   {
-//     // immediate: true
-//   }
-// )
-
-// const { data, execute } = useQuery('user.getPets', {
-//   // immediate: true
-// })
-
-const { contactPeople: contactPeopleData, refetch: executeContactPeople } =
-  useAccountGetContactPeopleQuery()
-const { pets: data, refetch: execute } = useAccountGetPetsQuery()
-const { categories, refetch: executeCategories } = usePublicGetCategories()
+const {
+  contactPeople: contactPeopleData,
+  refetch: executeContactPeople,
+  status: contactPeopleStatus,
+  error: contactPeopleError
+} = useAccountGetContactPeopleQuery()
+const {
+  pets: data,
+  refetch: execute,
+  status: petsStatus,
+  error: petsError
+} = useAccountGetPetsQuery()
+const {
+  categories,
+  refetch: executeCategories,
+  status: categoriesStatus,
+  error: categoriesError
+} = usePublicGetCategories()
 
 const { mutateAsync: createPetMutation } = useAccountCreatePetMutation()
 const { mutateAsync: updatePetMutation } = useAccountUpdatePetMutation()
+
+/**
+ * Three requests fill one page: the contact people decide whether pets can exist, the pets are the
+ * list, the categories name each pet's category. Any of them failing is a page-level fact.
+ */
+const failedEntry = computed(() =>
+  [
+    { status: contactPeopleStatus.value, error: contactPeopleError.value },
+    { status: petsStatus.value, error: petsError.value },
+    { status: categoriesStatus.value, error: categoriesError.value }
+  ].find((entry) => entry.status === 'error')
+)
+const failed = computed(() => Boolean(failedEntry.value))
+const pending = computed(
+  () =>
+    contactPeopleStatus.value === 'pending' ||
+    petsStatus.value === 'pending' ||
+    categoriesStatus.value === 'pending'
+)
+const errorMessage = computed(() => {
+  const error = failedEntry.value?.error
+  return error instanceof Error ? error.message : undefined
+})
+
+const retry = async () => {
+  await executeContactPeople()
+  await executeCategories()
+  await execute()
+}
 
 const updatePetFormRef = ref<typeof PetForm>()
 const createPetFormRef = ref<typeof PetForm>()
@@ -183,12 +240,9 @@ const createPet: InstanceType<typeof PetForm>['$props']['onSubmit'] = async ({
   }
 }
 
-const ready = ref<boolean>(false)
 onMounted(async () => {
-  // await executeCustomer()
   await executeContactPeople()
   await executeCategories()
   await execute()
-  ready.value = true
 })
 </script>

@@ -325,7 +325,7 @@ const routes: RouteRecordRaw[] = [
       },
       {
         path: 'account',
-        meta: { lang: 'account' },
+        meta: { lang: 'account', pageHeader: true },
         beforeEnter: async () => {
           // oAuth doesn't work in SSR
           // return { path: '' }
@@ -337,7 +337,7 @@ const routes: RouteRecordRaw[] = [
         children: [
           {
             path: '',
-            meta: { lang: 'account' },
+            meta: { lang: 'account', pageHeader: true },
             component: () => import('../pages/AccountPage.vue')
           },
           {
@@ -349,7 +349,8 @@ const routes: RouteRecordRaw[] = [
                 import('../pages/account/CustomerPage/CustomerPageFabs.vue')
             },
             meta: {
-              lang: 'customer'
+              lang: 'customer',
+              pageHeader: true
             }
           },
           {
@@ -361,7 +362,8 @@ const routes: RouteRecordRaw[] = [
                 import('../pages/account/ContactPeoplePage/ContactPeoplePageFabs.vue')
             },
             meta: {
-              lang: 'contactPerson'
+              lang: 'contactPerson',
+              pageHeader: true
             }
           },
           {
@@ -371,7 +373,8 @@ const routes: RouteRecordRaw[] = [
               fabs: () => import('../pages/account/PetsPage/PetsPageFabs.vue')
             },
             meta: {
-              lang: 'pet'
+              lang: 'pet',
+              pageHeader: true
             }
           },
           {
@@ -383,7 +386,8 @@ const routes: RouteRecordRaw[] = [
                 import('../pages/account/BookingsPage/BookingsPageFabs.vue')
             },
             meta: {
-              lang: 'booking'
+              lang: 'booking',
+              pageHeader: true
             }
           },
           {
@@ -395,7 +399,8 @@ const routes: RouteRecordRaw[] = [
                 import('../pages/account/DaycarePage/DaycarePageFabs.vue')
             },
             meta: {
-              lang: 'daycare'
+              lang: 'daycare',
+              pageHeader: true
             }
           }
         ]

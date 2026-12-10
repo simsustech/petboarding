@@ -287,6 +287,7 @@ export interface Language {
       endedBookings: string
       cancelledBookings: string
       otherBookings: string
+      noUpcomingBookings: string
       overlapsWithUnavailablePeriod: string
       openInvoice: string
       invoiceSynchronized: string
@@ -356,6 +357,7 @@ export interface Language {
     labels: {
       addDaycare: string
       selectedDates: string
+      upcomingDates: string
     }
     messages: {
       addPets: string
@@ -672,6 +674,7 @@ export interface Language {
     noPets: string
     allPets: string
     emptyBookings: string
+    emptyContactPeople: string
   }
 
   administration: { title: string }

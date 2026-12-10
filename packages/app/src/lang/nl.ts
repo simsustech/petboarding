@@ -300,6 +300,7 @@ const lang: Language = {
       endedBookings: 'Afgelopen',
       cancelledBookings: 'Geannuleerd',
       otherBookings: 'Overige reserveringen',
+      noUpcomingBookings: 'Geen komende reserveringen.',
       overlapsWithUnavailablePeriod:
         'Reservering overlapt mogelijk met een drukke periode. Let op uw bevestigings email.',
       openInvoice: 'Open rekening of factuur.',
@@ -377,7 +378,8 @@ const lang: Language = {
     },
     labels: {
       addDaycare: 'Dagopvang toevoegen',
-      selectedDates: 'Geselecteerde dagen'
+      selectedDates: 'Geselecteerde dagen',
+      upcomingDates: 'Komende datums'
     },
     messages: {
       addPets: 'Voeg a.u.b. eerst één of meerdere huisdieren toe.',
@@ -729,7 +731,8 @@ const lang: Language = {
     emptyPets: 'Zoek een dier om de gegevens te zien.',
     noPets: 'Nog geen dieren.',
     allPets: 'Alle dieren',
-    emptyBookings: 'Nog geen boekingen.'
+    emptyBookings: 'Nog geen boekingen.',
+    emptyContactPeople: 'Nog geen contactpersonen.'
   },
 
   administration: { title: 'Administratie' },

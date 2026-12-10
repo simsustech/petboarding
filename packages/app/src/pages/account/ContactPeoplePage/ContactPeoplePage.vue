@@ -1,23 +1,51 @@
 <template>
-  <q-page padding>
-    <div v-if="ready">
-      <div v-if="customerData">
-        <div class="row q-col-gutter-md">
-          <contact-person-card
-            v-for="contactPerson in data"
-            :key="contactPerson.id"
-            class="col-12 col-md-4"
-            :model-value="contactPerson"
-            @update="openUpdateDialog"
-          />
-        </div>
-      </div>
-      <div v-else>
+  <!-- The people the shop may reach besides the customer: they are a list, so they get a band that
+       counts them, and the band says when there are none. -->
+  <q-page class="q-page--flush">
+    <page-header :title="lang.contactPerson.title" />
+
+    <!-- A failed request is a page-level fact: an empty band would read as "you have no contact people". -->
+    <page-state
+      v-if="failed"
+      state="error"
+      :error="errorMessage"
+      @retry="retry"
+    />
+    <page-state v-else-if="pending" state="loading" :rows="3" />
+
+    <!-- No customer profile yet: the contact people band has nothing to belong to, so it says where
+         the prerequisite is instead of counting zero. -->
+    <section-band v-else-if="!customerData" :title="lang.contactPerson.title">
+      <div class="px-3 py-6 text-center text-[13px] text-on-surface-variant">
         <router-link class="q-link" to="/account/customer">{{
           lang.contactPerson.messages.addCustomerDetails
         }}</router-link>
       </div>
-    </div>
+    </section-band>
+
+    <section-band
+      v-else
+      :title="lang.contactPerson.title"
+      :count="data?.length ?? 0"
+    >
+      <div
+        v-if="data?.length"
+        class="grid grid-cols-1 gap-3 p-3 lg:grid-cols-2 xl:grid-cols-3"
+      >
+        <contact-person-card
+          v-for="contactPerson in data"
+          :key="contactPerson.id"
+          :model-value="contactPerson"
+          @update="openUpdateDialog"
+        />
+      </div>
+      <div
+        v-else
+        class="px-3 py-6 text-center text-[13px] text-on-surface-variant"
+      >
+        {{ lang.listPages.emptyContactPeople }}
+      </div>
+    </section-band>
   </q-page>
 
   <responsive-dialog
@@ -53,10 +81,13 @@ export default {
 </script>
 
 <script setup lang="ts">
-import { ref, nextTick, onMounted, inject } from 'vue'
+import { ref, nextTick, onMounted, inject, computed } from 'vue'
 import { ResourcePage, ResponsiveDialog } from '@simsustech/quasar-components'
 import ContactPersonForm from '../../../components/contactperson/ContactPersonForm.vue'
 import ContactPersonCard from '../../../components/contactperson/ContactPersonCard.vue'
+import PageHeader from '../../../components/shell/PageHeader.vue'
+import SectionBand from '../../../components/shell/SectionBand.vue'
+import PageState from '../../../components/States/PageState.vue'
 import { useLang } from '../../../lang/index.js'
 import { extend } from 'quasar'
 import { EventBus } from 'quasar'
@@ -77,25 +108,48 @@ bus.on('account-open-contact-people-create-dialog', () => {
 
 const lang = useLang()
 
-// const { data: customerData, execute: executeCustomer } = useQuery(
-//   'user.getCustomer',
-//   {
-//     // immediate: true
-//   }
-// )
-
-// const { data, execute } = useQuery('user.getContactPeople', {
-//   // immediate: true
-// })
-
-const { customer: customerData, refetch: executeCustomer } =
-  useAccountGetCustomerQuery()
-const { contactPeople: data, refetch: execute } =
-  useAccountGetContactPeopleQuery()
+const {
+  customer: customerData,
+  refetch: executeCustomer,
+  status: customerStatus,
+  error: customerError
+} = useAccountGetCustomerQuery()
+const {
+  contactPeople: data,
+  refetch: execute,
+  status: contactPeopleStatus,
+  error: contactPeopleError
+} = useAccountGetContactPeopleQuery()
 const { mutateAsync: createContactPersonMutation } =
   useAccountCreateContactPersonMutation()
 const { mutateAsync: updateContactPersonMutation } =
   useAccountUpdateContactPersonMutation()
+
+/**
+ * Two requests own this page — the customer profile decides whether the band can list anything,
+ * the list decides what it lists — so either failing is a page-level fact and the retry runs both.
+ */
+const failedEntry = computed(() =>
+  [
+    { status: customerStatus.value, error: customerError.value },
+    { status: contactPeopleStatus.value, error: contactPeopleError.value }
+  ].find((entry) => entry.status === 'error')
+)
+const failed = computed(() => Boolean(failedEntry.value))
+const pending = computed(
+  () =>
+    customerStatus.value === 'pending' ||
+    contactPeopleStatus.value === 'pending'
+)
+const errorMessage = computed(() => {
+  const error = failedEntry.value?.error
+  return error instanceof Error ? error.message : undefined
+})
+
+const retry = async () => {
+  await executeCustomer()
+  await execute()
+}
 
 // const modelValue = ref({
 //   firstName: '',
@@ -172,10 +226,8 @@ const createContactPerson: InstanceType<
   }
 }
 
-const ready = ref<boolean>(false)
 onMounted(async () => {
   await executeCustomer()
   await execute()
-  ready.value = true
 })
 </script>

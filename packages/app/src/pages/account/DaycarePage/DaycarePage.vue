@@ -1,126 +1,166 @@
 <template>
-  <q-page padding>
-    <q-banner v-if="missingVaccinations" rounded class="bg-warning mb-1em">
-      <template #avatar>
-        <q-icon name="i-mdi-warning text-negative" />
-      </template>
-      {{ lang.information.messages.missingVaccinations }}
-    </q-banner>
-    <div v-if="ready">
-      <div v-if="petsData?.length">
-        <div class="grid grid-cols-12 gap-3">
-          <q-card class="col-span-12">
-            <q-card-section>
-              <customer-daycare-subscriptions-list
-                v-if="customerDaycareSubscriptions?.length"
-                :model-value="customerDaycareSubscriptions"
-              />
-              <q-banner
-                v-if="daycareSubscriptions.length"
-                :class="{
-                  'q-mb-md': true,
-                  'bg-warning': !customerDaycareSubscriptions?.length
-                }"
-                rounded
-              >
-                <template #avatar>
-                  <q-icon
-                    v-if="!customerDaycareSubscriptions?.length"
-                    name="i-mdi-warning"
-                    color="red"
-                  />
-                </template>
-                <template #action>
-                  <q-btn
-                    v-if="allowPurchase"
-                    :label="
-                      lang.customerDaycareSubscription.labels
-                        .purchaseSubscription
-                    "
-                    icon="i-mdi-shopping-cart"
-                    @click="
-                      purchaseCustomerDaycareSubscriptionDialogRef?.functions.open()
-                    "
-                  />
-                </template>
-                <a
-                  v-if="
-                    daycareSubscriptions?.length &&
-                    !customerDaycareSubscriptions?.length
-                  "
-                >
-                  {{
-                    lang.customerDaycareSubscription.messages
-                      .daycareSubscriptionRequired
-                  }}
-                </a>
-              </q-banner>
-            </q-card-section>
-          </q-card>
+  <!-- Three bands, one job each: what the customer's subscription covers, the month they pick days
+       in, and every upcoming day as a list. The page had been two cards stacked on the padding, so
+       the counts and the empty states had nowhere to live. -->
+  <q-page class="q-page--flush">
+    <page-header :title="lang.daycare.title" />
 
-          <q-card class="col-span-12">
-            <!-- One instruction row, always rendered. It deliberately does not
-                 read `data`: the previous pair of branches (empty state when
-                 `!data?.length`, "add more dates" bar when `data?.length`) was
-                 keyed on the fetched window, so the card could vanish and claim
-                 there were no dates while the customer's dates sat outside the
-                 window the calendar had just asked for. -->
-            <q-card-section
-              class="row items-center q-gutter-md cta-bar q-py-md"
-            >
-              <div class="col-auto">
-                <q-icon
-                  name="i-mdi-calendar-plus"
-                  color="primary"
-                  size="1.5em"
-                />
-              </div>
-              <div class="col">
-                {{ lang.daycare.messages.selectPlusToAdd }}
-              </div>
-            </q-card-section>
-            <q-card-section>
-              <daycare-legend />
-              <daycare-calendar-month
-                :events="events"
-                :selected-events="selectedEvents"
-                :disabled-weekdays="configuration.DAYCARE_DISABLED_WEEKDAYS"
-                :focusable="false"
-                :hoverable="false"
-                @click:event="onClickEvent"
-              >
-                <template #head-day-button-tooltip>
-                  {{ lang.daycare.messages.selectDateForDaycare }}
-                </template>
-              </daycare-calendar-month>
-              <div class="row justify-center min-h-36px q-pt-md">
-                <q-btn
-                  v-show="selectedEvents.length"
-                  :label="lang.daycare.messages.cancelSelected"
-                  color="red"
-                  @click="cancelDaycareDates"
-                />
-              </div>
-            </q-card-section>
-            <q-separator />
-            <!-- The grid is the month at a glance; this is every upcoming date,
-                 grouped by month, so the whole plan reads without navigating
-                 the calendar. -->
-            <q-card-section>
-              <daycare-date-list
-                :daycare-dates="data ?? []"
-                @cancel="cancelDaycareDate"
-              />
-            </q-card-section>
-          </q-card>
+    <!-- A failed request is a page-level fact: an empty calendar reads as "you have no dates". -->
+    <page-state
+      v-if="failed"
+      state="error"
+      :error="errorMessage"
+      @retry="retry"
+    />
+    <page-state v-else-if="pending" state="loading" :rows="4" />
+
+    <template v-else>
+      <div class="px-6 pt-4">
+        <div class="flex max-w-[72ch] flex-col gap-3">
+          <div
+            v-if="missingVaccinations"
+            class="flex items-start gap-3 px-4 py-3 border border-solid border-[var(--q-outline-variant)] rounded-[3px]"
+          >
+            <q-icon
+              name="i-mdi-warning"
+              color="warning"
+              size="20px"
+              class="shrink-0"
+            />
+            <span class="notice__text">{{
+              lang.information.messages.missingVaccinations
+            }}</span>
+          </div>
+          <div
+            v-if="
+              daycareSubscriptions.length &&
+              !customerDaycareSubscriptions?.length
+            "
+            class="flex items-start gap-3 px-4 py-3 border border-solid border-[var(--q-outline-variant)] rounded-[3px]"
+          >
+            <q-icon
+              name="i-mdi-warning"
+              color="warning"
+              size="20px"
+              class="shrink-0"
+            />
+            <span class="notice__text">{{
+              lang.customerDaycareSubscription.messages
+                .daycareSubscriptionRequired
+            }}</span>
+          </div>
         </div>
       </div>
-      <div v-else>
-        <router-link class="q-link" to="/account/pets">{{
-          lang.daycare.messages.addPets
-        }}</router-link>
-      </div>
-    </div>
+
+      <!-- Daycare hangs off the pets the customer registered; without them the band says where the
+           prerequisite is instead of counting zero. -->
+      <section-band v-if="!petsData?.length" :title="lang.daycare.title">
+        <div class="px-3 py-6 text-center text-[13px] text-on-surface-variant">
+          <router-link class="q-link" to="/account/pets">{{
+            lang.daycare.messages.addPets
+          }}</router-link>
+        </div>
+      </section-band>
+
+      <template v-else>
+        <!-- Only a shop that sells daycare packs has subscriptions to show; the band would otherwise
+             count zero things the customer was never offered. The purchase button is a row of the
+             band, not a header action: its label is longer than what a 390 band header leaves for
+             the title. -->
+        <section-band
+          v-if="daycareSubscriptions.length"
+          :title="lang.customerDaycareSubscription.title"
+          :count="customerDaycareSubscriptions?.length ?? 0"
+        >
+          <customer-daycare-subscriptions-list
+            v-if="customerDaycareSubscriptions?.length"
+            :model-value="customerDaycareSubscriptions"
+          />
+          <div
+            v-else
+            class="px-3 py-6 text-center text-[13px] text-on-surface-variant"
+          >
+            {{
+              lang.customerDaycareSubscription.messages.noActiveSubscriptions
+            }}
+          </div>
+          <div
+            v-if="allowPurchase"
+            class="flex flex-wrap items-center gap-3 px-3 py-3 border-t border-solid border-[var(--q-outline-variant)]"
+          >
+            <q-btn
+              flat
+              dense
+              no-caps
+              icon="i-mdi-shopping-cart"
+              :label="
+                lang.customerDaycareSubscription.labels.purchaseSubscription
+              "
+              @click="
+                purchaseCustomerDaycareSubscriptionDialogRef?.functions.open()
+              "
+            />
+          </div>
+        </section-band>
+
+        <section-band :title="lang.daycare.calendar">
+          <!-- One instruction row, always rendered. It deliberately does not read `data`: keying it on
+               the fetched window let the row vanish and claim there were no dates while the customer's
+               dates sat outside the window the calendar had just asked for. -->
+          <div
+            class="flex items-center gap-3 px-3 py-3 border-b border-solid border-[var(--q-outline-variant)] bg-[var(--q-primary-container)] text-[var(--q-on-primary-container)]"
+          >
+            <q-icon name="i-mdi-calendar-plus" size="20px" class="shrink-0" />
+            <span class="min-w-0">{{
+              lang.daycare.messages.selectPlusToAdd
+            }}</span>
+          </div>
+
+          <div class="p-3">
+            <daycare-legend />
+            <daycare-calendar-month
+              :events="events"
+              :selected-events="selectedEvents"
+              :disabled-weekdays="configuration.DAYCARE_DISABLED_WEEKDAYS"
+              :focusable="false"
+              :hoverable="false"
+              @click:event="onClickEvent"
+            >
+              <template #head-day-button-tooltip>
+                {{ lang.daycare.messages.selectDateForDaycare }}
+              </template>
+            </daycare-calendar-month>
+            <div class="row justify-center min-h-36px q-pt-md">
+              <q-btn
+                v-show="selectedEvents.length"
+                :label="lang.daycare.messages.cancelSelected"
+                color="red"
+                @click="cancelDaycareDates"
+              />
+            </div>
+          </div>
+        </section-band>
+
+        <!-- The grid is the month at a glance; this is every upcoming date, grouped by month by the
+             list itself, so the whole plan reads without navigating the calendar. -->
+        <section-band
+          :title="lang.daycare.labels.upcomingDates"
+          :count="data?.length ?? 0"
+        >
+          <daycare-date-list
+            v-if="data?.length"
+            :daycare-dates="data"
+            @cancel="cancelDaycareDate"
+          />
+          <div
+            v-else
+            class="px-3 py-6 text-center text-[13px] text-on-surface-variant"
+          >
+            {{ lang.daycare.messages.noUpcomingDates }}
+          </div>
+        </section-band>
+      </template>
+    </template>
   </q-page>
 
   <responsive-dialog
@@ -179,6 +219,9 @@ import DaycareCalendarMonth, {
   QCalendarEvent
 } from '../../../components/daycare/DaycareCalendarMonth.vue'
 import DaycareDateList from '../../../components/daycare/DaycareDateList.vue'
+import PageHeader from '../../../components/shell/PageHeader.vue'
+import SectionBand from '../../../components/shell/SectionBand.vue'
+import PageState from '../../../components/States/PageState.vue'
 import { useLang } from '../../../lang/index.js'
 import { useQuasar } from 'quasar'
 import DaycareLegend from '../../../components/daycare/DaycareLegend.vue'
@@ -222,52 +265,36 @@ const $q = useQuasar()
 const lang = useLang()
 const configuration = useConfiguration()
 
-// const startDate = ref('')
-// const endDate = ref('')
+const {
+  pets: petsData,
+  refetch: executePets,
+  status: petsStatus,
+  error: petsError
+} = useAccountGetPetsQuery()
+const {
+  daycareDates: data,
+  refetch: execute,
+  status: daycareDatesStatus,
+  error: daycareDatesError
+} = useAccountGetDaycareDatesQuery()
 
-// const { data: petsData, execute: executeCustomer } = useQuery('user.getPets', {
-//   // immediate: true
-// })
-
-// const { data, execute } = useQuery('user.getDaycareDates', {
-//   args: reactive({ from: startDate, until: endDate }),
-//   reactive: {
-//     args: true
-//   }
-//   // immediate: true
-// })
-
-// const { data: daycareSubscriptions, execute: executeDaycareSubscriptions } =
-//   useQuery('public.getDaycareSubscriptions', {})
-
-// const {
-//   data: customerDaycareSubscriptions,
-//   execute: executeCustomerDaycareSubscriptions
-// } = useQuery('user.getCustomerDaycareSubscriptions', {
-//   reactive: {
-//     args: true
-//   }
-//   // immediate: true
-// })
-
-// const { data: disabledDates, execute: executeDisabledDates } = useQuery(
-//   'public.getUnavailableDaycareDates',
-//   {}
-// )
-
-const { pets: petsData, refetch: executePets } = useAccountGetPetsQuery()
-const { daycareDates: data, refetch: execute } =
-  useAccountGetDaycareDatesQuery()
-
-const { daycareSubscriptions, refetch: executeDaycareSubscriptions } =
-  usePublicGetDaycareSubscriptionsQuery()
+const {
+  daycareSubscriptions,
+  refetch: executeDaycareSubscriptions,
+  status: daycareSubscriptionsStatus,
+  error: daycareSubscriptionsError
+} = usePublicGetDaycareSubscriptionsQuery()
 const {
   customerDaycareSubscriptions,
-  refetch: executeCustomerDaycareSubscriptions
+  refetch: executeCustomerDaycareSubscriptions,
+  status: customerDaycareSubscriptionsStatus,
+  error: customerDaycareSubscriptionsError
 } = useAccountGetCustomerDaycareSubscriptionsQuery()
 const {
   unavailableDaycareDates: disabledDates,
-  refetch: executeDisabledDates
+  refetch: executeDisabledDates,
+  status: disabledDatesStatus,
+  error: disabledDatesError
 } = usePublicGetUnavailableDaycareDatesQuery()
 
 const { mutateAsync: createDaycareDatesMutation } =
@@ -278,6 +305,48 @@ const {
   mutateAsync: createCustomerDaycareSubscriptionMutation,
   isPending: isCreateCustomerDaycareSubscriptionPending
 } = useAccountCreateCustomerDaycareSubscriptionMutation()
+
+/**
+ * Five requests fill this page — the pets, the customer's own dates, the packs the shop sells, the
+ * customer's packs, and the days the shop is closed — so any of them failing is a page-level fact
+ * and the retry runs all five rather than presenting an empty calendar as a plan.
+ */
+const failedEntry = computed(() =>
+  [
+    { status: petsStatus.value, error: petsError.value },
+    { status: daycareDatesStatus.value, error: daycareDatesError.value },
+    {
+      status: daycareSubscriptionsStatus.value,
+      error: daycareSubscriptionsError.value
+    },
+    {
+      status: customerDaycareSubscriptionsStatus.value,
+      error: customerDaycareSubscriptionsError.value
+    },
+    { status: disabledDatesStatus.value, error: disabledDatesError.value }
+  ].find((entry) => entry.status === 'error')
+)
+const failed = computed(() => Boolean(failedEntry.value))
+const pending = computed(
+  () =>
+    petsStatus.value === 'pending' ||
+    daycareDatesStatus.value === 'pending' ||
+    daycareSubscriptionsStatus.value === 'pending' ||
+    customerDaycareSubscriptionsStatus.value === 'pending' ||
+    disabledDatesStatus.value === 'pending'
+)
+const errorMessage = computed(() => {
+  const error = failedEntry.value?.error
+  return error instanceof Error ? error.message : undefined
+})
+
+const retry = async () => {
+  await executePets()
+  await executeDaycareSubscriptions()
+  await executeCustomerDaycareSubscriptions()
+  await executeDisabledDates()
+  await execute()
+}
 
 const missingVaccinations = computed(() =>
   petsData.value?.some(
@@ -296,16 +365,6 @@ const openCreateDialog: InstanceType<
   createDialogRef.value?.functions.open()
 }
 
-// const update: InstanceType<
-//   typeof ResponsiveDialog
-// >['$props']['onSubmit'] = async ({ done }) => {
-//   const afterUpdate = (success?: boolean) => {
-//     done(success)
-//     execute()
-//   }
-//   updateDaycareFormRef.value?.functions.submit({ done: afterUpdate })
-// }
-
 const create: InstanceType<
   typeof ResponsiveDialog
 >['$props']['onSubmit'] = async ({ done }) => {
@@ -316,10 +375,6 @@ const create: InstanceType<
   }
   createDaycareFormRef.value?.functions.submit({ done: afterCreate })
 }
-
-// const updateDaycare: InstanceType<
-//   typeof DaycareForm
-// >['$props']['onSubmit'] = async () => {}
 
 const createDaycare: InstanceType<
   typeof DaycareForm
@@ -503,28 +558,20 @@ const allowPurchase = computed(() => {
   return currentSubscriptions.length < 1
 })
 
-const ready = ref<boolean>(false)
 onMounted(async () => {
   await executePets()
   await executeDaycareSubscriptions()
   await executeCustomerDaycareSubscriptions()
   await executeDisabledDates()
   await execute()
-  ready.value = true
 })
 </script>
 
 <style scoped>
-/* The add-dates instruction row. Was `bg-grey-1` (#fafafa) — nearly invisible
-   against the white card, so the primary call to action read as a disabled band.
-   Use the M3 container token instead, paired light/dark the way NavigationTabs
-   does. The row carries the scheme's ink, not a grey: on a tinted container a
-   grey caption measures under 4.5:1 and reads as disabled. */
-.cta-bar {
-  background: var(--light-primary-container);
-}
-
-.body--dark .cta-bar {
-  background: var(--dark-primary-container);
+/* Raster's body voice, stated once for every notice line. */
+.notice__text {
+  font: var(--q-body-large);
+  color: var(--q-on-surface);
+  min-width: 0;
 }
 </style>

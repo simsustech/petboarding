@@ -1,17 +1,31 @@
 <template>
-  <q-page padding>
-    <div class="row q-col-gutter-md">
-      <customer-card
-        v-if="customerData"
-        class="col-12 col-md-4"
-        :model-value="customerData"
-      />
-      <!-- An account without a customer profile is a valid state; the page says what
-           to do instead of rendering empty (the create dialog opens from the FAB). -->
-      <div v-else class="q-pa-md text-body1">
+  <!-- One record, so one band: the customer's own details. The band is the frame the card sits in,
+       not the card's own furniture — the card is another wave's subject. -->
+  <q-page class="q-page--flush">
+    <page-header :title="lang.customer.title" />
+
+    <!-- A failed request is a page-level fact: an empty band would read as "you have no details". -->
+    <page-state
+      v-if="failed"
+      state="error"
+      :error="errorMessage"
+      @retry="executeCustomer"
+    />
+    <page-state v-else-if="pending" state="loading" :rows="3" />
+
+    <section-band v-else :title="lang.customer.customer">
+      <div v-if="customerData" class="p-3">
+        <customer-card class="max-w-[520px]" :model-value="customerData" />
+      </div>
+      <!-- An account without a customer profile is a valid state; the page says what to do instead of
+           rendering empty (the create dialog opens from the floating action in the fabs slot). -->
+      <div
+        v-else
+        class="px-3 py-6 text-center text-[13px] text-on-surface-variant"
+      >
         {{ lang.contactPerson.messages.addCustomerDetails }}
       </div>
-    </div>
+    </section-band>
   </q-page>
 
   <responsive-dialog
@@ -47,10 +61,13 @@ export default {
 </script>
 
 <script setup lang="ts">
-import { ref, nextTick, onMounted } from 'vue'
+import { ref, nextTick, onMounted, computed } from 'vue'
 import { ResourcePage, ResponsiveDialog } from '@simsustech/quasar-components'
 import CustomerForm from '../../../components/customer/CustomerForm.vue'
 import CustomerCard from '../../../components/customer/CustomerCard.vue'
+import PageHeader from '../../../components/shell/PageHeader.vue'
+import SectionBand from '../../../components/shell/SectionBand.vue'
+import PageState from '../../../components/States/PageState.vue'
 import { inject } from 'vue'
 import { EventBus } from 'quasar'
 import { useLang } from '../../../lang/index.js'
@@ -75,22 +92,19 @@ bus.on('account-open-customer-update-dialog', () => {
 })
 
 const lang = useLang()
-// const { data: customerData, execute } = useQuery('user.getCustomer', {
-//   // immediate: true
-// })
-const { customer: customerData, refetch: execute } =
-  useAccountGetCustomerQuery()
+const {
+  customer: customerData,
+  refetch: executeCustomer,
+  status,
+  error
+} = useAccountGetCustomerQuery()
 
-// const modelValue = ref<Customer>({
-//   gender: 'male',
-//   firstName: '',
-//   lastName: '',
-//   address: '',
-//   postalCode: '',
-//   city: '',
-//   telephoneNumber: '',
-//   veterinarian: ''
-// })
+// The composable hands back the query's own state, so a failure is readable here rather than silent.
+const failed = computed(() => status.value === 'error')
+const pending = computed(() => status.value === 'pending')
+const errorMessage = computed(() =>
+  error.value instanceof Error ? error.value.message : undefined
+)
 
 const { mutateAsync: createCustomerMutation } =
   useAccountCreateCustomerMutation()
@@ -122,7 +136,7 @@ const update: InstanceType<
 >['$props']['onSubmit'] = async ({ done }) => {
   const afterUpdate = (success?: boolean) => {
     done(success)
-    execute()
+    executeCustomer()
   }
   updateCustomerFormRef.value?.functions.submit({ done: afterUpdate })
 }
@@ -133,7 +147,7 @@ const create: InstanceType<
   const afterCreate = (success?: boolean) => {
     done(success)
     bus.emit('account-get-customer')
-    execute()
+    executeCustomer()
   }
   createCustomerFormRef.value?.functions.submit({ done: afterCreate })
 }
@@ -149,7 +163,7 @@ const updateCustomer: InstanceType<
     await updateCustomerMutation(customer)
 
     done()
-    await execute()
+    await executeCustomer()
   } catch (e) {
     console.error(e)
   }
@@ -166,13 +180,13 @@ const createCustomer: InstanceType<
     await createCustomerMutation(customer)
 
     done()
-    await execute()
+    await executeCustomer()
   } catch (e) {
     console.error(e)
   }
 }
 
 onMounted(async () => {
-  await execute()
+  await executeCustomer()
 })
 </script>

@@ -297,6 +297,7 @@ const lang: Language = {
       endedBookings: 'Ended',
       cancelledBookings: 'Canceled',
       otherBookings: 'Other bookings',
+      noUpcomingBookings: 'No upcoming bookings.',
       overlapsWithUnavailablePeriod:
         'Booking possibly overlaps with a busy period. Please check your confirmation email.',
       openInvoice: 'Open bill or invoice.',
@@ -371,7 +372,8 @@ const lang: Language = {
     },
     labels: {
       addDaycare: 'Add daycare',
-      selectedDates: 'Selected days'
+      selectedDates: 'Selected days',
+      upcomingDates: 'Upcoming dates'
     },
     messages: {
       addPets: 'Please add one or more pets first.',
@@ -714,7 +716,8 @@ const lang: Language = {
     emptyPets: 'Search for a pet to see its details.',
     noPets: 'No pets yet.',
     allPets: 'All pets',
-    emptyBookings: 'No bookings yet.'
+    emptyBookings: 'No bookings yet.',
+    emptyContactPeople: 'No contact people yet.'
   },
 
   administration: { title: 'Administration' },

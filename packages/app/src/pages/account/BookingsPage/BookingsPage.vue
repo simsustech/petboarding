@@ -1,61 +1,101 @@
 <template>
-  <q-page padding>
-    <q-banner v-if="missingVaccinations" rounded class="bg-warning mb-1em">
-      <template #avatar>
-        <q-icon name="i-mdi-warning text-negative" />
-      </template>
-      {{ lang.information.messages.missingVaccinations }}
-    </q-banner>
-    <q-banner rounded>
-      <template #avatar>
-        <q-icon name="i-mdi-info" color="info" />
-      </template>
-      {{ lang.booking.messages.changeDaycareToBooking }}
-      <br />
-      {{ lang.booking.messages.editBooking }}
-    </q-banner>
-    <div v-if="ready">
-      <div v-if="petsData?.length">
-        <div class="row">
-          <q-list v-if="upcomingBookings?.length" class="col-12 col-md-6">
-            <q-item-label header>{{
-              lang.booking.messages.upcomingBookings
-            }}</q-item-label>
-            <booking-expansion-item
-              v-for="booking in upcomingBookings"
-              :key="booking.id"
-              :model-value="booking"
-              show-icon
-              @update="openUpdateDialog"
-              @cancel="cancelBooking"
-            />
-          </q-list>
-          <q-expansion-item v-if="otherBookings.length" class="col-12 col-md-6">
-            <template #header>
-              <q-item-label header>{{
-                lang.booking.messages.otherBookings
-              }}</q-item-label>
-            </template>
+  <!-- Two bands, the same grammar as the staff bookings page: what is still to come, and everything
+       else. The notices are rows of one column above them, not floating banners — each is a bordered
+       line with its own icon, and the text keeps a readable measure at 1440. -->
+  <q-page class="q-page--flush">
+    <page-header :title="lang.booking.title" />
 
-            <q-list>
-              <booking-expansion-item
-                v-for="booking in otherBookings"
-                :key="booking.id"
-                :model-value="booking"
-                show-icon
-                @update="openUpdateDialog"
-                @cancel="cancelBooking"
-              />
-            </q-list>
-          </q-expansion-item>
+    <!-- A failed request is a page-level fact: the bands below would read as "you have no bookings". -->
+    <page-state
+      v-if="failed"
+      state="error"
+      :error="errorMessage"
+      @retry="retry"
+    />
+    <page-state v-else-if="pending" state="loading" :rows="4" />
+
+    <template v-else>
+      <div class="px-6 pt-4">
+        <div class="flex max-w-[72ch] flex-col gap-3">
+          <div
+            v-if="missingVaccinations"
+            class="flex items-start gap-3 px-4 py-3 border border-solid border-[var(--q-outline-variant)] rounded-[3px]"
+          >
+            <q-icon
+              name="i-mdi-warning"
+              color="warning"
+              size="20px"
+              class="shrink-0"
+            />
+            <span class="notice__text">{{
+              lang.information.messages.missingVaccinations
+            }}</span>
+          </div>
+          <div
+            class="flex items-start gap-3 px-4 py-3 border border-solid border-[var(--q-outline-variant)] rounded-[3px]"
+          >
+            <q-icon
+              name="i-mdi-info"
+              color="info"
+              size="20px"
+              class="shrink-0"
+            />
+            <span class="notice__text">
+              {{ lang.booking.messages.changeDaycareToBooking }}
+              <br />
+              {{ lang.booking.messages.editBooking }}
+            </span>
+          </div>
         </div>
       </div>
-      <div v-else>
-        <router-link class="q-link" to="/account/pets">{{
-          lang.booking.messages.addPets
-        }}</router-link>
-      </div>
-    </div>
+
+      <!-- Bookings hang off the pets the customer registered; without them the band says where the
+           prerequisite is instead of counting zero. -->
+      <section-band v-if="!petsData?.length" :title="lang.booking.title">
+        <div class="px-3 py-6 text-center text-[13px] text-on-surface-variant">
+          <router-link class="q-link" to="/account/pets">{{
+            lang.booking.messages.addPets
+          }}</router-link>
+        </div>
+      </section-band>
+
+      <template v-else>
+        <section-band
+          :title="lang.booking.messages.upcomingBookings"
+          :count="upcomingBookings?.length ?? 0"
+        >
+          <booking-expansion-item
+            v-for="booking in upcomingBookings"
+            :key="booking.id"
+            :model-value="booking"
+            show-icon
+            @update="openUpdateDialog"
+            @cancel="cancelBooking"
+          />
+          <div
+            v-if="!upcomingBookings?.length"
+            class="px-3 py-6 text-center text-[13px] text-on-surface-variant"
+          >
+            {{ lang.booking.messages.noUpcomingBookings }}
+          </div>
+        </section-band>
+
+        <section-band
+          v-if="otherBookings?.length"
+          :title="lang.booking.messages.otherBookings"
+          :count="otherBookings.length"
+        >
+          <booking-expansion-item
+            v-for="booking in otherBookings"
+            :key="booking.id"
+            :model-value="booking"
+            show-icon
+            @update="openUpdateDialog"
+            @cancel="cancelBooking"
+          />
+        </section-band>
+      </template>
+    </template>
   </q-page>
 
   <responsive-dialog
@@ -103,13 +143,16 @@ export default {
 </script>
 
 <script setup lang="ts">
-import { ref, nextTick, onMounted, inject } from 'vue'
+import { ref, nextTick, onMounted, inject, computed } from 'vue'
 import { ResourcePage, ResponsiveDialog } from '@simsustech/quasar-components'
 import BookingForm from '../../../components/booking/BookingForm.vue'
 import BookingItem from '../../../components/booking/BookingItem.vue'
+import BookingExpansionItem from '../../../components/booking/BookingExpansionItem.vue'
+import PageHeader from '../../../components/shell/PageHeader.vue'
+import SectionBand from '../../../components/shell/SectionBand.vue'
+import PageState from '../../../components/States/PageState.vue'
 import { useLang } from '../../../lang/index.js'
 import { extend } from 'quasar'
-import { computed } from 'vue'
 import { useConfiguration } from '../../../configuration.js'
 import { BOOKING_STATUS } from '@petboarding/tools/constants'
 import { useQuasar } from 'quasar'
@@ -136,10 +179,53 @@ const configuration = useConfiguration()
 
 const lang = useLang()
 
-const { services: servicesData, refetch: executeServices } =
-  usePublicGetServicesQuery()
-const { pets: petsData, refetch: executePets } = useAccountGetPetsQuery()
-const { bookings: data, refetch: execute } = useAccountGetBookingsQuery()
+const {
+  services: servicesData,
+  refetch: executeServices,
+  status: servicesStatus,
+  error: servicesError
+} = usePublicGetServicesQuery()
+const {
+  pets: petsData,
+  refetch: executePets,
+  status: petsStatus,
+  error: petsError
+} = useAccountGetPetsQuery()
+const {
+  bookings: data,
+  refetch: execute,
+  status: bookingsStatus,
+  error: bookingsError
+} = useAccountGetBookingsQuery()
+
+/**
+ * The bookings are the list, the pets decide whether there can be any, and the services are what a
+ * booking is made of — any of the three failing is a page-level fact, so the retry runs all three.
+ */
+const failedEntry = computed(() =>
+  [
+    { status: bookingsStatus.value, error: bookingsError.value },
+    { status: petsStatus.value, error: petsError.value },
+    { status: servicesStatus.value, error: servicesError.value }
+  ].find((entry) => entry.status === 'error')
+)
+const failed = computed(() => Boolean(failedEntry.value))
+const pending = computed(
+  () =>
+    bookingsStatus.value === 'pending' ||
+    petsStatus.value === 'pending' ||
+    servicesStatus.value === 'pending'
+)
+const errorMessage = computed(() => {
+  const error = failedEntry.value?.error
+  return error instanceof Error ? error.message : undefined
+})
+
+const retry = async () => {
+  await executePets()
+  await executeServices()
+  await execute()
+}
 
 const { mutateAsync: createBookingMutation } = useAccountCreateBookingMutation()
 const { mutateAsync: updateBookingMutation } = useAccountUpdateBookingMutation()
@@ -149,13 +235,6 @@ const pets = computed(() =>
   petsData.value?.filter((pet) => pet.deceased === false)
 )
 
-// const { data: petsData, execute: executeCustomer } = useQuery('user.getPets', {
-//   // immediate: true
-// })
-
-// const { data, execute } = useQuery('user.getBookings', {
-//   // immediate: true
-// })
 const missingVaccinations = computed(() =>
   pets.value?.some(
     (pet) =>
@@ -183,11 +262,6 @@ const otherBookings = computed(() =>
     )
     .sort((a, b) => (a.startDate > b.startDate ? -1 : 1))
 )
-
-// const { data: servicesData, execute: executeServices } =
-//   useQuery('public.getServices')
-
-// const disabled = computed(() => !petsData.value?.length)
 
 const termsAndConditionsUrl = computed(
   () =>
@@ -280,11 +354,18 @@ const createBooking: InstanceType<
   }
 }
 
-const ready = ref<boolean>(false)
 onMounted(async () => {
   await executePets()
   await executeServices()
   await execute()
-  ready.value = true
 })
 </script>
+
+<style scoped>
+/* Raster's body voice, stated once for every notice line. */
+.notice__text {
+  font: var(--q-body-large);
+  color: var(--q-on-surface);
+  min-width: 0;
+}
+</style>
