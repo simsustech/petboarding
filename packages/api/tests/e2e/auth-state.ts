@@ -79,6 +79,15 @@ export async function saveAuthState(browser: Browser, email: string) {
   const page = await context.newPage()
 
   await page.goto(BASE_URL)
+  // The first document is server-rendered, so the toolbar's Login button is on screen before the
+  // client app hydrates — a click there is a no-op, and the capture then waits out its 45 s on a
+  // page that never navigates. Wait for the mount signal instead of a fixed delay: measured ~1 s
+  // once the document is ready.
+  await page.waitForFunction(
+    () => Boolean((document.getElementById('app') as any)?.vue_app__),
+    undefined,
+    { timeout: 60_000 }
+  )
   await page.locator('text=Login').first().click()
   const emailField = page.locator('text="Email"').first()
   await emailField.waitFor({ state: 'visible', timeout: 15000 })
