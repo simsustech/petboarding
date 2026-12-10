@@ -21,14 +21,26 @@ test('header title names the current page, with one h1 per route', async ({
   await page.setViewportSize({ width: 1440, height: 900 })
   await login({ page, email: ADMIN.email, password: ADMIN.password })
 
-  // The md3 header title is not a `.q-toolbar-title`; assert the text the user reads in the bar.
-  const headerTitle = page.locator('.q-header').first()
-
+  // A converted page owns its title in the page header (`meta.pageHeader`), and the shell hides the
+  // bar title there so a page is not titled twice; an unconverted one still reads it from the bar.
+  // Assert the owner, not a fixed element: exactly one of the two names the page.
   for (const [route, expected] of ROUTES) {
     await page.goto(route)
     await page.waitForLoadState('networkidle')
     await page.waitForTimeout(1500)
-    expect((await headerTitle.innerText()).trim(), route).toBe(expected)
+    // innerText, not textContent: the shell hides its title where a head band owns it, and a
+    // hidden element still has text content.
+    const owners = await page.evaluate(() => ({
+      bar: (document.querySelector('.q-header')?.innerText ?? '').trim(),
+      pageHeader: (
+        document.querySelector('h1.page-header__title')?.innerText ?? ''
+      ).trim()
+    }))
+    const named = [owners.bar, owners.pageHeader].filter((text) => text !== '')
+    expect(
+      named,
+      `${route} names itself once, in the bar or the page header`
+    ).toEqual([expected])
 
     // Exactly one h1 per visited route (the audit found 0 on 43/43 routes).
     const h1s = page.locator('h1')
