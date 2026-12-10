@@ -18,10 +18,37 @@ const BUILD_TIMEOUT_MS = Number(process.env.E2E_BUILD_TIMEOUT_MS ?? 900000)
 const captureAuthStates = async () => {
   const browser = await chromium.launch({ args: ['--no-sandbox'] })
   try {
+    // One role's shape must not cost the others their capture: a throw used to end the loop, so a
+    // role that lands somewhere unexpected left a two-hour-old file behind for every later run.
+    const captured: string[] = []
+    const failed: string[] = []
     for (const email of E2E_ROLES) {
       console.log(`[global-setup] Capturing auth state for ${email}…`)
-      await saveAuthState(browser, email)
+      try {
+        // Two attempts per role: the first navigation of a run warms the interaction page's modules,
+        // and a cold capture times out waiting for a form that is still being transformed.
+        let lastError: Error | undefined
+        for (let attempt = 1; attempt <= 2; attempt += 1) {
+          try {
+            await saveAuthState(browser, email)
+            lastError = undefined
+            break
+          } catch (error) {
+            lastError = error as Error
+            console.log(`[global-setup] retry ${attempt} for ${email}`)
+          }
+        }
+        if (lastError) throw lastError
+        captured.push(email)
+      } catch (error) {
+        failed.push(`${email}: ${(error as Error).message.split(/\r?\n/)[0]}`)
+      }
     }
+    console.log(
+      `[global-setup] auth states captured: ${captured.join(', ') || 'none'}`
+    )
+    if (failed.length)
+      console.log(`[global-setup] auth states failed: ${failed.join(' | ')}`)
   } finally {
     await browser.close()
   }

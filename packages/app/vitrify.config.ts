@@ -153,7 +153,13 @@ export default async function ({
             // The same journal the API config names; absolute for the same reason (the two servers
             // have different roots, and a shared registry key needs the same resolved path).
             dir: new URL('../../.review/raster-v2', import.meta.url).pathname,
-            title: 'Petboarding — Raster v2'
+            title: 'Petboarding — Raster v2',
+            // Which specs a change touches: the route table lives in this package, the specs in the
+            // api package, and the plugin reads both by path.
+            e2e: {
+              routes: 'src/router/routes.ts',
+              specs: '../api/tests/e2e/**/*.spec.ts'
+            }
           }
         },
         {

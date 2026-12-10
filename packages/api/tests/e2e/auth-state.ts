@@ -70,6 +70,51 @@ export function readAuthState(email: string): AuthState | null {
   }
 }
 
+/**
+ * Whether a saved state can still sign a request in.
+ *
+ * A captured state decays: the OIDC access token is what the app sends as a bearer, and the API
+ * answers `401` the moment it is past `accessTokenExpires` (epoch *seconds*, which the client
+ * compares as such). Replaying a stale state therefore renders the signed-out shell — the failure
+ * looks like a UI assertion ("the customer card must name the customer") while the cause is a
+ * two-hour-old file. Five minutes of margin covers a slow run.
+ */
+export function authStateIsFresh(
+  state: AuthState,
+  marginSeconds = 300
+): boolean {
+  const tokens = state.sessionStorage ?? []
+  const expires = tokens
+    .filter((item) => {
+      try {
+        return atob(item.name).endsWith('accessTokenExpires')
+      } catch {
+        return false
+      }
+    })
+    .map((item) => Number(item.value))
+    .filter((value) => Number.isFinite(value))
+  if (!expires.length) return false
+  return Math.max(...expires) - marginSeconds > Date.now() / 1000
+}
+
+/**
+ * Click the app's Login entry until the OIDC flow actually starts.
+ *
+ * The entry calls `oAuthClient.value.signIn()`, and the client is created after the app boots: a
+ * click before that is a silent no-op that is never retried, so the interaction page never opens
+ * and the Email field never appears. Click until the URL leaves `/`.
+ */
+export async function openLogin(page: Page) {
+  const link = page.locator('text=Login').first()
+  await link.waitFor({ state: 'visible', timeout: 20_000 })
+  const deadline = Date.now() + 20_000
+  while (Date.now() < deadline && new URL(page.url()).pathname === '/') {
+    await link.click({ force: true }).catch(() => undefined)
+    await page.waitForTimeout(500)
+  }
+}
+
 /** Sign `email` in through the UI and persist its state for later runs. */
 export async function saveAuthState(browser: Browser, email: string) {
   const context = await browser.newContext({
@@ -79,14 +124,33 @@ export async function saveAuthState(browser: Browser, email: string) {
   const page = await context.newPage()
 
   await page.goto(BASE_URL)
-  await page.locator('text=Login').first().click()
+  await openLogin(page)
   const emailField = page.locator('text="Email"').first()
-  await emailField.waitFor({ state: 'visible', timeout: 15000 })
+  // 45 s, not 15: the interaction page is a second app rendered through the same dev server, and
+  // a cold first hit transforms its modules while the form is still absent (measured ~7 s warm,
+  // more on the first navigation of a run).
+  await emailField.waitFor({ state: 'visible', timeout: 45_000 })
   await expect(page).toHaveURL(/.*login/)
   await emailField.fill(email)
   await page.locator('text="Password"').first().fill(E2E_PASSWORD)
   await page.locator('button >> text=Login').first().click()
-  await page.waitForURL(/.*user/)
+
+  // Wait for the state that matters — the client having stored its token — not for a route.
+  // `/user` is where a *complete* profile lands; a profileless or customer role lands elsewhere
+  // (or on `/`), and a capture that waited for `/user` timed out for two of the three roles, so
+  // those files aged out while only the admin's was refreshed.
+  await page.waitForFunction(
+    () =>
+      Object.keys(sessionStorage).some((key) => {
+        try {
+          return atob(key).endsWith('accessToken')
+        } catch {
+          return false
+        }
+      }),
+    undefined,
+    { timeout: 30_000 }
+  )
 
   mkdirSync(AUTH_DIR, { recursive: true })
   const state = await context.storageState()
