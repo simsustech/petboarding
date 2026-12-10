@@ -88,7 +88,7 @@ const routes: RouteRecordRaw[] = [
           },
           {
             path: 'accounts',
-            meta: { lang: 'accounts' },
+            meta: { lang: 'accounts', pageHeader: true },
             component: () => import('../pages/admin/AccountsPage.vue')
           },
           {

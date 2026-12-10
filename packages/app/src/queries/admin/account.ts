@@ -53,6 +53,10 @@ export const useAdminGetAccountsQuery = defineQuery(() => {
     count,
     criteria,
     pagination,
+    // A page that renders a zero-count table while the request is in flight cannot tell "no
+    // accounts" from "not loaded yet"; the page frame needs both facts.
+    isLoading: restAccounts.isLoading,
+    error: restAccounts.error,
     ...rest
   }
 })
