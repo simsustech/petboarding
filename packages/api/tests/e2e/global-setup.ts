@@ -55,6 +55,19 @@ const captureAuthStates = async () => {
 }
 
 export default async function globalSetup() {
+  // A clean database per run. The suite writes as it runs, and `seed:test` skips whenever any
+  // account exists, so a second run inherits the first run's rows — a test then fails because
+  // another test moved its data, not because the code changed. Off unless asked for, because a
+  // schema drop while a dev server holds connections answers 500 until the pool reconnects; the
+  // runbook resets before starting the server.
+  if (process.env.E2E_RESET_DB === '1') {
+    console.log('[global-setup] resetting the e2e database…')
+    execSync('node ./scripts/db-reset.mjs', {
+      stdio: 'inherit',
+      timeout: 300_000,
+      env: process.env
+    })
+  }
   if (shouldOwnStack(process.env)) {
     const files = composeFiles(process.env)
       .map((file) => `-f ${file}`)

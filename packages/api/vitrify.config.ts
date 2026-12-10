@@ -71,6 +71,17 @@ export default async function ({ mode, command }): Promise<VitrifyConfig> {
       https: {
         cert: certificate,
         key: certificate
+      },
+      // A Playwright run writes its reports, screenshots and captured auth states inside this
+      // package, and every such write bounced the SSR server: the API answered nothing while it
+      // re-registered, so a run that captured a login after its own first write got
+      // `ERR_CONNECTION_REFUSED` for the roles after it.
+      watch: {
+        ignored: [
+          '**/tests/**',
+          '**/test-results/**',
+          '**/playwright-report/**'
+        ]
       }
     }
     // When using NetBird tunnel, set the public origin so Vite generates correct URLs

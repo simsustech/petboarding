@@ -33,7 +33,7 @@ test.describe('Announcements', async () => {
     await page.waitForLoadState('networkidle')
 
     await page.locator('#fabAdd').click()
-    await page.getByLabel('Title').fill(announcement.title)
+    await page.getByLabel('Title*').fill(announcement.title)
     await page.getByLabel('Message').fill(announcement.message)
     // await page.getByLabel('Expiration date').fill('2040/01/01')
     const [YYYY, MM, DD] = '2040-01-01'.split('-')
@@ -50,7 +50,7 @@ test.describe('Announcements', async () => {
     await page.getByTestId('edit-button').last().click()
     const dialog = page.locator('.q-dialog').last()
     await dialog.isVisible()
-    await dialog.getByLabel('Title').fill('UpdatedTitle')
+    await dialog.getByLabel('Title*').fill('UpdatedTitle')
     await dialog.locator('text=Submit').click()
     await delay(100)
     await expect(page.getByText('UpdatedTitle').first()).toBeVisible()

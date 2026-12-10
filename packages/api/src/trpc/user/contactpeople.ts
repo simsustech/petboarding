@@ -22,22 +22,22 @@ export const userContactPeopleRoutes = ({
   procedure: typeof t.procedure
 }) => ({
   getContactPeople: procedure.query(async ({ ctx }) => {
-    if (ctx.account?.id) {
-      const customer = await findCustomer({
-        criteria: {
-          accountId: Number(ctx.account.id)
-        }
-      })
-      if (customer?.id) {
-        const contactPeople = await findContactPeople({
-          criteria: {
-            customerId: customer.id
-          }
-        })
-        return contactPeople
+    // A staff account has no customer profile — that is valid, so return empty;
+    // BAD_REQUEST is only for unauthenticated callers.
+    if (!ctx.account?.id) throw new TRPCError({ code: 'BAD_REQUEST' })
+
+    const customer = await findCustomer({
+      criteria: {
+        accountId: Number(ctx.account.id)
       }
-    }
-    throw new TRPCError({ code: 'BAD_REQUEST' })
+    })
+    if (!customer?.id) return []
+
+    return findContactPeople({
+      criteria: {
+        customerId: customer.id
+      }
+    })
   }),
   createContactPerson: procedure
     .input(userContactPersonValidation)
