@@ -5,21 +5,44 @@ const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 async function dragAndDrop({
   page,
-  locatorToDrag
+  locatorToDrag,
+  distance
 }: {
   page: Page
   locatorToDrag: Locator
+  distance: number
 }) {
   const toDragBox = await locatorToDrag.boundingBox()
 
   await locatorToDrag.hover()
   await page.mouse.down()
-  delay(200)
+  await delay(200)
   await page.mouse.move(
-    toDragBox!.x + 300,
-    toDragBox!.y + toDragBox!.height / 2
+    toDragBox!.x + distance,
+    toDragBox!.y + toDragBox!.height / 2,
+    { steps: 10 }
   )
   await page.mouse.up()
+}
+
+/**
+ * Wait until the app has mounted, i.e. the server-rendered markup now has its handlers.
+ *
+ * The home page is SSR output: its Login button is in the DOM long before Vue attaches the click
+ * handler, and a click that lands first is a silent no-op — the run then waits for a page that
+ * never navigates (measured 2026-12-10: a click at 0 ms or 200 ms does nothing, one at 1.5 s
+ * starts the OIDC flow). Vue marks its mount container, so wait for that marker.
+ */
+export const waitForAppReady = async (page: Page) => {
+  await page.waitForFunction(
+    () =>
+      Boolean(
+        (document.getElementById('app') as { __vue_app__?: unknown } | null)
+          ?.__vue_app__
+      ),
+    undefined,
+    { timeout: 60_000 }
+  )
 }
 
 export const initializeAndLogin = async ({
@@ -96,6 +119,7 @@ export const login = async ({
     return
   }
   await page.goto('/')
+  await waitForAppReady(page)
 
   // `.first()`: a bare `text=Login` click resolved to two elements and died in strict
   // mode before any assertion ran. Stays safe if the drawer renders at login time.
@@ -128,22 +152,42 @@ export const registerAndLogin = async ({
   password: string
 }) => {
   await page.goto('/')
+  await waitForAppReady(page)
 
   await page.locator('text=Login').first().click()
 
   await page.waitForLoadState('networkidle')
   await page.click('text=Create account')
 
+  // The button is a router link: prefilling the form before the register route renders put the
+  // values on the login page and left the register form empty (the email field exists on both).
+  await page.waitForURL(/.*register/)
+
   await delay(200)
   await page.locator('text="Email"').first().fill(email)
   await page.locator('text="Password"').first().fill(password)
   await page.locator('text="Repeat password"').first().fill(password)
 
+  // The verification slider asks for "all the way to the right" and only reports verified above
+  // 80 of 100: a fixed 300px drag ends at 39 once the form sits at the redesigned 48rem measure
+  // (768px track), leaving Submit permanently disabled. Drag to the track's right edge instead.
+  const track = page.locator('.q-slider')
+  const trackBox = await track.boundingBox()
   const slider = page.locator('.q-slider__thumb')
 
-  await dragAndDrop({ page, locatorToDrag: slider })
+  await dragAndDrop({
+    page,
+    locatorToDrag: slider,
+    distance: trackBox!.width - 2
+  })
 
-  await page.locator('button >> text=Submit').first().click()
+  const submit = page.locator('button >> text=Submit').first()
+
+  // Wait for the state the drag must produce, so a slider that did not register fails here instead
+  // of at the 60 s hook budget with an unclickable Submit.
+  await expect(submit).toBeEnabled({ timeout: 10_000 })
+
+  await submit.click()
 
   const dialog = page.locator(
     'text="Your account has been sucessfully created. You can now login with your credentials."'
