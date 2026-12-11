@@ -70,6 +70,22 @@ export default async function (
 
   await registerHealthRoutes(fastify)
 
+  if (options?.mode === 'development') {
+    // A service worker installed by an earlier production build on this origin keeps serving its
+    // precache, and in dev `/sw.js` is the SPA shell (200, HTML), so the worker can never be
+    // replaced: F5 showed the old build while Ctrl+F5 bypassed it and showed the new one. Answer
+    // with a script that unregisters itself, so dev can never be served a previous build again.
+    fastify.get('/sw.js', async (_request, reply) => {
+      reply
+        .type('text/javascript')
+        .send(
+          "self.addEventListener('install',()=>self.skipWaiting());" +
+            "self.addEventListener('activate',async()=>{await self.registration.unregister();" +
+            "const cs=await self.clients.matchAll({type:'window'});cs.forEach(c=>c.navigate(c.url))})"
+        )
+    })
+  }
+
   console.log('Running setup function....')
   const accountMethods = await createAccountMethods(
     fastify,
