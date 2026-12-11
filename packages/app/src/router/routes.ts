@@ -144,7 +144,7 @@ const routes: RouteRecordRaw[] = [
               },
               {
                 path: 'categories',
-                meta: { lang: 'category' },
+                meta: { lang: 'category', pageHeader: true },
                 components: {
                   default: () =>
                     import('../pages/admin/configuration/CategoriesPage/CategoriesPage.vue'),

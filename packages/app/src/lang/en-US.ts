@@ -718,7 +718,8 @@ const lang: Language = {
     allPets: 'All pets',
     emptyBookings: 'No bookings yet.',
     emptyContactPeople: 'No contact people yet.',
-    noResults: 'Nothing here yet.'
+    noResults: 'Nothing here yet.',
+    deleteFailed: 'Deleting failed. Nothing was changed.'
   },
 
   administration: { title: 'Administration' },

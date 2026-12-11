@@ -1,11 +1,23 @@
 <template>
-  <q-page padding @create="openCreateDialog">
-    <q-toolbar>
-      <q-space />
-      <q-btn icon="i-mdi-search" disable />
-    </q-toolbar>
+  <!-- One frame for every configuration screen: head band, states, one ruled band, pager. It was a
+       padding page with a dead search button, no heading and a `@create` on an element that emits
+       nothing. -->
+  <resource-screen
+    :title="lang.category.title"
+    :context="lang.configuration.title"
+    :count="total"
+    :page="page"
+    :rows-per-page="rowsPerPage"
+    :total="total"
+    :loading="isLoading"
+    :error="errorMessage"
+    :create-label="lang.add"
+    @create="openCreateDialog"
+    @retry="execute"
+    @update:page="setPage"
+  >
     <categories-list
-      v-if="categories"
+      v-if="categories?.length"
       v-model="categories"
       show-edit-button
       show-delete-button
@@ -14,16 +26,13 @@
       @add-price="openCreateCategoryPriceDialog"
       @delete-price="openDeleteCategoryPriceDialog"
     />
-    <div class="flex flex-center q-mt-md">
-      <q-pagination
-        v-model="page"
-        :disable="!(total && page && rowsPerPage)"
-        :max="Math.ceil(total / rowsPerPage)"
-        :max-pages="5"
-        direction-links
-      />
+    <div
+      v-else
+      class="px-3 py-6 text-center text-[13px] text-on-surface-variant"
+    >
+      {{ lang.listPages.noResults }}
     </div>
-  </q-page>
+  </resource-screen>
   <responsive-dialog
     ref="createCategoryDialogRef"
     padding
@@ -63,9 +72,10 @@ export default {
 </script>
 
 <script setup lang="ts">
-import { nextTick, onMounted, ref, computed } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
 import { useLang } from '../../../../lang/index.js'
-import { ResponsiveDialog, ResourcePage } from '@simsustech/quasar-components'
+import { ResponsiveDialog } from '@simsustech/quasar-components'
+import ResourceScreen from '../../../../components/shell/ResourceScreen.vue'
 import type { Category, CategoryPrice } from '@petboarding/api/zod'
 import CategoryForm from '../../../../components/category/CategoryForm.vue'
 import CategoryPriceForm from '../../../../components/category/CategoryPriceForm.vue'
@@ -83,20 +93,31 @@ import {
 } from 'src/mutations/configuration/category.js'
 
 const bus = inject<EventBus>('bus')!
-bus.on('administrator-configuration-open-categories-create-dialog', () => {
-  if (openCreateDialog)
-    openCreateDialog({
-      done: () => {}
-    })
-})
+const openFromBus = () => openCreateDialog()
+bus.on('administrator-configuration-open-categories-create-dialog', openFromBus)
+// A listener that outlives its page answers a second page's FAB with this page's dialog.
+onUnmounted(() =>
+  bus.off(
+    'administrator-configuration-open-categories-create-dialog',
+    openFromBus
+  )
+)
 
 const {
   categories,
   refetch: execute,
+  isLoading,
+  error,
   page,
   rowsPerPage
 } = useConfigurationGetCategoriesQuery()
 const total = computed(() => categories.value?.at(0)?.total || 0)
+const setPage = (value: number) => {
+  page.value = value
+}
+const errorMessage = computed(
+  () => (error.value as Error | null)?.message ?? undefined
+)
 
 const { mutateAsync: createCategoryMutation } =
   useConfigurationCreateCategoryMutation()
@@ -115,9 +136,7 @@ const $q = useQuasar()
 
 const createCategoryDialogRef = ref<InstanceType<typeof ResponsiveDialog>>()
 const createCategoryFormRef = ref<InstanceType<typeof CategoryForm>>()
-const openCreateDialog: InstanceType<
-  typeof ResourcePage
->['$props']['onCreate'] = () => {
+const openCreateDialog = () => {
   createCategoryDialogRef.value?.functions.open()
 }
 
@@ -187,7 +206,10 @@ const openDeleteCategoryDialog = ({ data }: { data: Category }) => {
       await deleteCategoryMutation({ id: data.id })
       await execute()
     } catch (e) {
-      console.error(e)
+      $q.notify({
+        type: 'negative',
+        message: lang.value.listPages.deleteFailed
+      })
     }
   })
 }
@@ -204,7 +226,10 @@ const openDeleteCategoryPriceDialog = ({ data }: { data: CategoryPrice }) => {
       await deleteCategoryPriceMutation({ id: data.id })
       await execute()
     } catch (e) {
-      console.error(e)
+      $q.notify({
+        type: 'negative',
+        message: lang.value.listPages.deleteFailed
+      })
     }
   })
 }

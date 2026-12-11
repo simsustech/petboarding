@@ -733,7 +733,8 @@ const lang: Language = {
     allPets: 'Alle dieren',
     emptyBookings: 'Nog geen boekingen.',
     emptyContactPeople: 'Nog geen contactpersonen.',
-    noResults: 'Hier staat nog niets.'
+    noResults: 'Hier staat nog niets.',
+    deleteFailed: 'Verwijderen is mislukt. Er is niets gewijzigd.'
   },
 
   administration: { title: 'Administratie' },
