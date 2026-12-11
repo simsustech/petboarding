@@ -5,7 +5,6 @@
   <q-page class="q-page--flush">
     <page-header
       :title="lang.welcome"
-      :context="title"
       class="px-6 pt-5 pb-3 border-b border-[var(--q-outline-variant)]"
     />
 
@@ -15,8 +14,15 @@
              client (a loader, then the image once it decodes), so the server sends an empty box and
              the client hydrates different children — measured as a hydration mismatch on this page.
              The logo needs none of that machinery. -->
-        <div class="flex justify-center">
+        <div class="flex flex-col items-center gap-1">
           <img :src="logo" :alt="title" style="max-width: 100px" />
+          <!-- The identity line the header used to carry as a context string: a landing page names
+               the business once, under its mark, rather than saying it twice in two type sizes. -->
+          <p
+            class="m-0 text-center text-[var(--q-title-small-size)] leading-[1.3] font-medium text-[var(--q-on-surface)]"
+          >
+            {{ title }}
+          </p>
         </div>
         <!-- The destinations the page offers. The list owns its rows, so it is not banded: a band's
              title over a list of links would say what the links already say. -->
