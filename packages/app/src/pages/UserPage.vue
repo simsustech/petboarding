@@ -1,49 +1,44 @@
 <template>
-  <q-page padding>
-    <div class="grid grid-cols-12 gap-3">
-      <q-card class="col-span-12 md:col-span-4">
-        <dashboard-user-menu-list />
-      </q-card>
+  <!-- The signed-in person's own page: the account menu and the one fact it changes, the email
+       address. It was a padded page of two cards; a card grid is what the operator reads when they
+       are looking for a destination, so the destinations are a band of rows. -->
+  <q-page class="q-page--flush">
+    <page-header :title="lang.account.title" :context="user?.email" />
 
-      <q-card v-if="user" class="col-span-12 md:col-span-4">
-        <q-item>
-          <q-item-section avatar>
-            <q-icon name="i-mdi-person"></q-icon>
-          </q-item-section>
+    <page-state v-if="!user" state="loading" :rows="2" />
 
-          <q-item-section>
-            <q-item-label
-              >{{ user.email }}
-              <!-- <q-icon
-                name="i-mdi-check"
-                :color="user.verified ? 'green' : 'grey'"
-              >
-                <q-tooltip>
-                  {{ user.verified ? 'Email verified' : 'Email not verified' }}
-                </q-tooltip>
-              </q-icon> -->
-            </q-item-label>
-          </q-item-section>
+    <template v-else>
+      <section-band :title="lang.account.title">
+        <dashboard-account-menu-list />
+      </section-band>
 
-          <q-item-section side top> </q-item-section>
-        </q-item>
-        <q-item clickable :href="emailChangeUri">
-          <q-item-section>
-            <q-item-label>
-              {{ lang.account.messages.changeEmailAddress }}
-            </q-item-label>
-          </q-item-section>
-        </q-item>
-        <!-- <q-item clickable @click="emailVerifyRoute"> Verify email address</q-item> -->
-      </q-card>
-    </div>
+      <section-band :title="lang.account.fields.email">
+        <q-list separator>
+          <q-item>
+            <q-item-section>
+              <q-item-label>{{ user.email }}</q-item-label>
+            </q-item-section>
+          </q-item>
+          <q-item clickable :href="emailChangeUri">
+            <q-item-section>
+              <q-item-label>
+                {{ lang.account.messages.changeEmailAddress }}
+              </q-item-label>
+            </q-item-section>
+          </q-item>
+        </q-list>
+      </section-band>
+    </template>
   </q-page>
 </template>
 
 <script setup lang="ts">
 import { user } from '../oauth.js'
 import { useLang } from '../lang/index.js'
-import DashboardUserMenuList from '../components/dashboard/DashboardAccountMenuList.vue'
+import PageHeader from '../components/shell/PageHeader.vue'
+import SectionBand from '../components/shell/SectionBand.vue'
+import PageState from '../components/States/PageState.vue'
+import DashboardAccountMenuList from '../components/dashboard/DashboardAccountMenuList.vue'
 
 const lang = useLang()
 const emailChangeUri =

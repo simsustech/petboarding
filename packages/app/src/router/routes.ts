@@ -52,6 +52,7 @@ const routes: RouteRecordRaw[] = [
       {
         path: 'user',
         name: userRouteKey,
+        meta: { lang: 'account', pageHeader: true },
         component: () => import('../pages/UserPage.vue')
       },
       {
