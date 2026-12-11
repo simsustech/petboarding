@@ -2,7 +2,7 @@
   <q-list>
     <!-- The list's own title reads as a section title, not as a caption: the body below it is
          larger than a `header` label, which inverted the hierarchy on the landing page. -->
-    <q-item-label class="announcements-list__title">
+    <q-item-label v-if="!hideTitle" class="announcements-list__title">
       {{ lang.announcement.title }}
     </q-item-label>
     <q-item v-for="(announcement, index) in modelValue" :key="index">
@@ -115,6 +115,8 @@ export interface Announcement {
 
 export interface Props {
   modelValue: Announcement[]
+  /** A band above the list already carries the title; two would say it twice. */
+  hideTitle?: boolean
   showEditButton?: boolean
   showDeleteButton?: boolean
 }

@@ -8,45 +8,41 @@
       class="px-6 pt-5 pb-3 border-b border-[var(--q-outline-variant)]"
     />
 
-    <div class="flex flex-col gap-4 px-6 pt-4 pb-6 lg:flex-row lg:items-start">
-      <div class="w-full shrink-0 lg:w-[18rem]">
-        <!-- A plain `<img>`, not `<q-img>`: Quasar's image component decides what to put inside on the
-             client (a loader, then the image once it decodes), so the server sends an empty box and
-             the client hydrates different children — measured as a hydration mismatch on this page.
-             The logo needs none of that machinery. -->
-        <div class="flex flex-col items-center gap-1">
-          <img :src="logo" :alt="title" style="max-width: 100px" />
-          <!-- The identity line the header used to carry as a context string: a landing page names
-               the business once, under its mark, rather than saying it twice in two type sizes. -->
-          <p
-            class="m-0 text-center text-[var(--q-title-small-size)] leading-[1.3] font-medium text-[var(--q-on-surface)]"
-          >
-            {{ title }}
-          </p>
-        </div>
-        <!-- The destinations the page offers. The list owns its rows, so it is not banded: a band's
-             title over a list of links would say what the links already say. -->
-        <dashboard-home-menu-list class="mt-4" />
-      </div>
-
-      <div class="min-w-0 flex-1">
-        <!-- The list carries its own header line (`lang.announcement.title`), so the box around it is
-             the band without repeating the title above it. -->
-        <div
-          class="border border-solid border-[var(--q-outline-variant)] rounded-[3px] overflow-hidden"
+    <!-- Three bands, and they are the same three whether or not anyone is signed in: only the
+         number of rows inside Menu changes (a visitor gets Login and Availability, staff get the
+         role destinations). The identity line is a hairline strip, not a card in a card. -->
+    <section
+      class="flex items-center gap-3 px-6 py-4 border-b border-solid border-[var(--q-outline-variant)]"
+    >
+      <img :src="logo" :alt="title" class="h-11 w-auto shrink-0" />
+      <div class="min-w-0">
+        <p
+          class="m-0 truncate text-[var(--q-title-small-size)] leading-[1.25] font-medium text-[var(--q-on-surface)]"
         >
-          <announcements-list
-            v-if="announcements?.length"
-            :model-value="announcements"
-          />
-          <div
-            v-else
-            class="px-3 py-6 text-center text-[13px] text-[var(--q-on-surface-variant)]"
-          >
-            {{ lang.announcement.messages.none }}
-          </div>
-        </div>
+          {{ title }}
+        </p>
       </div>
+    </section>
+
+    <div
+      class="grid grid-cols-1 lg:grid-cols-2 lg:divide-x lg:divide-solid lg:divide-[var(--q-outline-variant)]"
+    >
+      <section-band :title="lang.navigation.menu">
+        <dashboard-home-menu-list />
+      </section-band>
+      <section-band :title="lang.announcement.title">
+        <announcements-list
+          v-if="announcements?.length"
+          hide-title
+          :model-value="announcements"
+        />
+        <p
+          v-else
+          class="px-3 py-6 text-center text-[var(--q-body-small-size)] text-[var(--q-on-surface-variant)]"
+        >
+          {{ lang.announcement.messages.none }}
+        </p>
+      </section-band>
     </div>
   </q-page>
 </template>
@@ -60,6 +56,7 @@ import petboardingLogo from '../assets/logo.svg'
 import { useQuasar } from 'quasar'
 import DashboardHomeMenuList from 'src/components/dashboard/DashboardHomeMenuList.vue'
 import PageHeader from '../components/shell/PageHeader.vue'
+import SectionBand from '../components/shell/SectionBand.vue'
 import { useLang } from '../lang/index.js'
 import {
   usePublicGetAnnouncementsQuery,

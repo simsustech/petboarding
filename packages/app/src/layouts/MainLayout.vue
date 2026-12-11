@@ -110,13 +110,9 @@
     <!-- The frame's second column: what the person is being asked to decide. Always present on a
          desktop (a column that disappears is one nobody learns to read), a route that has nothing
          to ask says so. Raster styles `q-drawer--right`, so the markup stays Quasar's.
-         Rendered only above its own 1024 breakpoint: `show-if-above` keeps a hidden drawer in the
-         tree below it, which left two `.q-drawer` elements on a phone — a layout the shell never
-         means to render, and the mobile shell's own guard reads a single drawer.
-         The server renders nothing here and `onMounted` adds it from the real screen, so the two
+         The server renders it closed and `onMounted` opens it from the real screen, so the two
          renders agree (see the `contextOpen` comment). -->
     <q-drawer
-      v-if="contextColumn"
       v-model="contextOpen"
       side="right"
       :width="320"
@@ -247,6 +243,9 @@ onClickOutside(drawerRef, () => {
   if (!$q.screen.gt.sm) leftDrawerOpen.value = false
 })
 
+// The right column is the frame's second column at every width (it has always been the design:
+// a column that appears only above 1024px is one nobody learns to read); below its breakpoint
+// Quasar keeps it off-screen until the page opens it as an overlay.
 // The right column is open by default on a desktop; below its breakpoint Quasar keeps it off-screen
 // and `q-drawer--on-top` overlays it when the page opens it. A drawer initialised open on a phone is
 // an overlay the person did not ask for (proven in the layout PoC, 2026-12-04).
@@ -254,8 +253,6 @@ onClickOutside(drawerRef, () => {
 // real screen. `$q.screen` at setup time has no viewport on the server, so initialising from it here
 // made the two renders disagree and the drawer hydrate into a different tree.
 const contextOpen = ref(false)
-// Whether the context drawer exists at all; `false` on both renders and flipped in `onMounted`.
-const contextColumn = ref(false)
 
 const isActive = (to: string) =>
   to === '/' ? route.path === '/' : route.path.startsWith(to)
@@ -275,17 +272,11 @@ onMounted(() => {
   // reserves its 64px rather than a hidden drawer's zero. `mini-to-overlay` stays off for the same
   // reason: an overlay rail is drawn over a page that reserved nothing.
   if ($q.screen.gt.sm) leftDrawerOpen.value = true
-  // The desktop rests as the icon rail and the bar's toggle expands it (the shape
-  // `frontend/layout-polish.spec.ts` measures, and the ≤936px a 1024 screen can spare). Below the
-  // drawer's own breakpoint `q-drawer` ignores `mini`, so a phone's overlay opens with labels.
-  // `$q.screen`'s own width is 0 for the first client tick, so the collapse reads the real window.
-  if (window.innerWidth > 1024) miniState.value = true
-  // The context column follows the screen too, and only after hydration. Below 1024 it is not
-  // rendered at all, so a phone carries one drawer instead of a hidden second one.
-  if ($q.screen.gt.md) {
-    contextColumn.value = true
-    contextOpen.value = true
-  }
+  // The rail rests expanded on a desktop: the labels are the navigation, and an icon-only rail
+  // that must be opened to recall what a glyph meant is a rail of guesses. The bar's toggle
+  // collapses it to icons for a person who wants the width back.
+  // The context column follows the screen too, and only after hydration.
+  if ($q.screen.gt.sm) contextOpen.value = true
 })
 
 const labelOf = (destination: Destination) =>

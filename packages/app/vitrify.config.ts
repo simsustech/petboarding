@@ -239,6 +239,10 @@ export default async function ({
           pipeline: {
             include: [
               'src/**/configuration.ts',
+              // The destinations are data: `navigation/destinations.ts` holds the `i-mdi-*` name of
+              // every rail row, and a name that lives outside a template is generated only when the
+              // file is scanned — without this the rail renders boxes where its icons should be.
+              'src/**/destinations.ts',
               /@simsustech\/quasar-components/,
               /@modular-api\/quasar-components/,
               // Linked/overlay installs resolve to a path without the scoped name — match the dir too.
