@@ -124,7 +124,6 @@ export interface Props {
   services?: Service[]
   allowHiddenServices?: boolean
   allowPastDates?: boolean
-  useOrder?: boolean
 }
 const props = defineProps<Props>()
 

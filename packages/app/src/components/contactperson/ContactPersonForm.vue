@@ -68,7 +68,6 @@ export interface Props {
   >
 }
 defineProps<Props>()
-// const attrs = useAttrs();
 const emit = defineEmits<{
   (
     e: 'submit',

@@ -8,6 +8,7 @@
             rounded
             icon="i-mdi-edit"
             data-testid="edit-button"
+            :aria-label="lang.update"
             @click="update"
           >
             <q-tooltip>

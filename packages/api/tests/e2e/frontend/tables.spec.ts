@@ -45,25 +45,17 @@ test.describe('tables order and read correctly', () => {
 
     await page.goto('/admin/configuration/kennels')
     await page.waitForLoadState('networkidle')
-    await expect(page.locator('.q-list .q-item').first()).toBeVisible({
+    // Scoped to the page: the navigation rail is a `q-list` too, and it sorts before the content.
+    await expect(page.locator('.q-page .q-list .q-item').first()).toBeVisible({
       timeout: 15000
     })
 
     const kennelNames = await page
-      .locator('.q-list .q-item')
+      .locator('.q-page .q-list .q-item')
       .evaluateAll((items) =>
-        items.map((item) => {
-          const labels = Array.from(
-            item.querySelectorAll('.q-item__label')
-          ) as HTMLElement[]
-          const main = labels.find(
-            (label) =>
-              !label.classList.contains('q-item__label--overline') &&
-              !label.classList.contains('q-item__label--caption') &&
-              !label.classList.contains('q-item__label--header')
-          )
-          return main?.textContent?.trim() ?? ''
-        })
+        items.map((item) =>
+          (item.querySelector('[data-kennel-name]')?.textContent ?? '').trim()
+        )
       )
 
     // Not `1,10,2,3…` — configured order (kennels are seeded 1..10).

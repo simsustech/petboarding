@@ -41,7 +41,9 @@
       <q-list>
         <q-item>
           <q-item-section>
-            <q-item-label overline>
+            <q-item-label
+              class="text-[12px] font-500 uppercase tracking-[2px] text-[var(--q-on-surface-variant)]"
+            >
               {{ lang.daycareSubscription.fields.description }}
             </q-item-label>
             <q-item-label>
@@ -51,7 +53,9 @@
         </q-item>
         <q-item>
           <q-item-section>
-            <q-item-label overline>
+            <q-item-label
+              class="text-[12px] font-500 uppercase tracking-[2px] text-[var(--q-on-surface-variant)]"
+            >
               {{ lang.daycareSubscription.fields.listPrice }}
             </q-item-label>
             <q-item-label>
@@ -64,7 +68,9 @@
         </q-item>
         <q-item v-if="customerDaycareSubscription">
           <q-item-section>
-            <q-item-label overline>
+            <q-item-label
+              class="text-[12px] font-500 uppercase tracking-[2px] text-[var(--q-on-surface-variant)]"
+            >
               {{ lang.customerDaycareSubscription.fields.effectiveDate }}
             </q-item-label>
             <q-item-label>

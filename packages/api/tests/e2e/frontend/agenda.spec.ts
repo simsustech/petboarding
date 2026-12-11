@@ -46,7 +46,7 @@ test('quiet week keeps its controls', async ({ browser }) => {
   await expect(page.getByRole('button', { name: 'Today' })).toBeVisible()
 
   // Navigation still works from a quiet period: Next moves the range label.
-  const range = page.locator('div.text-subtitle1.text-weight-medium')
+  const range = page.locator('[data-agenda-range]')
   const before = (await range.textContent())?.trim()
   expect(before, 'the range label starts non-empty').toBeTruthy()
   await page.getByRole('button', { name: 'Next' }).click()

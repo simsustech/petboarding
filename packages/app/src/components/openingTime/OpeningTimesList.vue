@@ -13,7 +13,7 @@
         <q-item-label>
           {{ openingTime.name }}
         </q-item-label>
-        <q-item-label caption>
+        <q-item-label class="text-[12px] text-[var(--q-on-surface-variant)]">
           {{ `${openingTime.startTime} - ${openingTime.endTime}` }}
         </q-item-label>
       </q-item-section>

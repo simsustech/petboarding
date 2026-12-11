@@ -100,7 +100,7 @@
                 "
                 v-close-popup
                 clickable
-                class="bg-green"
+                class="bg-status-approved text-on-status-approved"
                 @click="approve(modelValue)"
               >
                 <q-item-section>
@@ -116,7 +116,7 @@
                 "
                 v-close-popup
                 clickable
-                class="bg-red"
+                class="bg-status-rejected text-on-status-rejected"
                 @click="reject(modelValue)"
               >
                 <q-item-section>
@@ -132,7 +132,7 @@
                 "
                 v-close-popup
                 clickable
-                class="bg-yellow"
+                class="bg-status-standby text-on-status-standby"
                 @click="standby(modelValue)"
               >
                 <q-item-section>
@@ -182,7 +182,7 @@
               <q-item
                 v-if="showEditButton"
                 v-close-popup
-                class="text-red"
+                class="text-icon-rejected"
                 clickable
                 @click="cancel(modelValue)"
               >

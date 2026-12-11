@@ -73,8 +73,9 @@
       @click="onPrev"
     />
     <div
-      class="text-subtitle1 text-weight-medium text-center"
+      class="text-[15px] font-500 text-center"
       style="min-width: 13rem"
+      data-agenda-range
     >
       {{ rangeLabel }}
     </div>
@@ -99,7 +100,7 @@
 
   <div
     v-if="view === 'week' && swipeHint"
-    class="px-6 pt-1 text-caption text-[var(--q-on-surface-variant)]"
+    class="px-6 pt-1 text-[12px] text-[var(--q-on-surface-variant)]"
   >
     {{ lang.agenda.swipeHint }}
   </div>
@@ -146,7 +147,9 @@
                   >
                     {{ service.service?.name }}
                   </q-item-label>
-                  <q-item-label caption class="text-[11px]">
+                  <q-item-label
+                    class="text-[12px] text-[var(--q-on-surface-variant)] text-[11px]"
+                  >
                     {{ booking.pets?.map((pet) => pet.name).join(',') }}
                   </q-item-label>
                   <q-menu context-menu>

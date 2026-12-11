@@ -36,12 +36,12 @@
         style="position: absolute; right: 20px; bottom: 20px"
         name="i-mdi-exclamation"
         :class="{
-          'text-red': true
+          'text-icon-rejected': true
         }"
         size="xs"
       />
     </div>
-    <div class="col-12 text-caption">
+    <div class="col-12 text-[12px] text-[var(--q-on-surface-variant)]">
       <price
         :model-value="modelValue.totalIncludingTax || 0"
         :currency="modelValue.currency"

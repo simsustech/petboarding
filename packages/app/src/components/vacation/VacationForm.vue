@@ -11,15 +11,6 @@
         :rules="[(val) => (val && val.length > 0) || 'Required']"
         lazy-rules
       />
-      <!-- <form-input
-        v-bind="input"
-        id="surchargePerDay"
-        v-model="modelValue.surchargePerDay"
-        class="col-6"
-        name="surchargePerDay"
-        type="number"
-        :label="lang.vacation.fields.surchargePerDay"
-      /> -->
       <q-input
         id="surchargePerDay"
         :model-value="

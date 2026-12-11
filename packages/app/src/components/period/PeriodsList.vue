@@ -5,10 +5,12 @@
     </q-item-label>
     <q-item v-for="period in modelValue" :key="period.id">
       <q-item-section avatar>
-        <q-icon name="i-mdi-block" color="red"></q-icon
+        <q-icon name="i-mdi-block" color="icon-rejected"></q-icon
       ></q-item-section>
       <q-item-section>
-        <q-item-label overline>
+        <q-item-label
+          class="text-[12px] font-500 uppercase tracking-[2px] text-[var(--q-on-surface-variant)]"
+        >
           {{ lang.period.type[period.type] }}
         </q-item-label>
         <q-item-label>
@@ -16,7 +18,7 @@
             `${formatDate(period.startDate)} - ${formatDate(period.endDate)}`
           }}
         </q-item-label>
-        <q-item-label caption>
+        <q-item-label class="text-[12px] text-[var(--q-on-surface-variant)]">
           {{ period.comments }}
         </q-item-label>
       </q-item-section>
@@ -50,7 +52,7 @@
                 @click="emit('delete', { data: period })"
               >
                 <q-item-section>
-                  <q-item-label class="text-red">
+                  <q-item-label class="text-icon-rejected">
                     {{ lang.delete }}
                   </q-item-label>
                 </q-item-section>

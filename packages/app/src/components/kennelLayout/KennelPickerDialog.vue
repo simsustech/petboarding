@@ -28,7 +28,7 @@
         <q-item-section>{{ lang.kennellayout.dialog.waitlist }}</q-item-section>
         <q-item-section side>{{ waitingCount }}</q-item-section>
         <q-item-section v-if="isCurrent(null)" side>
-          <q-icon name="i-mdi-check" color="positive" />
+          <q-icon name="i-mdi-check" color="icon-approved" />
         </q-item-section>
       </q-item>
       <q-item
@@ -66,24 +66,27 @@
           :aria-label="lang.kennellayout.dialog.back"
           @click="backToLevel1"
         />
-        <span class="text-subtitle1">{{ selectedBuilding?.name }}</span>
+        <span class="text-[15px] font-500">{{ selectedBuilding?.name }}</span>
         <!-- Availability at a glance: the whole reason the list is scanned is
              "which kennels are free", so the count leads the list. -->
         <span class="col" />
-        <span id="pickerSummary" class="text-caption picker-muted">
+        <span
+          id="pickerSummary"
+          class="text-[12px] text-[var(--q-on-surface-variant)] picker-muted"
+        >
           {{ freeSummaryText }}
         </span>
       </div>
       <div
         v-if="!(selectedBuilding?.kennels?.length ?? 0)"
-        class="text-caption q-pa-md picker-muted"
+        class="text-[12px] text-[var(--q-on-surface-variant)] q-pa-md picker-muted"
       >
         {{ lang.kennellayout.dialog.noKennels }}
       </div>
       <div
         v-else
         id="pickerLegend"
-        class="text-caption picker-muted q-px-md q-pb-sm"
+        class="text-[12px] text-[var(--q-on-surface-variant)] picker-muted q-px-md q-pb-sm"
       >
         {{ legendText }}
       </div>
@@ -121,13 +124,15 @@
           </div>
           <div v-else class="row items-center q-gutter-sm no-wrap">
             <q-item-label class="col-auto">{{ kennel.name }}</q-item-label>
-            <q-item-label caption class="picker-muted col-auto">
+            <q-item-label
+              class="text-[12px] text-[var(--q-on-surface-variant)] picker-muted col-auto"
+            >
               {{ lang.kennellayout.dialog.free }}
             </q-item-label>
           </div>
         </q-item-section>
         <q-item-section v-if="isCurrent(kennel.id ?? null)" side>
-          <q-icon name="i-mdi-check" color="positive" />
+          <q-icon name="i-mdi-check" color="icon-approved" />
         </q-item-section>
       </q-item>
     </q-list>
@@ -138,6 +143,7 @@
 import { computed, nextTick, ref } from 'vue'
 import type { Building } from '@petboarding/api/zod'
 import type { PetKennel } from '../../configuration.js'
+import { PET_DAY_TYPE_COLORS } from '../../configuration.js'
 import PetChip from '../../components/pet/PetChip.vue'
 import { useLang } from '../../lang/index.js'
 
@@ -280,15 +286,15 @@ const tintForRating = (rating: number) => {
 }
 
 // Same colour system as the layout page (KennelLayout getPetChipClasses):
-// the relation's rating colour when one exists, otherwise the page's
-// booking/daycare base colour. Applied via :class — QBadge's ` color` prop
-// prefixes `bg-` and turned "bg-orange-500" into the invalid
-// "bg-bg-orange-500" (primary fallback), which is why chips, not badges.
+// the relation's rating colour when one exists, otherwise the day-type container
+// role the page uses. Applied via :class, because QBadge's `color` prop prefixes
+// `bg-` itself and would mangle an already-prefixed class into an invalid name
+// (primary fallback) — which is why these are chips, not badges.
 const chipColor = (occupant: PetKennel) => {
   const rating = ratingOf(occupant)
   if (rating !== null) return tintForRating(rating)
-  if (occupant.bookingId) return 'bg-blue-2'
-  if (occupant.daycareDateId) return 'bg-yellow-2'
+  if (occupant.bookingId) return `bg-${PET_DAY_TYPE_COLORS.booking}`
+  if (occupant.daycareDateId) return `bg-${PET_DAY_TYPE_COLORS.daycare}`
   return undefined
 }
 

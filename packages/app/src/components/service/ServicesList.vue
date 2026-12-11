@@ -3,13 +3,15 @@
     <q-item-label header>{{ lang.service.title }}</q-item-label>
     <q-item v-for="service in modelValue" :key="service.id">
       <q-item-section>
-        <q-item-label overline>
+        <q-item-label
+          class="text-[12px] font-500 uppercase tracking-[2px] text-[var(--q-on-surface-variant)]"
+        >
           {{ service.name }}
         </q-item-label>
         <q-item-label>
           {{ service.description }}
         </q-item-label>
-        <q-item-label caption>
+        <q-item-label class="text-[12px] text-[var(--q-on-surface-variant)]">
           <price
             :model-value="service.listPrice"
             :currency="configuration.CURRENCY"

@@ -65,19 +65,12 @@ const attrs = useAttrs()
 
 const lang = useLang()
 const { modelValue } = toRefs(props)
-// const searchPhrase = ref('')
 
 const {
   pets: data,
   refetch: execute,
   searchPhrase
 } = useEmployeeSearchPetsQuery()
-// const { data, execute } = useQuery('employee.searchPets', {
-//   args: () => searchPhrase.value,
-//   reactive: {
-//     args: true
-//   }
-// })
 
 const options = ref([])
 

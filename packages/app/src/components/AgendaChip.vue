@@ -107,7 +107,6 @@ import PetChip from './pet/PetChip.vue'
 export interface Props {
   modelValue: Booking | DaycareDate
   type: 'arrival' | 'departure' | 'stay' | 'daycare'
-  onOpenPets?: (payload: { ids: number[] }) => void
   onOpenBooking?: (id: number) => void
   showLastName?: boolean
   /** The day column has the measure for a whole surname, a week column keeps the abbreviation,
@@ -213,9 +212,9 @@ const openName = () => emit('openPets', petIds.value)
   max-width: 100%;
 }
 
-/* `.text-overline` carries a 2rem line box and 0.17em tracking — a card's heading scale — so in a
-   row the time is set at its own line box, or every line would be as tall as a heading. */
-.agenda-chip :deep(.q-chip__content .text-overline) {
+/* The chip's overline carries a card's tracking, so in a row the time is set at its own
+   line box, or every line would be as tall as a heading. */
+.agenda-chip :deep(.q-chip__content .pet-chip__overline) {
   font-size: 11px;
   letter-spacing: 0;
   line-height: 1.4;

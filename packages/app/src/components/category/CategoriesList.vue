@@ -7,12 +7,6 @@
           <q-item-label>
             {{ category.name }}
           </q-item-label>
-          <!-- <q-item-label caption>
-          <price
-            :model-value="category.price"
-            :currency="configuration.CURRENCY"
-          />
-        </q-item-label> -->
         </q-item-section>
         <q-item-section side>
           <q-btn
@@ -56,7 +50,7 @@
                   @click="emit('delete', { data: category })"
                 >
                   <q-item-section>
-                    <q-item-label class="text-red">
+                    <q-item-label class="text-icon-rejected">
                       {{ lang.delete }}
                     </q-item-label>
                   </q-item-section>
@@ -72,7 +66,9 @@
         :inset-level="1"
       >
         <q-item-section>
-          <q-item-label overline>
+          <q-item-label
+            class="text-[12px] font-500 uppercase tracking-[2px] text-[var(--q-on-surface-variant)]"
+          >
             {{ price.date }}
           </q-item-label>
           <q-item-label>
@@ -85,7 +81,8 @@
         <q-item-section side>
           <q-btn
             icon="i-mdi-delete"
-            color="red"
+            color="icon-rejected"
+            :aria-label="lang.delete"
             @click="emit('deletePrice', { data: price })"
           />
         </q-item-section>

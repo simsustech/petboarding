@@ -2,7 +2,7 @@
   <div class="column col">
     <slot name="navigation" />
     <div class="row justify-center">
-      <a class="text-subtitle1 text-weight-medium">{{
+      <a class="text-[15px] font-500">{{
         `${lang.daycare.title} - ${getSelectedMonthName()}`
       }}</a>
     </div>
@@ -319,9 +319,6 @@ const disabledAfter = computed(() => {
   return ts.date
 })
 
-// const getMonthName = (date: string) =>
-//   dateUtil.formatDate(new Date(date), 'MMMM')
-
 const parseLocalDate = (value: string) => {
   const [year, month, day] = (value || '').slice(0, 10).split('-').map(Number)
   if (!year || !month || month < 1 || month > 12 || !day || day > 31) {
@@ -364,17 +361,6 @@ const onResize: InstanceType<typeof QResizeObserver>['$props']['onResize'] = (
   contentSize.value.width = '100%'
   contentSize.value.height = `${size.height}px`
 }
-
-// const getButtonColor = (date: string) => {
-//   const existingDaycareDate = currentDaycareDates.value?.find(
-//     (daycareDate) => daycareDate.date === date
-//   )
-//   if (existingDaycareDate?.status) {
-//     return DAYCARE_DATE_COLORS[existingDaycareDate.status]
-//   } else if (date === new Date().toISOString().slice(0, 10)) {
-//     return DAYCARE_DATE_COLORS.default
-//   }
-// }
 
 const getButtonBgClasses = (date: string) => {
   const existingDaycareDate = currentDaycareDates.value?.find(

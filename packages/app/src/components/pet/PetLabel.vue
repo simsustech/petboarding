@@ -1,6 +1,6 @@
 <template>
   <div
-    class="text-h6 label"
+    class="text-[13px] label"
     :style="{
       width: width + 'mm',
       height: height + 'mm'
@@ -18,7 +18,7 @@
       </div>
       <!-- The name owns a full-width row: a character limit cut names in code
            (audit: `name2 lastNam...`), CSS truncation keeps the box intact. -->
-      <div class="col-span-24 text-h6 text-truncate" tabindex="0">
+      <div class="col-span-24 text-[19px] font-500 text-truncate" tabindex="0">
         {{ `${modelValue.name} ${modelValue.customer?.lastName}` }}
       </div>
 
@@ -32,7 +32,7 @@
         >
           <template #control>
             <div
-              class="self-center text-subtitle2 text-truncate full-width no-outline q-ma-none"
+              class="self-center text-[13px] text-truncate full-width no-outline q-ma-none"
               tabindex="0"
             >
               {{ lang.pet.genders[modelValue.gender] }}
@@ -49,7 +49,7 @@
         >
           <template #control>
             <div
-              class="self-center text text-truncate text-h6 full-width no-outline q-ma-none"
+              class="self-center text-[13px] font-500 text-truncate full-width no-outline q-ma-none"
               tabindex="0"
             >
               {{ modelValue.breed }}
@@ -94,7 +94,7 @@
                 color="positive"
                 name="i-mdi-check"
               />
-              <span class="text-subtitle2 text-truncate full-width">
+              <span class="text-[13px] text-truncate full-width">
                 {{
                   modelValue.medicines
                     ? lang.pet.messages.medicinesGiven
@@ -113,7 +113,7 @@
       >
         <template #control>
           <div
-            class="self-center text-h6 full-width no-outline q-ma-none"
+            class="self-center text-[13px] font-500 full-width no-outline q-ma-none"
             tabindex="0"
           >
             {{
@@ -133,7 +133,7 @@
       >
         <template #control>
           <div
-            class="self-center text-h6 full-width no-outline q-ma-none"
+            class="self-center text-[13px] font-500 full-width no-outline q-ma-none"
             style="line-height: 80%"
             tabindex="0"
           >

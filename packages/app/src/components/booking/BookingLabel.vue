@@ -1,6 +1,6 @@
 <template>
   <div
-    class="text-h6 label"
+    class="text-[13px] label"
     :style="{
       width: width + 'mm',
       height: height + 'mm'
@@ -24,7 +24,7 @@
       >
         <template #control>
           <div
-            class="self-center text-truncate text-subtitle2 full-width no-outline q-ma-none"
+            class="self-center text-[13px] font-500 text-truncate full-width no-outline q-ma-none"
             tabindex="0"
           >
             {{ getPetNames(modelValue.pets) }}
@@ -41,7 +41,7 @@
       >
         <template #control>
           <div
-            class="self-center text-truncate text-subtitle2 full-width no-outline q-ma-none"
+            class="self-center text-[13px] font-500 text-truncate full-width no-outline q-ma-none"
             tabindex="0"
           >
             {{ modelValue.customer?.lastName }}
@@ -59,7 +59,7 @@
       >
         <template #control>
           <div
-            class="self-center text-truncate text-subtitle2 full-width no-outline q-ma-none"
+            class="self-center text-[13px] font-500 text-truncate full-width no-outline q-ma-none"
             tabindex="0"
           >
             {{ getServiceNames(modelValue.services) }}

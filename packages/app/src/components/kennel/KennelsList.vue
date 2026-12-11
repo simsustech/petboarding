@@ -5,13 +5,15 @@
     </q-item-label>
     <q-item v-for="(kennel, index) in modelValue" :key="index">
       <q-item-section>
-        <q-item-label overline>
+        <q-item-label
+          class="text-[12px] font-500 uppercase tracking-[2px] text-[var(--q-on-surface-variant)]"
+        >
           {{ kennel.building.name }}
         </q-item-label>
-        <q-item-label>
+        <q-item-label data-kennel-name>
           {{ kennel.name }}
         </q-item-label>
-        <q-item-label caption>
+        <q-item-label class="text-[12px] text-[var(--q-on-surface-variant)]">
           {{ kennel.description }}
         </q-item-label>
       </q-item-section>

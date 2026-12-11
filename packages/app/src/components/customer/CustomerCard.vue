@@ -33,56 +33,14 @@ export default {
 <script setup lang="ts">
 import type { Customer } from '@petboarding/api/zod'
 import { useLang } from '../../lang/index.js'
-import { computed, toRefs } from 'vue'
+import { computed } from 'vue'
 import FieldList from 'src/components/shell/FieldList.vue'
 
 export interface Props {
   modelValue: Customer
-  showEditButton?: boolean
   useComments?: boolean
 }
 const props = defineProps<Props>()
-
-const emit = defineEmits<{
-  (
-    e: 'update',
-    {
-      data,
-      done
-    }: {
-      data: Customer
-      done: (success?: boolean) => void
-    }
-  ): void
-  (
-    e: 'openBookings',
-    {
-      ids,
-      done
-    }: {
-      ids: number[]
-      done?: (success?: boolean) => void
-    }
-  ): void
-  (
-    e: 'openPets',
-    {
-      ids,
-      done
-    }: {
-      ids: number[]
-      done?: (success?: boolean) => void
-    }
-  ): void
-}>()
-
-const { modelValue } = toRefs(props)
-const update = (customer: Customer) => {
-  function done() {
-    //
-  }
-  emit('update', { data: customer, done })
-}
 
 const lang = useLang()
 

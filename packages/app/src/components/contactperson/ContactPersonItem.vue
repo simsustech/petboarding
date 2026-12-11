@@ -4,7 +4,7 @@
       <q-item-label>
         {{ `${modelValue.firstName} ${modelValue.lastName}` }}
       </q-item-label>
-      <q-item-label caption>
+      <q-item-label class="text-[12px] text-[var(--q-on-surface-variant)]">
         {{ modelValue.telephoneNumber }}
       </q-item-label>
     </q-item-section>

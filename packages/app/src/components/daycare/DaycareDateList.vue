@@ -5,8 +5,8 @@
            years ahead, and the header is what keeps it scannable. -->
       <section v-for="month in months" :key="month.key">
         <div class="row items-baseline justify-between q-pt-md">
-          <div class="text-subtitle1 text-weight-medium">{{ month.label }}</div>
-          <div class="text-caption text-on-surface-variant">
+          <div class="text-[15px] font-500">{{ month.label }}</div>
+          <div class="text-[12px] text-[var(--q-on-surface-variant)]">
             {{ lang.daycare.messages.datesInMonth(month.dates.length) }}
           </div>
         </div>
@@ -14,9 +14,10 @@
         <q-list dense>
           <q-item v-for="daycareDate in month.dates" :key="daycareDate.id">
             <q-item-section>
-              <q-item-label overline>{{
-                formatDay(daycareDate.date)
-              }}</q-item-label>
+              <q-item-label
+                class="text-[12px] font-500 uppercase tracking-[2px] text-[var(--q-on-surface-variant)]"
+                >{{ formatDay(daycareDate.date) }}</q-item-label
+              >
               <q-item-label>{{ petNames(daycareDate) }}</q-item-label>
             </q-item-section>
             <q-item-section side>

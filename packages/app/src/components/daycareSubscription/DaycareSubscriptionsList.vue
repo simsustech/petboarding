@@ -5,7 +5,9 @@
     </q-item-label>
     <q-item v-for="(daycareSubscription, index) in modelValue" :key="index">
       <q-item-section>
-        <q-item-label overline>
+        <q-item-label
+          class="text-[12px] font-500 uppercase tracking-[2px] text-[var(--q-on-surface-variant)]"
+        >
           {{ daycareSubscription.description }}
         </q-item-label>
         <q-item-label>
@@ -14,7 +16,7 @@
             :currency="configuration.CURRENCY"
           />
         </q-item-label>
-        <q-item-label caption>
+        <q-item-label class="text-[12px] text-[var(--q-on-surface-variant)]">
           {{
             `${daycareSubscription.numberOfDays} ${lang.daycareSubscription.labels.days.toLowerCase()}`
           }}

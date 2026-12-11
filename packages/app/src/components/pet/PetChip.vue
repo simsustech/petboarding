@@ -21,7 +21,12 @@
       <div
         :class="compact ? 'pet-chip__identity' : 'pet-chip__identity--plain'"
       >
-        <div v-if="overline" class="text-overline">{{ overline }}</div>
+        <div
+          v-if="overline"
+          class="pet-chip__overline text-[12px] font-500 uppercase tracking-[2px] text-[var(--q-on-surface-variant)]"
+        >
+          {{ overline }}
+        </div>
         <!-- The name is what a reader reaches for, so in a compact row it is the only control.
              The row itself stays a row: a chip's own click turns it into a button, and a 24px
              button is a target a finger cannot hit without taking the row above or below. -->
@@ -44,8 +49,18 @@
         >
           {{ label }}
         </div>
-        <div v-if="!compact" class="text-caption">{{ food }}</div>
-        <div v-if="caption" class="text-caption">{{ caption }}</div>
+        <div
+          v-if="!compact"
+          class="text-[12px] text-[var(--q-on-surface-variant)]"
+        >
+          {{ food }}
+        </div>
+        <div
+          v-if="caption"
+          class="text-[12px] text-[var(--q-on-surface-variant)]"
+        >
+          {{ caption }}
+        </div>
       </div>
       <div
         v-if="showBadge || $slots['badge']"
@@ -213,7 +228,7 @@
 .pet-chip__identity--plain
   display: contents
 
-.pet-chip--compact .text-overline
+.pet-chip--compact .pet-chip__overline
   flex: none
 
 .pet-chip--compact .pet-chip__name
@@ -305,7 +320,6 @@ interface Props {
   showFullLastName?: boolean
   onOpenPet?: boolean | Function
   showBadge?: boolean
-  showFood?: boolean
   compact?: boolean
   overline?: string
   caption?: string

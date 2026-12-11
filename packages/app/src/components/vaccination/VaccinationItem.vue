@@ -4,8 +4,14 @@
       <image-avatar :model-value="modelValue.image" />
     </q-item-section>
     <q-item-section>
-      <q-item-label overline>
-        <q-badge v-if="hasExpired" color="red">
+      <q-item-label
+        class="text-[12px] font-500 uppercase tracking-[2px] text-[var(--q-on-surface-variant)]"
+      >
+        <q-badge
+          v-if="hasExpired"
+          color="status-rejected"
+          text-color="on-status-rejected"
+        >
           <q-icon name="i-mdi-warning" />
           {{ lang.pet.vaccination.expired }}</q-badge
         >
@@ -13,9 +19,11 @@
       <q-item-label>
         {{ vaccinationsLabel }}
       </q-item-label>
-      <q-item-label v-if="!hideExpirationDate" caption>{{
-        formatDate(modelValue.expirationDate)
-      }}</q-item-label>
+      <q-item-label
+        v-if="!hideExpirationDate"
+        class="text-[12px] text-[var(--q-on-surface-variant)]"
+        >{{ formatDate(modelValue.expirationDate) }}</q-item-label
+      >
     </q-item-section>
     <q-item-section side>
       <q-btn
@@ -25,6 +33,7 @@
         data-testid="edit-button"
         flat
         rounded
+        :aria-label="lang.edit"
         @click="updateVaccination"
       />
     </q-item-section>

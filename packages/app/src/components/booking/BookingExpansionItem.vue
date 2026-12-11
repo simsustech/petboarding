@@ -218,16 +218,6 @@ defineProps<Props>()
 const attrs = useAttrs()
 const emit = defineEmits<{
   (
-    e: 'editPet',
-    {
-      id,
-      done
-    }: {
-      id: number
-      done?: () => void
-    }
-  ): void
-  (
     e: 'updateBookingService',
     {
       data,

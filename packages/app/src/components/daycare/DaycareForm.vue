@@ -41,7 +41,10 @@
         <q-tooltip v-if="!selectedDates.length">
           {{ lang.daycare.messages.clickDateToSelect }}
         </q-tooltip>
-        <span v-if="selectedDates.length" class="q-ml-sm text-caption">
+        <span
+          v-if="selectedDates.length"
+          class="q-ml-sm text-[12px] text-[var(--q-on-surface-variant)]"
+        >
           ({{ selectedDates.length }})
         </span>
       </q-btn>
@@ -52,7 +55,7 @@
        hidden calendar reserved ~600px of empty dialog and the create dialog
        opened as a mostly-blank panel. -->
   <div v-if="modelValue.petIds.length" class="row justify-center">
-    <span class="text-caption q-mb-xs">
+    <span class="text-[12px] text-[var(--q-on-surface-variant)] q-mb-xs">
       {{ lang.daycare.messages.selectDaysHint }}
     </span>
   </div>
@@ -104,7 +107,7 @@
     v-if="selectedDates.length"
     class="row items-center justify-center q-gutter-xs q-mt-sm"
   >
-    <span class="text-body2">{{ lang.daycare.labels.selectedDates }}:</span>
+    <span class="text-[13px]">{{ lang.daycare.labels.selectedDates }}:</span>
     <q-chip
       v-for="date in sortedSelectedDates"
       :key="date"
@@ -133,7 +136,7 @@
       useCustomerDaycareSubscriptions &&
       remainingDays === 0
     "
-    class="row justify-center text-red"
+    class="row justify-center text-icon-rejected"
   >
     {{ lang.customerDaycareSubscription.messages.noRemainingDays }}
   </div>

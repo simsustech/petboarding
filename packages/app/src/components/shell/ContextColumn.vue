@@ -13,12 +13,17 @@
           <q-item-label>{{ item.label }}</q-item-label>
         </q-item-section>
         <q-item-section v-if="item.count !== undefined" side>
-          <q-item-label caption>{{ item.count }}</q-item-label>
+          <q-item-label
+            class="text-[12px] text-[var(--q-on-surface-variant)]"
+            >{{ item.count }}</q-item-label
+          >
         </q-item-section>
       </q-item>
     </q-list>
     <div v-else class="q-px-md q-py-md">
-      <q-item-label caption>{{ empty }}</q-item-label>
+      <q-item-label class="text-[12px] text-[var(--q-on-surface-variant)]">{{
+        empty
+      }}</q-item-label>
     </div>
   </div>
 </template>

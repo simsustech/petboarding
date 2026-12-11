@@ -13,7 +13,10 @@
       <q-item v-if="allowHidden || !scope.opt.hidden" v-bind="scope.itemProps">
         <q-item-section>
           <q-item-label>{{ scope.opt.label }}</q-item-label>
-          <q-item-label caption>{{ scope.opt.description }}</q-item-label>
+          <q-item-label
+            class="text-[12px] text-[var(--q-on-surface-variant)]"
+            >{{ scope.opt.description }}</q-item-label
+          >
         </q-item-section>
         <q-item-section side>
           <q-item-label>

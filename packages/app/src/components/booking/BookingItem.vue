@@ -177,14 +177,6 @@ const emit = defineEmits<{
       id: number
     }
   ): void
-  (
-    e: 'openPets',
-    {
-      ids
-    }: {
-      ids: number[]
-    }
-  ): void
 }>()
 
 const lang = useLang()

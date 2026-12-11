@@ -1,7 +1,9 @@
 <template>
   <q-item>
     <q-item-section>
-      <q-item-label overline>
+      <q-item-label
+        class="text-[12px] font-500 uppercase tracking-[2px] text-[var(--q-on-surface-variant)]"
+      >
         {{ lang.booking.status[modelValue.status] }}
       </q-item-label>
       <q-item-label v-if="modelValue.startTime && modelValue.endTime">
@@ -25,7 +27,7 @@
         <a v-if="modelValue.comments" class="text-italic">
           {{ modelValue.comments }}
         </a>
-        <q-item-label caption>
+        <q-item-label class="text-[12px] text-[var(--q-on-surface-variant)]">
           {{ formatDate(modelValue.modifiedAt) }}
         </q-item-label>
       </q-item-label>

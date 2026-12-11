@@ -14,6 +14,7 @@
             rounded
             icon="i-mdi-edit"
             data-testid="edit-button"
+            :aria-label="lang.update"
             @click="update(modelValue)"
           >
             <q-tooltip>
@@ -25,6 +26,7 @@
             outline
             rounded
             icon="i-mdi-person"
+            :aria-label="lang.customer.title"
             @click="$emit('openCustomer', { id: modelValue.customerId })"
           >
             <q-tooltip>{{ lang.customer.title }}</q-tooltip>
@@ -33,8 +35,9 @@
             v-if="onDelete && allowDelete"
             outline
             rounded
-            color="red"
+            color="icon-rejected"
             icon="i-mdi-delete"
+            :aria-label="lang.delete"
             @click="deletePet(modelValue)"
           />
         </div>
@@ -59,7 +62,7 @@
           <q-icon
             v-if="!modelValue.hasRequiredVaccinations"
             name="i-mdi-warning"
-            color="red"
+            color="icon-rejected"
           >
             <q-tooltip>
               {{ lang.pet.messages.vaccinationsMissing }}
@@ -76,6 +79,7 @@
             v-if="showAddVaccination"
             outline
             icon="i-mdi-add"
+            :aria-label="`${lang.add} — ${lang.pet.vaccination.title}`"
             @click="addVaccination(modelValue)"
           />
         </q-item-section>
@@ -101,6 +105,7 @@
           <q-btn
             outline
             icon="i-mdi-edit"
+            :aria-label="`${lang.edit} — ${lang.pet.relations.relations}`"
             @click="petRelationsDialogRef?.functions.open()"
           />
         </q-item-section>
@@ -241,7 +246,9 @@
           "
         >
           <q-item-section>
-            <q-item-label overline>
+            <q-item-label
+              class="text-[12px] font-500 uppercase tracking-[2px] text-[var(--q-on-surface-variant)]"
+            >
               <q-rating
                 :model-value="rating / 2"
                 icon="i-mdi-star-border"
@@ -625,8 +632,11 @@ const createAlert = async ({
     })
     done()
     setAlerts([...(modelValue.value.alerts || []), created ?? data])
-  } catch (e) {
-    console.error(e)
+  } catch {
+    // The component owns this action (there is no page branch to render the
+    // failure), so the failure has to be told to the desk here as well as to
+    // the form that called `done`.
+    $q.notify({ type: 'negative', message: lang.value.serverError })
     done(false)
   }
 }
@@ -654,8 +664,11 @@ const updateAlert = async ({
         alert.id === id ? { ...alert, ...updated, id } : alert
       )
     )
-  } catch (e) {
-    console.error(e)
+  } catch {
+    // The component owns this action (there is no page branch to render the
+    // failure), so the failure has to be told to the desk here as well as to
+    // the form that called `done`.
+    $q.notify({ type: 'negative', message: lang.value.serverError })
     done(false)
   }
 }

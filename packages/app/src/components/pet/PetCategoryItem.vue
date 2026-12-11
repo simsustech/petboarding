@@ -1,7 +1,9 @@
 <template>
   <q-item v-bind="attrs">
     <q-item-section>
-      <q-item-label overline>
+      <q-item-label
+        class="text-[12px] font-500 uppercase tracking-[2px] text-[var(--q-on-surface-variant)]"
+      >
         {{ lang.pet.fields.category }}
       </q-item-label>
       <q-item-label>

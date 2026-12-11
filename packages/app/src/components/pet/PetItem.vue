@@ -8,14 +8,16 @@
       <image-avatar :model-value="modelValue.image" />
     </q-item-section>
     <q-item-section>
-      <q-item-label overline>
+      <q-item-label
+        class="text-[12px] font-500 uppercase tracking-[2px] text-[var(--q-on-surface-variant)]"
+      >
         <div v-if="showWarnings">
           <div v-if="!modelValue.categoryId" class="row">
-            <q-icon name="i-mdi-warning" color="red" />
+            <q-icon name="i-mdi-warning" color="icon-rejected" />
             {{ lang.pet.messages.noCategoryAssigned }}
           </div>
           <div v-if="modelValue.chemicalSterilizationDate" class="row">
-            <q-icon name="i-mdi-info" color="yellow" />
+            <q-icon name="i-mdi-info" color="icon-standby" />
             {{ lang.pet.messages.isChemicallySterilized }}
           </div>
         </div>
@@ -30,7 +32,7 @@
           icon-half="i-mdi-star-half"
         />
       </q-item-label>
-      <q-item-label caption>
+      <q-item-label class="text-[12px] text-[var(--q-on-surface-variant)]">
         <div class="row">
           {{
             `${modelValue.breed}, ${lang.pet.genders[modelValue.gender]} ${
@@ -67,6 +69,7 @@
           v-close-popup
           icon="i-mdi-edit"
           data-testid="edit-button"
+          :aria-label="lang.edit"
           @click="edit"
         />
       </q-item-label>

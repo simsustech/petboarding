@@ -44,7 +44,9 @@
           </q-icon>
         </q-item-section>
         <q-item-section>
-          <q-item-label overline class="row items-center q-gutter-xs">
+          <q-item-label
+            class="text-[12px] font-500 uppercase tracking-[2px] text-[var(--q-on-surface-variant)] row items-center q-gutter-xs"
+          >
             <span>
               {{
                 `${formatDate(customerDaycareSubscription.effectiveDate)} ${lang.booking.until} ${formatDate(customerDaycareSubscription.expirationDate)}`
@@ -62,7 +64,7 @@
           <q-item-label>
             {{ customerDaycareSubscription.daycareSubscription?.description }}
           </q-item-label>
-          <q-item-label caption>
+          <q-item-label class="text-[12px] text-[var(--q-on-surface-variant)]">
             {{
               `${customerDaycareSubscription.numberOfDaysUsed} / ${customerDaycareSubscription.daycareSubscription?.numberOfDays}`
             }}
@@ -161,7 +163,6 @@ const emit = defineEmits<{
 const { modelValue } = toRefs(props)
 
 const lang = useLang()
-// const configuration = useConfiguration()
 const $q = useQuasar()
 
 const dateFormatter = (date: Date, locale: string) =>

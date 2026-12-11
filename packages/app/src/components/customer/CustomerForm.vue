@@ -158,7 +158,6 @@ export interface Props {
   useRating?: boolean
 }
 const props = defineProps<Props>()
-// const attrs = useAttrs();
 const emit = defineEmits<{
   (
     e: 'submit',

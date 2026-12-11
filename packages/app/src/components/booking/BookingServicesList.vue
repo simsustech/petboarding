@@ -11,7 +11,7 @@
         <q-item-label>
           {{ service.service?.name }}
         </q-item-label>
-        <q-item-label caption>
+        <q-item-label class="text-[12px] text-[var(--q-on-surface-variant)]">
           {{ service.comments }}
         </q-item-label>
       </q-item-section>

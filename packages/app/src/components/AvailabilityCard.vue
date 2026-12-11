@@ -3,7 +3,13 @@
     <q-card-section>
       <div class="row justify-center items-center">
         {{ lang.availability.title }}
-        <q-btn icon="i-mdi-info" flat color="primary" @click="openDialog" />
+        <q-btn
+          icon="i-mdi-info"
+          flat
+          color="primary"
+          :aria-label="lang.information.title"
+          @click="openDialog"
+        />
       </div>
       <div class="row justify-center items-center">
         <q-btn-toggle v-model="toggle" :options="buttonOptions" />
