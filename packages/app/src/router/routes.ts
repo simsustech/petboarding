@@ -66,22 +66,22 @@ const routes: RouteRecordRaw[] = [
           },
           {
             path: 'financial',
-            meta: { lang: 'financial' },
+            meta: { lang: 'financial', pageHeader: true },
             children: [
               {
                 path: '',
-                meta: { lang: 'financial' },
+                meta: { lang: 'financial', pageHeader: true },
                 component: () => import('../pages/admin/FinancialPage.vue')
               },
               {
                 path: 'overview',
-                meta: { lang: 'overview' },
+                meta: { lang: 'overview', pageHeader: true },
                 component: () =>
                   import('../pages/admin/financial/FinancialOverviewPage.vue')
               },
               {
                 path: 'bookings',
-                meta: { lang: 'booking' },
+                meta: { lang: 'booking', pageHeader: true },
                 component: () =>
                   import('../pages/admin/financial/FinancialBookingsPage.vue')
               }
@@ -94,17 +94,17 @@ const routes: RouteRecordRaw[] = [
           },
           {
             path: 'bookings',
-            meta: { lang: 'booking' },
+            meta: { lang: 'booking', pageHeader: true },
             component: () => import('../pages/admin/BookingsPage.vue')
           },
           {
             path: 'daycare',
-            meta: { lang: 'daycare' },
+            meta: { lang: 'daycare', pageHeader: true },
             component: () => import('../pages/admin/DaycarePage.vue')
           },
           {
             path: 'occupancy/:date?',
-            meta: { lang: 'occupancy' },
+            meta: { lang: 'occupancy', pageHeader: true },
             component: () => import('../pages/admin/OccupancyPage.vue'),
             beforeEnter: (route) => {
               if (!route.params.date) {
@@ -175,7 +175,7 @@ const routes: RouteRecordRaw[] = [
               },
               {
                 path: 'integrations',
-                meta: { lang: 'integrations' },
+                meta: { lang: 'integrations', pageHeader: true },
                 name: 'integrations',
                 component: () =>
                   import('../pages/admin/configuration/IntegrationsPage.vue')
@@ -212,7 +212,7 @@ const routes: RouteRecordRaw[] = [
               },
               {
                 path: 'documents',
-                meta: { lang: 'document' },
+                meta: { lang: 'document', pageHeader: true },
                 component: () =>
                   import('../pages/admin/configuration/DocumentsPage.vue')
               },
@@ -295,6 +295,7 @@ const routes: RouteRecordRaw[] = [
           },
           {
             path: 'labels',
+            meta: { lang: 'labelsPage', pageHeader: true },
             component: () => import('../pages/employee/LabelsPage.vue'),
             children: [
               {

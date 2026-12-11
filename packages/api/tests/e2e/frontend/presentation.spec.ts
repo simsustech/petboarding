@@ -27,8 +27,10 @@ test('config lists open with a section header', async ({ browser }) => {
     await page.waitForLoadState('networkidle')
     await page.waitForTimeout(2000)
 
+    // The band owns the section header now (a `q-item-label header` would be a second title inside
+    // the band's own head row).
     const header = page
-      .locator('.q-list .q-item-label, .q-list .q-item__label')
+      .locator('section h2')
       .filter({ hasText: new RegExp(`^${title}$`) })
       .first()
     await expect(

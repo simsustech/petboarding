@@ -1,91 +1,40 @@
 <template>
+  <!-- The back office's destinations. They were eight hand-written list items on a card, four of them
+       carrying a `q-badge` for a count — a badge is a notification, not a number you read — and six of
+       them naming a route with no word for what opening it does. Each row now carries its count in
+       mono where it applies and states its state in a word. -->
   <q-list separator>
-    <q-item to="/admin/financial">
+    <q-item
+      v-for="destination in destinations"
+      :key="destination.to"
+      :to="destination.to"
+      clickable
+    >
       <q-item-section avatar>
-        <q-icon name="i-mdi-finance" />
+        <q-icon :name="destination.icon" />
       </q-item-section>
       <q-item-section>
-        <q-item-label> {{ lang.financial.title }} </q-item-label>
-      </q-item-section>
-    </q-item>
-    <q-item to="/admin/accounts">
-      <q-item-section avatar>
-        <q-icon name="i-mdi-people" />
-      </q-item-section>
-      <q-item-section>
-        <q-item-label> Accounts </q-item-label>
-      </q-item-section>
-    </q-item>
-    <q-item to="/admin/bookings">
-      <q-item-section avatar>
-        <q-icon name="i-mdi-calendar" />
-      </q-item-section>
-      <q-item-section>
-        <q-item-label>
-          {{ lang.booking.title }}
-        </q-item-label>
+        <q-item-label>{{ destination.label }}</q-item-label>
       </q-item-section>
       <q-item-section side>
-        <q-badge v-if="numberOfPendingBookings && numberOfPendingBookings > 0">
-          {{ numberOfPendingBookings }}</q-badge
-        >
-      </q-item-section>
-    </q-item>
-    <q-item to="/admin/daycare">
-      <q-item-section avatar>
-        <q-icon name="i-mdi-events" />
-      </q-item-section>
-      <q-item-section>
-        <q-item-label> {{ lang.daycare.title }} </q-item-label>
-      </q-item-section>
-      <q-item-section side>
-        <q-badge
-          v-if="numberOfPendingDaycareDates && numberOfPendingDaycareDates > 0"
-        >
-          {{ numberOfPendingDaycareDates }}</q-badge
-        >
-      </q-item-section>
-    </q-item>
-    <q-item to="/admin/occupancy">
-      <q-item-section avatar>
-        <q-icon name="i-mdi-widgets" />
-      </q-item-section>
-      <q-item-section>
-        <q-item-label> {{ lang.occupancy.title }} </q-item-label>
-      </q-item-section>
-    </q-item>
-    <q-item to="/admin/announcements">
-      <q-item-section avatar>
-        <q-icon name="i-mdi-announcement" />
-      </q-item-section>
-      <q-item-section>
-        <q-item-label>
-          {{ lang.announcement.title }}
-        </q-item-label>
-      </q-item-section>
-    </q-item>
-    <q-item to="/admin/periods">
-      <q-item-section avatar>
-        <q-icon name="i-mdi-date-range" />
-      </q-item-section>
-      <q-item-section>
-        <q-item-label> {{ lang.period.title }} </q-item-label>
-      </q-item-section>
-    </q-item>
-    <q-item to="/admin/configuration">
-      <q-item-section avatar>
-        <q-icon name="i-mdi-cog" />
-      </q-item-section>
-      <q-item-section>
-        <q-item-label>
-          {{ lang.configuration.title }}
-        </q-item-label>
+        <div class="row no-wrap items-center gap-3">
+          <span
+            v-if="destination.count && destination.count > 0"
+            class="font-mono text-[12px] text-[var(--q-on-surface)]"
+            >{{ destination.count }}</span
+          >
+          <span
+            class="font-mono text-[10.5px] text-[var(--q-on-surface-variant)]"
+            >{{ lang.open }}</span
+          >
+        </div>
       </q-item-section>
     </q-item>
   </q-list>
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useLang } from '../../lang/index.js'
 
 interface Props {
@@ -93,6 +42,53 @@ interface Props {
   numberOfPendingDaycareDates?: number
 }
 
-defineProps<Props>()
+const props = defineProps<Props>()
 const lang = useLang()
+
+// A destination's count is the queue behind it, and it is shown only when there is one: a `0` beside
+// "Bookings" is a number the reader has to dismiss on every look.
+const destinations = computed(() => [
+  {
+    to: '/admin/financial',
+    icon: 'i-mdi-finance',
+    label: lang.value.financial.title
+  },
+  {
+    to: '/admin/accounts',
+    icon: 'i-mdi-people',
+    label: lang.value.accounts.title
+  },
+  {
+    to: '/admin/bookings',
+    icon: 'i-mdi-calendar',
+    label: lang.value.booking.title,
+    count: props.numberOfPendingBookings
+  },
+  {
+    to: '/admin/daycare',
+    icon: 'i-mdi-events',
+    label: lang.value.daycare.title,
+    count: props.numberOfPendingDaycareDates
+  },
+  {
+    to: '/admin/occupancy',
+    icon: 'i-mdi-widgets',
+    label: lang.value.occupancy.title
+  },
+  {
+    to: '/admin/announcements',
+    icon: 'i-mdi-announcement',
+    label: lang.value.announcement.title
+  },
+  {
+    to: '/admin/periods',
+    icon: 'i-mdi-date-range',
+    label: lang.value.period.title
+  },
+  {
+    to: '/admin/configuration',
+    icon: 'i-mdi-cog',
+    label: lang.value.configuration.title
+  }
+])
 </script>
