@@ -335,8 +335,9 @@ Six radii and nothing else: **2px** (`radiusXs`, a field, a push button), **3px*
 ## Navigation
 
 The rail is grouped and persistent: `FRONT_DESK`, `BACK_OFFICE` and `SETTINGS` (`navigation.destinations.ts`), rendered as the rail's rows at
-30px, the active row on `secondary-container` with `on-secondary-container` ink, and a bar toggle that switches it opened or collapsed to
-icons. ≥1024 shows it collapsed to icons and expands to the grouped rows on that toggle; 600–1023 offers the same rail as an overlay;
+30px, the active row on `secondary-container` with `on-secondary-container` ink, and a bar toggle that collapses it to icons and
+expands it back. ≥1024 rests it **expanded**: the grouped rows are the navigation, and an icon-only rail that must be opened to recall
+what a glyph meant is a rail of guesses. 600–1023 offers the same rail as an overlay;
 <600 replaces it with a footer bar carrying the active role's first three destinations plus **More**. An icon-only destination keeps its name
 in `aria-label` and a tooltip. An account holding two roles states its switch above the rail (`View as`), stored per account, and the rail and bar re-render for
 it. No destination is hidden in an expansion tree, and no navigation lives in the app bar.
