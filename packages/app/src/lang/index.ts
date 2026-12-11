@@ -676,6 +676,7 @@ export interface Language {
     emptyBookings: string
     emptyContactPeople: string
     noResults: string
+    deleteFailed: string
   }
 
   administration: { title: string }

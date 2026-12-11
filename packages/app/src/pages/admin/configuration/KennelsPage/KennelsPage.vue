@@ -1,27 +1,34 @@
 <template>
-  <q-page padding @create="openCreateDialog">
-    <q-toolbar>
-      <q-space />
-      <q-btn icon="i-mdi-search" disable />
-    </q-toolbar>
+  <!-- One frame for every configuration screen: head band, states, one ruled band, pager. -->
+  <resource-screen
+    :title="lang.kennel.title"
+    :context="lang.configuration.title"
+    :count="total"
+    :page="page"
+    :rows-per-page="rowsPerPage"
+    :total="total"
+    :loading="isLoading"
+    :error="errorMessage"
+    :create-label="lang.add"
+    @create="openCreateDialog"
+    @retry="execute"
+    @update:page="setPage"
+  >
     <kennels-list
-      v-if="kennels"
+      v-if="kennels?.length"
       :model-value="kennels"
       show-edit-button
       show-delete-button
       @update="openUpdateKennelDialog"
       @delete="openDeleteKennelDialog"
     />
-    <div class="flex flex-center q-mt-md">
-      <q-pagination
-        v-model="page"
-        :disable="!(total && page && rowsPerPage)"
-        :max="Math.ceil(total / rowsPerPage)"
-        :max-pages="5"
-        direction-links
-      />
+    <div
+      v-else
+      class="px-3 py-6 text-center text-[13px] text-on-surface-variant"
+    >
+      {{ lang.listPages.noResults }}
     </div>
-  </q-page>
+  </resource-screen>
   <responsive-dialog
     ref="createKennelDialogRef"
     padding
@@ -31,7 +38,7 @@
   >
     <kennel-form
       ref="createKennelFormRef"
-      :buildings="buildings"
+      :buildings="buildings ?? []"
       @submit="createKennel"
     />
   </responsive-dialog>
@@ -44,7 +51,7 @@
   >
     <kennel-form
       ref="updateKennelFormRef"
-      :buildings="buildings"
+      :buildings="buildings ?? []"
       @submit="updateKennel"
     />
   </responsive-dialog>
@@ -57,9 +64,10 @@ export default {
 </script>
 
 <script setup lang="ts">
-import { nextTick, onMounted, ref, computed } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
 import { useLang } from '../../../../lang/index.js'
-import { ResponsiveDialog, ResourcePage } from '@simsustech/quasar-components'
+import { ResponsiveDialog } from '@simsustech/quasar-components'
+import ResourceScreen from '../../../../components/shell/ResourceScreen.vue'
 import type { Kennel } from '@petboarding/api/zod'
 import KennelForm from '../../../../components/kennel/KennelForm.vue'
 import KennelsList from '../../../../components/kennel/KennelsList.vue'
@@ -76,12 +84,12 @@ import {
 } from 'src/mutations/configuration/kennel.js'
 
 const bus = inject<EventBus>('bus')!
-bus.on('administrator-configuration-open-kennels-create-dialog', () => {
-  if (openCreateDialog)
-    openCreateDialog({
-      done: () => {}
-    })
-})
+const openFromBus = () => openCreateDialog()
+bus.on('administrator-configuration-open-kennels-create-dialog', openFromBus)
+// A listener that outlives its page answers a second page's FAB with this page's dialog.
+onUnmounted(() =>
+  bus.off('administrator-configuration-open-kennels-create-dialog', openFromBus)
+)
 
 const { buildings, refetch: executeBuildings } =
   useConfigurationGetBuildingsQuery()
@@ -89,10 +97,18 @@ const { buildings, refetch: executeBuildings } =
 const {
   kennels,
   refetch: execute,
+  isLoading,
+  error,
   page,
   rowsPerPage
 } = useConfigurationGetKennelsQuery()
 const total = computed(() => kennels.value?.at(0)?.total || 0)
+const setPage = (value: number) => {
+  page.value = value
+}
+const errorMessage = computed(
+  () => (error.value as Error | null)?.message ?? undefined
+)
 
 const { mutateAsync: createKennelMutation } =
   useConfigurationCreateKennelMutation()
@@ -106,9 +122,7 @@ const $q = useQuasar()
 
 const createKennelDialogRef = ref<InstanceType<typeof ResponsiveDialog>>()
 const createKennelFormRef = ref<InstanceType<typeof KennelForm>>()
-const openCreateDialog: InstanceType<
-  typeof ResourcePage
->['$props']['onCreate'] = () => {
+const openCreateDialog = () => {
   createKennelDialogRef.value?.functions.open()
 }
 
@@ -179,7 +193,10 @@ const openDeleteKennelDialog = ({ data }: { data: Kennel }) => {
       await deleteKennelMutation({ id: data.id })
       await execute()
     } catch (e) {
-      console.error(e)
+      $q.notify({
+        type: 'negative',
+        message: lang.value.listPages.deleteFailed
+      })
     }
   })
 }

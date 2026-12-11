@@ -1,9 +1,20 @@
 <template>
-  <q-page padding>
-    <q-toolbar>
-      <q-space />
-      <q-btn icon="i-mdi-search" disable />
-    </q-toolbar>
+  <!-- One frame for every configuration screen: head band, states, one ruled band, pager. The
+       informational banner sits above the list, inside the band. -->
+  <resource-screen
+    :title="lang.daycareSubscription.title"
+    :context="lang.configuration.title"
+    :count="total"
+    :page="page"
+    :rows-per-page="rowsPerPage"
+    :total="total"
+    :loading="isLoading"
+    :error="errorMessage"
+    :create-label="lang.add"
+    @create="openCreateDialog"
+    @retry="execute"
+    @update:page="setPage"
+  >
     <q-banner>
       <template #avatar>
         <q-icon name="i-mdi-info" color="info" />
@@ -11,23 +22,20 @@
       {{ lang.daycareSubscription.messages.addDaycareSubscriptionNotification }}
     </q-banner>
     <daycareSubscriptions-list
-      v-if="daycareSubscriptions"
+      v-if="daycareSubscriptions?.length"
       :model-value="daycareSubscriptions"
       show-edit-button
       show-delete-button
       @update="openUpdateDaycareSubscriptionDialog"
       @delete="openDeleteDaycareSubscriptionDialog"
     />
-    <div class="flex flex-center q-mt-md">
-      <q-pagination
-        v-model="page"
-        :disable="!(total && page && rowsPerPage)"
-        :max="Math.ceil(total / rowsPerPage)"
-        :max-pages="5"
-        direction-links
-      />
+    <div
+      v-else
+      class="px-3 py-6 text-center text-[13px] text-on-surface-variant"
+    >
+      {{ lang.listPages.noResults }}
     </div>
-  </q-page>
+  </resource-screen>
   <responsive-dialog
     ref="createDaycareSubscriptionDialogRef"
     padding
@@ -61,9 +69,10 @@ export default {
 </script>
 
 <script setup lang="ts">
-import { nextTick, onMounted, ref, computed } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
 import { useLang } from '../../../../lang/index.js'
-import { ResponsiveDialog, ResourcePage } from '@simsustech/quasar-components'
+import { ResponsiveDialog } from '@simsustech/quasar-components'
+import ResourceScreen from '../../../../components/shell/ResourceScreen.vue'
 import type { DaycareSubscription } from '@petboarding/api/zod'
 import DaycareSubscriptionForm from '../../../../components/daycareSubscription/DaycareSubscriptionForm.vue'
 import DaycareSubscriptionsList from '../../../../components/daycareSubscription/DaycareSubscriptionsList.vue'
@@ -78,23 +87,34 @@ import {
 import { useConfigurationGetDaycareSubscriptionsQuery } from 'src/queries/configuration/daycareSubscription.js'
 
 const bus = inject<EventBus>('bus')!
+const openFromBus = () => openCreateDialog()
 bus.on(
   'administrator-configuration-open-daycare-subscriptions-create-dialog',
-  () => {
-    if (openCreateDialog)
-      openCreateDialog({
-        done: () => {}
-      })
-  }
+  openFromBus
+)
+// A listener that outlives its page answers a second page's FAB with this page's dialog.
+onUnmounted(() =>
+  bus.off(
+    'administrator-configuration-open-daycare-subscriptions-create-dialog',
+    openFromBus
+  )
 )
 
 const {
   daycareSubscriptions,
   refetch: execute,
+  isLoading,
+  error,
   page,
   rowsPerPage
 } = useConfigurationGetDaycareSubscriptionsQuery()
 const total = computed(() => daycareSubscriptions.value?.at(0)?.total || 0)
+const setPage = (value: number) => {
+  page.value = value
+}
+const errorMessage = computed(
+  () => (error.value as Error | null)?.message ?? undefined
+)
 
 const { mutateAsync: createDaycareSubscriptionMutation } =
   useConfigurationCreateDaycareSubscriptionMutation()
@@ -110,9 +130,7 @@ const createDaycareSubscriptionDialogRef =
   ref<InstanceType<typeof ResponsiveDialog>>()
 const createDaycareSubscriptionFormRef =
   ref<InstanceType<typeof DaycareSubscriptionForm>>()
-const openCreateDialog: InstanceType<
-  typeof ResourcePage
->['$props']['onCreate'] = () => {
+const openCreateDialog = () => {
   createDaycareSubscriptionDialogRef.value?.functions.open()
 }
 
@@ -194,7 +212,10 @@ const openDeleteDaycareSubscriptionDialog = ({
       await deleteDaycareSubscriptionMutation({ id: data.id })
       await execute()
     } catch (e) {
-      console.error(e)
+      $q.notify({
+        type: 'negative',
+        message: lang.value.listPages.deleteFailed
+      })
     }
   })
 }

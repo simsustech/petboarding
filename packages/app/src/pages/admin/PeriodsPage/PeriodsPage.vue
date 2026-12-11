@@ -1,27 +1,34 @@
 <template>
-  <q-page padding>
-    <q-toolbar>
-      <q-space />
-      <q-btn icon="i-mdi-search" disable />
-    </q-toolbar>
+  <!-- One frame for every configuration screen: head band, states, one ruled band, pager. -->
+  <resource-screen
+    :title="lang.period.title"
+    :context="lang.configuration.title"
+    :count="total"
+    :page="page"
+    :rows-per-page="rowsPerPage"
+    :total="total"
+    :loading="isLoading"
+    :error="errorMessage"
+    :create-label="lang.add"
+    @create="openCreateDialog"
+    @retry="execute"
+    @update:page="setPage"
+  >
     <periods-list
-      v-if="periods"
+      v-if="periods?.length"
       :model-value="periods"
       show-edit-button
       show-delete-button
       @update="openUpdatePeriodDialog"
       @delete="openDeletePeriodDialog"
     />
-    <div class="flex flex-center q-mt-md">
-      <q-pagination
-        v-model="page"
-        :disable="!(total && page && rowsPerPage)"
-        :max="Math.ceil(total / rowsPerPage)"
-        :max-pages="5"
-        direction-links
-      />
+    <div
+      v-else
+      class="px-3 py-6 text-center text-[13px] text-on-surface-variant"
+    >
+      {{ lang.listPages.noResults }}
     </div>
-  </q-page>
+  </resource-screen>
   <responsive-dialog
     ref="createPeriodDialogRef"
     padding
@@ -49,9 +56,10 @@ export default {
 </script>
 
 <script setup lang="ts">
-import { nextTick, onMounted, ref, computed } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
 import { useLang } from '../../../lang/index.js'
-import { ResponsiveDialog, ResourcePage } from '@simsustech/quasar-components'
+import { ResponsiveDialog } from '@simsustech/quasar-components'
+import ResourceScreen from '../../../components/shell/ResourceScreen.vue'
 import type { Period } from '@petboarding/api/zod'
 import PeriodForm from '../../../components/period/PeriodForm.vue'
 import PeriodsList from '../../../components/period/PeriodsList.vue'
@@ -67,20 +75,28 @@ import {
 } from 'src/mutations/configuration/period.js'
 
 const bus = inject<EventBus>('bus')!
-bus.on('administrator-open-periods-create-dialog', () => {
-  if (openCreateDialog)
-    openCreateDialog({
-      done: () => {}
-    })
-})
+const openFromBus = () => openCreateDialog()
+bus.on('administrator-open-periods-create-dialog', openFromBus)
+// A listener that outlives its page answers a second page's FAB with this page's dialog.
+onUnmounted(() =>
+  bus.off('administrator-open-periods-create-dialog', openFromBus)
+)
 
 const {
   periods,
   refetch: execute,
+  isLoading,
+  error,
   page,
   rowsPerPage
 } = useConfigurationGetPeriodsQuery()
 const total = computed(() => periods.value?.at(0)?.total || 0)
+const setPage = (value: number) => {
+  page.value = value
+}
+const errorMessage = computed(
+  () => (error.value as Error | null)?.message ?? undefined
+)
 const { mutateAsync: createPeriodMutation } =
   useConfigurationCreatePeriodMutation()
 const { mutateAsync: updatePeriodMutation } =
@@ -92,9 +108,7 @@ const lang = useLang()
 const $q = useQuasar()
 const createPeriodDialogRef = ref<InstanceType<typeof ResponsiveDialog>>()
 const createPeriodFormRef = ref<InstanceType<typeof PeriodForm>>()
-const openCreateDialog: InstanceType<
-  typeof ResourcePage
->['$props']['onCreate'] = () => {
+const openCreateDialog = () => {
   createPeriodDialogRef.value?.functions.open()
 }
 
@@ -165,7 +179,10 @@ const openDeletePeriodDialog = ({ data }: { data: Period }) => {
       await deletePeriodMutation({ id: data.id })
       await execute()
     } catch (e) {
-      console.error(e)
+      $q.notify({
+        type: 'negative',
+        message: lang.value.listPages.deleteFailed
+      })
     }
   })
 }

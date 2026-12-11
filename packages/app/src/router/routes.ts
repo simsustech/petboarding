@@ -115,7 +115,7 @@ const routes: RouteRecordRaw[] = [
           },
           {
             path: 'announcements',
-            meta: { lang: 'announcement' },
+            meta: { lang: 'announcement', pageHeader: true },
             components: {
               default: () =>
                 import('../pages/admin/AnnouncementsPage/AnnouncementsPage.vue'),
@@ -125,7 +125,7 @@ const routes: RouteRecordRaw[] = [
           },
           {
             path: 'periods',
-            meta: { lang: 'period' },
+            meta: { lang: 'period', pageHeader: true },
             components: {
               default: () =>
                 import('../pages/admin/PeriodsPage/PeriodsPage.vue'),
@@ -139,7 +139,7 @@ const routes: RouteRecordRaw[] = [
             children: [
               {
                 path: '',
-                meta: { lang: 'configuration' },
+                meta: { lang: 'configuration', pageHeader: true },
                 component: () => import('../pages/admin/ConfigurationPage.vue')
               },
               {
@@ -154,7 +154,7 @@ const routes: RouteRecordRaw[] = [
               },
               {
                 path: 'services',
-                meta: { lang: 'service' },
+                meta: { lang: 'service', pageHeader: true },
                 components: {
                   default: () =>
                     import('../pages/admin/configuration/ServicesPage/ServicesPage.vue'),
@@ -164,7 +164,7 @@ const routes: RouteRecordRaw[] = [
               },
               {
                 path: 'openingtimes',
-                meta: { lang: 'openingTimes' },
+                meta: { lang: 'openingTimes', pageHeader: true },
                 components: {
                   default: () =>
                     import('../pages/admin/configuration/OpeningTimesPage/OpeningTimesPage.vue'),
@@ -181,7 +181,7 @@ const routes: RouteRecordRaw[] = [
               },
               {
                 path: 'daycaresubscriptions',
-                meta: { lang: 'daycareSubscription' },
+                meta: { lang: 'daycareSubscription', pageHeader: true },
                 components: {
                   default: () =>
                     import('../pages/admin/configuration/DaycareSubscriptionsPage/DaycareSubscriptionsPage.vue'),
@@ -201,7 +201,7 @@ const routes: RouteRecordRaw[] = [
               },
               {
                 path: 'kennels',
-                meta: { lang: 'kennel' },
+                meta: { lang: 'kennel', pageHeader: true },
                 components: {
                   default: () =>
                     import('../pages/admin/configuration/KennelsPage/KennelsPage.vue'),
@@ -217,7 +217,7 @@ const routes: RouteRecordRaw[] = [
               },
               {
                 path: 'vacations',
-                meta: { lang: 'vacation' },
+                meta: { lang: 'vacation', pageHeader: true },
                 components: {
                   default: () =>
                     import('../pages/admin/configuration/VacationsPage/VacationsPage.vue'),
@@ -249,7 +249,8 @@ const routes: RouteRecordRaw[] = [
               }
             },
             meta: {
-              lang: 'overview'
+              lang: 'overview',
+              pageHeader: true
             }
           },
           {
@@ -271,21 +272,24 @@ const routes: RouteRecordRaw[] = [
             path: 'customers/:id?',
             component: () => import('../pages/employee/CustomersPage.vue'),
             meta: {
-              lang: 'customer'
+              lang: 'customer',
+              pageHeader: true
             }
           },
           {
             path: 'pets/:ids*',
             component: () => import('../pages/employee/PetsPage.vue'),
             meta: {
-              lang: 'pet'
+              lang: 'pet',
+              pageHeader: true
             }
           },
           {
             path: 'bookings/:ids*',
             component: () => import('../pages/employee/BookingsPage.vue'),
             meta: {
-              lang: 'booking'
+              lang: 'booking',
+              pageHeader: true
             }
           },
           {
@@ -318,7 +322,8 @@ const routes: RouteRecordRaw[] = [
               }
             },
             meta: {
-              lang: 'kennellayout'
+              lang: 'kennellayout',
+              pageHeader: true
             }
           }
         ]

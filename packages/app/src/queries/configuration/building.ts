@@ -6,7 +6,9 @@ export const useConfigurationGetBuildingsQuery = defineQuery(() => {
   const { data: buildings, ...rest } = useQuery({
     enabled: !import.meta.env.SSR,
     key: () => ['adminGetBuildingsQuery'],
-    query: () => trpc.configuration.getBuildings.query()
+    // The procedure takes an object (an optional pagination lives inside it), so a call with no
+    // input is rejected as BAD_REQUEST and every form reading it got an undefined list.
+    query: () => trpc.configuration.getBuildings.query({})
   })
 
   return {
