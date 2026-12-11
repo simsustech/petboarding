@@ -70,7 +70,9 @@
           >
         </q-item-section>
         <q-item-section>
-          <q-item-label header>
+          <!-- The title wraps instead of ellipsizing: a card's vaccination row is one line of
+               "Vaccinations" beside its add control, and a narrow card cut it to "Vaccin…". -->
+          <q-item-label header class="vaccination-title">
             {{ lang.pet.vaccination.title }}
           </q-item-label>
         </q-item-section>
@@ -711,3 +713,14 @@ const updatePetRelation = async ({
   })
 }
 </script>
+
+<style scoped>
+/* Quasar's item label ellipsizes by default (nowrap + hidden overflow + text-overflow); a card
+   265px wide cut this heading to "Vaccin…". The row has one word beside its add control, so it
+   wraps instead. */
+.vaccination-title {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+}
+</style>

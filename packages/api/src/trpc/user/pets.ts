@@ -4,9 +4,12 @@ import { pet } from '../../zod/pet.js'
 import sharp from 'sharp'
 import { PET_IMAGE_SIZE } from '../../zod/pet.js'
 import { findPets, createPet, updatePet } from '../../repositories/pet.js'
+import { createVaccination as createVaccinationRecord } from '../../repositories/vaccination.js'
 import type { Pet } from '../../repositories/pet.js'
 import type { FastifyInstance } from 'fastify'
 import { findCustomer } from '../../repositories/customer.js'
+import { vaccination } from '../../zod/vaccination.js'
+import { convertVaccinationImage } from '../employee/pets.js'
 
 export const userPetValidation = pet.omit({
   customerId: true,
@@ -58,6 +61,34 @@ export const userPetRoutes = ({
       }
     })
   }),
+  // A customer keeps their pet's vaccination certificate, not only staff: the record was readable
+  // (`getPets` selects `relations.vaccinations`) and could not be written, so the account page had
+  // a list nobody could fill. Ownership is the guard — the pet must be the account's own.
+  createVaccination: procedure
+    .input(vaccination)
+    .mutation(async ({ input, ctx }) => {
+      if (!ctx.account?.id) throw new TRPCError({ code: 'UNAUTHORIZED' })
+      const customer = await findCustomer({
+        criteria: { accountId: Number(ctx.account.id) }
+      })
+      if (!customer?.id) throw new TRPCError({ code: 'BAD_REQUEST' })
+
+      const own = await findPets({
+        criteria: { customerId: customer.id, id: input.petId }
+      })
+      if (!own?.length) throw new TRPCError({ code: 'NOT_FOUND' })
+
+      const uri = input.image?.split(';base64,').pop()
+      if (!uri) throw new TRPCError({ code: 'BAD_REQUEST' })
+      const image = await convertVaccinationImage(uri)
+
+      return createVaccinationRecord({
+        expirationDate: input.expirationDate,
+        types: JSON.stringify(input.types),
+        petId: input.petId,
+        image
+      })
+    }),
   createPet: procedure
     .input(userPetValidation)
     .mutation(async ({ input, ctx }) => {

@@ -30,7 +30,9 @@
           :key="pet.id"
           :model-value="pet"
           :categories="categories"
+          show-add-vaccination
           @update="openUpdateDialog"
+          @add:vaccination="openVaccinationDialog"
         />
       </div>
       <div
@@ -56,6 +58,19 @@
       :categories="categories"
       @submit="updatePet"
     ></pet-form>
+  </responsive-dialog>
+  <responsive-dialog
+    ref="vaccinationDialogRef"
+    padding
+    :icons="{ close: 'i-mdi-close' }"
+    persistent
+    @submit="createVaccination"
+  >
+    <template #title>{{ lang.pet.editTitle }}</template>
+    <vaccination-form
+      ref="createVaccinationFormRef"
+      @submit="submitVaccination"
+    />
   </responsive-dialog>
   <responsive-dialog
     ref="createDialogRef"
@@ -84,6 +99,7 @@ export default {
 import { ref, nextTick, onMounted, inject, computed } from 'vue'
 import { ResourcePage, ResponsiveDialog } from '@simsustech/quasar-components'
 import PetForm from '../../../components/pet/PetForm.vue'
+import VaccinationForm from '../../../components/vaccination/VaccinationForm.vue'
 import PetCard from '../../../components/pet/PetCard.vue'
 import PageHeader from '../../../components/shell/PageHeader.vue'
 import SectionBand from '../../../components/shell/SectionBand.vue'
@@ -100,6 +116,7 @@ import {
   useAccountCreatePetMutation,
   useAccountUpdatePetMutation
 } from 'src/mutations/account/pet.js'
+import { useUserCreateVaccinationMutation } from 'src/mutations/account/vaccination.js'
 
 const bus = inject<EventBus>('bus')!
 bus.on('account-open-pets-create-dialog', () => {
@@ -127,6 +144,8 @@ const {
 
 const { mutateAsync: createPetMutation } = useAccountCreatePetMutation()
 const { mutateAsync: updatePetMutation } = useAccountUpdatePetMutation()
+const { mutateAsync: createVaccinationMutation } =
+  useUserCreateVaccinationMutation()
 
 /**
  * Three requests fill one page: the contact people decide whether pets can exist, the pets are the
@@ -150,6 +169,41 @@ const errorMessage = computed(() => {
 const retry = async () => {
   await executeCategories()
   await execute()
+}
+
+const vaccinationDialogRef = ref<typeof ResponsiveDialog>()
+const createVaccinationFormRef = ref<typeof VaccinationForm>()
+
+/** The card asks for a certificate for the pet it holds; the form is filled with that pet's id. */
+const openVaccinationDialog = ({ data }: { data: { id?: number } }) => {
+  vaccinationDialogRef.value?.functions.open()
+  nextTick(() => {
+    createVaccinationFormRef.value?.functions.setValue({ petId: data.id })
+  })
+}
+
+const createVaccination: InstanceType<
+  typeof ResponsiveDialog
+>['$props']['onSubmit'] = async ({ done }) => {
+  createVaccinationFormRef.value?.functions.submit({
+    done: (success?: boolean) => {
+      done(success)
+      execute()
+    }
+  })
+}
+
+const submitVaccination: InstanceType<
+  typeof VaccinationForm
+>['$props']['onSubmit'] = async ({ vaccination, done }) => {
+  try {
+    await createVaccinationMutation(vaccination)
+    announce({ type: 'positive', message: lang.value.pet.vaccination.title })
+    done(true)
+  } catch (error) {
+    done(false)
+    announce({ type: 'negative', message: (error as Error).message })
+  }
 }
 
 const updatePetFormRef = ref<typeof PetForm>()
