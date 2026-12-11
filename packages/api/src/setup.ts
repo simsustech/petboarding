@@ -50,6 +50,14 @@ export default async function (
     throw new Error('OTP_SECRET is not a valid Base32 encoded string.')
   }
 
+  // The OIDC interaction app picks its branch from process.env.MODE when it registers, and in dev
+  // that is 'development', which builds it from source — impossible for this worktree's linked
+  // checkout, which is mounted read-only. Serve that checkout's built dist instead; the app's own
+  // SSR plugin is told 'development' explicitly below, so only the interaction app is affected.
+  if (options?.mode === 'development') {
+    process.env.MODE = 'production'
+  }
+
   const corsOrigin = [`https://${host}`]
 
   await fastify.register(rateLimit, {
@@ -297,6 +305,7 @@ export default async function (
   await fastify.register(appSsrPlugin, {
     host,
     port: options?.port,
+    mode: options?.mode,
     // The app package is injected into node_modules (`injectWorkspacePackages`), so the plugin's
     // default appDir — resolved relative to its own module — points at the injected copy, which
     // holds only `dist/` and therefore no `vitrify.config.ts`. Naming the workspace package keeps
