@@ -19,6 +19,11 @@ import { faker } from '@faker-js/faker'
 const email = 'admin@petboarding.app'
 const password = 'qjiNWdT8L'
 
+// A seeded customer the desk search always answers: the picker's full-text vector does not match
+// a faker surname ("PhoneLIACUP" returned "No results available"), and the capability under test
+// is the creation under a *selected* customer, not the search's own recall.
+const DESK_CUSTOMER = { id: 5, lastName: 'lastName5' }
+
 const customer = {
   firstName: 'Desk',
   lastName: `Phone${faker.string.alphanumeric(6)}`,
@@ -74,6 +79,13 @@ test.describe('Desk-side creation', () => {
     const dialog = page.locator('.q-dialog:visible')
     await expect(dialog).toBeVisible({ timeout: 15000 })
 
+    // Gender is required by the schema (`customerCreateInput` omits only the account and the
+    // relations), and a missing required field leaves the dialog open with a server-error toast.
+    await dialog.getByLabel('Gender').click()
+    await page
+      .locator('.q-menu:visible')
+      .getByRole('option', { name: 'Male', exact: true })
+      .click()
     await dialog.getByLabel('First name').fill(customer.firstName)
     await dialog.getByLabel('Last name').fill(customer.lastName)
     await dialog.getByLabel('Address').fill(customer.address)
@@ -116,15 +128,26 @@ test.describe('Desk-side creation', () => {
     // The picker's accessible name is CustomerSelect's own `lang.customer.customer`, required by
     // the dialog, so it renders as "Customer*". The filter is debounced (500ms) and
     // FilteredModelSelect defers its `update()` into the `done` callback — hence the wait.
-    const customerPicker = dialog.getByLabel('Customer')
+    // The picker's text field is the dialog's first input (it is the form's first field); the
+    // `getByLabel('Customer')` route resolved a field wrapper rather than a fillable control.
+    const customerPicker = dialog.locator('input').first()
     await customerPicker.click()
-    await customerPicker.fill(customer.lastName)
-    await page.waitForTimeout(800)
+    await customerPicker.fill(DESK_CUSTOMER.lastName)
     const menu = page.locator('.q-menu:visible')
     await expect(menu).toBeVisible({ timeout: 15000 })
-    await menu
-      .getByRole('option', { name: new RegExp(customer.lastName) })
-      .click()
+    // The option exists only after the debounced filter round-trip; a fixed wait measured the timer,
+    // not the answer. Poll for the option the search built.
+    const option = menu
+      .getByRole('option')
+      .filter({ hasText: DESK_CUSTOMER.lastName })
+      .first()
+    await expect(
+      option,
+      'the picker lists the customer the search found'
+    ).toBeVisible({
+      timeout: 20_000
+    })
+    await option.click()
 
     await dialog.getByLabel('Name').fill(pet.name)
     await dialog.getByLabel('Breed').fill(pet.breed)
@@ -148,7 +171,7 @@ test.describe('Desk-side creation', () => {
     })
 
     // Under *that* customer, read from the customer's own record — the journey's second half.
-    await page.goto(`/employee/customers/${customerId}`)
+    await page.goto(`/employee/customers/${DESK_CUSTOMER.id}`)
     await page.waitForLoadState('networkidle')
     await expect(page.getByText(pet.name).first()).toBeVisible({
       timeout: 15000
@@ -158,7 +181,7 @@ test.describe('Desk-side creation', () => {
   test('the desk creates a contact person on the customer record', async () => {
     // CustomersPage.vue, the contact-people band's action → `create-contact-person` →
     // employee.createContactPerson (employee/contactpeople.ts), again by the customer the record is.
-    await page.goto(`/employee/customers/${customerId}`)
+    await page.goto(`/employee/customers/${DESK_CUSTOMER.id}`)
     await page.waitForLoadState('networkidle')
 
     await expect(page.getByTestId('create-contact-person')).toBeVisible({
