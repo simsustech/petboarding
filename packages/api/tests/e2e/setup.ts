@@ -27,6 +27,26 @@ async function dragAndDrop({
   await page.mouse.up()
 }
 
+/**
+ * Wait until the app has mounted, i.e. the server-rendered markup now has its handlers.
+ *
+ * The home page is SSR output: its Login button is in the DOM long before Vue attaches the click
+ * handler, and a click that lands first is a silent no-op — the run then waits for a page that never
+ * navigates (measured 2026-12-10: a click at 0 ms or 200 ms does nothing, one at 1.5 s starts the
+ * OIDC flow). Vue marks its mount container, so wait for that marker.
+ */
+export const waitForAppReady = async (page: Page) => {
+  await page.waitForFunction(
+    () =>
+      Boolean(
+        (document.getElementById('app') as { __vue_app__?: unknown } | null)
+          ?.__vue_app__
+      ),
+    undefined,
+    { timeout: 60_000 }
+  )
+}
+
 export const initializeAndLogin = async ({
   browser,
   email,
