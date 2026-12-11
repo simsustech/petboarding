@@ -143,10 +143,10 @@ import { useEmployeeGetPetsByCustomerId } from 'src/queries/employee/pet.js'
 import {
   useEmployeeCancelBookingMutation,
   useEmployeeUpdateBookingInvoiceMutation,
-  useEmployeeUpdateBookingMutation
+  useEmployeeUpdateBookingMutation,
+  useEmployeeUpdateBookingServiceMutation
 } from 'src/mutations/employee/booking.js'
 import { useEmployeeGetBookingServiceQuery } from 'src/queries/employee/bookingService.js'
-import { useAdminUpdateBookingServiceMutation } from 'src/mutations/admin/bookingService.js'
 import { usePublicGetServicesQuery } from 'src/queries/public.js'
 
 const lang = useLang()
@@ -178,7 +178,7 @@ const { mutateAsync: updateBookingMutation } =
   useEmployeeUpdateBookingMutation()
 
 const { mutateAsync: updateBookingServiceMutation } =
-  useAdminUpdateBookingServiceMutation()
+  useEmployeeUpdateBookingServiceMutation()
 
 const { mutateAsync: cancelBookingMutation } =
   useEmployeeCancelBookingMutation()

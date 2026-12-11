@@ -19,11 +19,11 @@
 
     <template v-else>
       <div class="px-6 pt-4">
-        <availability-card
-          v-if="periods"
-          :periods="periods"
-          class="w-full max-w-[34rem]"
-        />
+        <!-- The card is a band plus a dialog, so it has two roots and cannot inherit a class;
+             the page owns the measure. -->
+        <div class="w-full max-w-[34rem]">
+          <availability-card v-if="periods" :periods="periods" />
+        </div>
       </div>
 
       <section-band

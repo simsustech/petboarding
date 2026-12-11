@@ -159,6 +159,7 @@ import { useLang } from '../../../lang/index.js'
 import { announce } from '../../../announce.js'
 import { extend } from 'quasar'
 import { useConfiguration } from '../../../configuration.js'
+import { useRouter } from 'vue-router'
 import { BOOKING_STATUS } from '@petboarding/tools/constants'
 import { useQuasar } from 'quasar'
 import { EventBus } from 'quasar'
@@ -171,8 +172,16 @@ import {
 } from '../../../mutations/account/booking.js'
 import { useAccountGetBookingsQuery } from '../../../queries/account/booking.js'
 
+const router = useRouter()
+
 const bus = inject<EventBus>('bus')!
 bus.on('account-open-bookings-create-dialog', () => {
+  // Booking is made of a pet: without one the click is the way to create the prerequisite, not a
+  // dialog whose pet picker would be empty.
+  if (!pets.value?.length) {
+    router.push('/account/pets')
+    return
+  }
   if (openCreateDialog)
     openCreateDialog({
       done: () => {}

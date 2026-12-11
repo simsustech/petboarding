@@ -15,6 +15,8 @@ import { initializePage, login } from '../setup'
  */
 
 const ADMIN = { email: 'admin@petboarding.app', password: 'qjiNWdT8L' }
+// The customer's own booking list is the surface whose rows the seed always populates.
+const CUSTOMER = { email: 'test1@petboarding.app', password: 'qjiNWdT8L' }
 const PROFILELESS_ADMIN = {
   email: 'admin-profileless@petboarding.app',
   password: 'qjiNWdT8L'
@@ -76,42 +78,87 @@ test('the footer tab bar fits 375px instead of scrolling under its arrows', asyn
   ).toBeLessThanOrEqual(375)
 })
 
+/**
+ * The row's duration and its full date range are reachable at 375.
+ *
+ * Both facts moved since this test was written: the row's *header* is now one line — pets · start
+ * time · duration · state · note · price (`BookingItemContent.vue:21-40`, the duration at :35-37) —
+ * and the full range lives in the row's own body, which the row opens
+ * (`BookingExpansionItem.vue:39-47`). The old locator looked for an `<a>` holding `N days` among
+ * all anchors, i.e. the body's anchor while the body was collapsed; nothing to relax, the assertion
+ * simply had the wrong owner.
+ */
 test('the booking date range and its duration are reachable at 375px', async ({
   browser
 }) => {
+  // The dev server transforms Playwright's first page in this spec on demand; a 60 s ceiling
+  // measured the transform, not the layout.
+  test.setTimeout(120_000)
   const page = await initializePage({ browser })
   await page.setViewportSize({ width: 1440, height: 900 })
-  await login({ page, email: ADMIN.email, password: ADMIN.password })
+  await login({ page, email: CUSTOMER.email, password: CUSTOMER.password })
   await at(page, 375, 812)
-  await page.goto('/admin/bookings')
+  await page.goto('/account/bookings')
   await page.waitForLoadState('networkidle').catch(() => {})
   await page.waitForTimeout(2000)
 
-  const state = await page.evaluate(() => {
-    const days = Array.from(document.querySelectorAll('a')).find((a) =>
-      /\d+(\.\d+)? days$/.test((a.textContent ?? '').trim())
-    )
-    const label = days?.closest('.q-item__label')
+  const header = await page.evaluate(() => {
+    // The header's duration: a visible span whose whole text is the count and the word, in either
+    // locale the seed can serve (`days` / `dagen`).
+    const duration = Array.from(
+      document.querySelectorAll('.q-expansion-item .q-item span')
+    ).find((el) => {
+      const text = (el.textContent ?? '').trim()
+      return (
+        /^\d+\s+(days|dagen)$/.test(text) && (el as HTMLElement).clientWidth > 0
+      )
+    }) as HTMLElement | undefined
+    const row = duration?.closest('.q-item') as HTMLElement | null
     return {
-      daysFound: Boolean(days),
-      daysRight: days ? Math.round(days.getBoundingClientRect().right) : null,
-      daysBottom: days ? Math.round(days.getBoundingClientRect().bottom) : null,
-      labelClipped: label
-        ? (label as HTMLElement).scrollWidth >
-          (label as HTMLElement).clientWidth + 1
+      found: Boolean(duration),
+      daysRight: duration
+        ? Math.round(duration.getBoundingClientRect().right)
         : null,
+      rowClipped: row ? row.scrollWidth > row.clientWidth + 1 : null,
       viewport: window.innerWidth
     }
   })
 
-  expect(state.daysFound, 'the row renders its duration').toBe(true)
-  // Measured before the fix: the range sat in a nowrap/ellipsis label, the
-  // duration's anchor was laid out at x=507..568 with no scroller to it.
+  expect(header.found, 'the row states its duration').toBe(true)
+  // Measured before the fix: the range sat in a nowrap/ellipsis label, the duration's anchor was
+  // laid out at x=507..568 with no scroller to it. The row wraps now
+  // (`BookingItemContent.vue:21`, `flex-wrap`), so the measure is "inside the viewport" again.
   expect(
-    state.daysRight,
-    `the duration ends at ${state.daysRight}px in a ${state.viewport}px viewport`
-  ).toBeLessThanOrEqual(state.viewport)
-  expect(state.labelClipped, 'the date label no longer clips its tail').toBe(
+    header.daysRight,
+    `the duration ends at ${header.daysRight}px in a ${header.viewport}px viewport`
+  ).toBeLessThanOrEqual(header.viewport!)
+  expect(header.rowClipped, 'the row wraps instead of clipping its tail').toBe(
+    false
+  )
+
+  // The range is the row's own body: open the first row and measure where it lands.
+  const row = page.locator('.q-expansion-item').first()
+  await row.locator('.q-item').first().click()
+  const range = row.locator('.q-expansion-item__content a').first()
+  await expect(range).toBeVisible({ timeout: 10000 })
+  const body = await row.evaluate((el) => {
+    const anchor = el.querySelector(
+      '.q-expansion-item__content a'
+    ) as HTMLElement
+    const label = anchor?.closest('.q-item__label') as HTMLElement | null
+    return {
+      text: (anchor?.textContent ?? '').trim(),
+      right: anchor ? Math.round(anchor.getBoundingClientRect().right) : null,
+      labelClipped: label ? label.scrollWidth > label.clientWidth + 1 : null,
+      viewport: window.innerWidth
+    }
+  })
+  expect(body.text, 'the opened row states its date range').toMatch(/\d{4}/)
+  expect(
+    body.right,
+    `the range ends at ${body.right}px in a ${body.viewport}px viewport`
+  ).toBeLessThanOrEqual(body.viewport!)
+  expect(body.labelClipped, 'the range label wraps instead of clipping').toBe(
     false
   )
 })
@@ -175,6 +222,18 @@ test('the occupancy date field carries a label like every other date field', asy
   expect(label, 'the date field names itself').toBeTruthy()
 })
 
+/**
+ * A content link wears the theme's link colour, not the UA stylesheet's blue.
+ *
+ * Re-pointed to the element that carries the fact today: every content link in the frame is a
+ * `<router-link class="q-link">` (`AvailabilityCard.vue:33`, `BookingsPage.vue:60`,
+ * `DaycarePage.vue:62`, `ContactPeoplePage.vue:25`), and `.q-link` resolves to
+ * `color: var(--q-primary)`. That is the token to measure against, not a "not UA blue" literal.
+ *
+ * The former `/account/pets` case no longer exists: its empty band is a bare sentence with no
+ * anchor (`PetsPage.vue:29-34`), so there is no link to measure there — reported as a finding
+ * rather than asserted away.
+ */
 test('content links render in the theme, not the browser default blue', async ({
   browser
 }) => {
@@ -188,7 +247,6 @@ test('content links render in the theme, not the browser default blue', async ({
 
   const cases: [string, string][] = [
     ['/availability', 'add a booking'],
-    ['/account/pets', 'contact person'],
     ['/account/bookings', 'pets first'],
     ['/account/daycare', 'pets first'],
     ['/account/contactpeople', 'customer details']
@@ -197,17 +255,36 @@ test('content links render in the theme, not the browser default blue', async ({
     await page.goto(route)
     await page.waitForLoadState('networkidle').catch(() => {})
     await page.waitForTimeout(1200)
-    const link = await page.evaluate((n) => {
-      const a = Array.from(document.querySelectorAll('.q-page a[href]')).find(
-        (el) => (el.textContent ?? '').toLowerCase().includes(n.toLowerCase())
-      )
-      return a ? getComputedStyle(a).color : null
+    const state = await page.evaluate((n) => {
+      const link = Array.from(
+        document.querySelectorAll('.q-page a[href]')
+      ).find((el) =>
+        (el.textContent ?? '').toLowerCase().includes(n.toLowerCase())
+      ) as HTMLElement | undefined
+      const primary = getComputedStyle(document.documentElement)
+        .getPropertyValue('--q-primary')
+        .trim()
+      const toRgb = (value: string) => {
+        const match = /^#([0-9a-f]{6})$/i.exec(value)
+        if (!match) return value
+        const n = parseInt(match[1], 16)
+        return `rgb(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255})`
+      }
+      return {
+        found: Boolean(link),
+        color: link ? getComputedStyle(link).color : null,
+        primary: toRgb(primary)
+      }
     }, needle)
-    expect(link, `${route}: link found`).not.toBeNull()
+    expect(state.found, `${route}: link found`).toBe(true)
     // Measured before the fix: rgb(0, 0, 238) — the UA stylesheet.
-    expect(link, `${route} renders "${needle}" as UA blue`).not.toBe(
+    expect(state.color, `${route} renders "${needle}" as UA blue`).not.toBe(
       'rgb(0, 0, 238)'
     )
+    expect(
+      state.color,
+      `${route} renders "${needle}" in the link token (.q-link → var(--q-primary))`
+    ).toBe(state.primary)
   }
 })
 
@@ -257,6 +334,130 @@ test('the drawer gives the longest nav label its full width at 375', async ({
   // drawer charged rows 44px a side before their own padding (28px from the
   // preset's `.q-drawer__content > *` plus this app's redundant q-px-md).
   expect(clipped, `clipped drawer labels: ${clipped.join(', ')}`).toEqual([])
+})
+
+/**
+ * The context column is the frame's second column (`MainLayout.vue:104-112`, `q-drawer side="right"`,
+ * styled as `q-drawer--right`): open on a desktop, present at every width, and it says what the
+ * person must decide — or states that nothing needs them (`ContextColumn.vue`, whose two facts are
+ * `context.needsYou` and `context.nothingNeedsYou`).
+ *
+ * A column that only exists above 1024px is one nobody learns to read, which is why the design
+ * keeps it in the tree at 375 as well (the drawer is then off-screen, not absent).
+ */
+test('the context column exists at every width and says what needs a decision', async ({
+  browser
+}) => {
+  const page = await initializePage({ browser })
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await login({ page, email: ADMIN.email, password: ADMIN.password })
+  await page.goto('/admin/bookings')
+  await page.waitForLoadState('networkidle').catch(() => {})
+  await page.waitForTimeout(2000)
+
+  const column = page.locator('.q-drawer--right')
+  await expect(column, 'the frame renders its second column').toHaveCount(1)
+  await expect(column, 'a desktop opens it').toBeVisible({
+    timeout: 10000
+  })
+
+  const content = await column.evaluate((el) => {
+    // Quasar's own class is `q-item__label` (QItemLabel), and the header is the column's first one.
+    const header = (
+      el.querySelector('.q-item__label')?.textContent ?? ''
+    ).trim()
+    const items = Array.from(el.querySelectorAll('.q-list .q-item')).map(
+      (item) => ({
+        label: (item.querySelector('.q-item__label')?.textContent ?? '').trim(),
+        href: item.getAttribute('href') ?? null
+      })
+    )
+    return {
+      header,
+      items,
+      body: (el as HTMLElement).innerText.replace(/\s+/g, ' ').trim()
+    }
+  })
+  expect(content.header, 'the column names what it asks for').toMatch(
+    /needs you/i
+  )
+  if (content.items.length > 0) {
+    for (const item of content.items) {
+      expect(item.label, 'a queue row carries a label').not.toBe('')
+      expect(
+        item.href,
+        `the queue row "${item.label}" links to the page it is about`
+      ).toMatch(/^\/(admin|employee)/)
+    }
+  } else {
+    // Nothing to decide is a stated fact, not an empty box.
+    expect(content.body, 'an empty column says so').toMatch(
+      /nothing needs you/i
+    )
+  }
+
+  // The same column at a phone width: in the tree, off-screen, not opened by itself.
+  await page.setViewportSize({ width: 375, height: 812 })
+  await page.waitForTimeout(1500)
+  await expect(column, 'the phone keeps the column in the frame').toHaveCount(1)
+  await expect(column, 'the phone leaves it off-screen').toBeHidden({
+    timeout: 10000
+  })
+})
+
+/**
+ * A rail row whose icon box paints nothing is a blank square: the icon names live in
+ * `navigation/destinations.ts` as *data*, and the UnoCSS content scan only generates `i-mdi-*`
+ * classes for names it reads (the `destinations.ts` include added at `vitrify.config.ts:242`).
+ * Before that include, every rail row but Pets drew an empty box.
+ *
+ * UnoCSS emits the glyph as a mask (`--un-icon` + `mask-image`), so "painted" is a non-empty
+ * `--un-icon` or a `mask-image` that is not `none` — not a background-image, which this preset
+ * never sets.
+ */
+test('the rail rows paint their icons', async ({ browser }) => {
+  const page = await initializePage({ browser })
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await login({ page, email: ADMIN.email, password: ADMIN.password })
+  await page.goto('/admin/bookings')
+  await page.waitForLoadState('networkidle').catch(() => {})
+  await page.waitForTimeout(2000)
+
+  const state = await page.evaluate(() => {
+    const rows = Array.from(
+      document.querySelectorAll('.q-drawer--left .raster-rail__dest')
+    )
+    const icons = rows.map((row) => {
+      const icon = row.querySelector('.q-icon') as HTMLElement | null
+      if (!icon) return { name: null, mask: '', painted: false }
+      const style = getComputedStyle(icon)
+      const mask =
+        style.getPropertyValue('mask-image') ||
+        style.getPropertyValue('-webkit-mask-image')
+      return {
+        name:
+          Array.from(icon.classList).find((name) =>
+            name.startsWith('i-mdi-')
+          ) ?? null,
+        mask: mask.slice(0, 40),
+        painted:
+          style.getPropertyValue('--un-icon').trim() !== '' ||
+          (mask !== '' && mask !== 'none')
+      }
+    })
+    return { rows: rows.length, icons }
+  })
+
+  expect(state.rows, 'the rail renders its rows').toBeGreaterThanOrEqual(3)
+  const painted = state.icons.filter((icon) => icon.painted)
+  expect(
+    painted.length,
+    `rail icons without a glyph (${JSON.stringify(state.icons)}), painted ${painted.length} of ${state.rows}`
+  ).toBeGreaterThanOrEqual(3)
+  expect(
+    painted.map((icon) => icon.name),
+    'each painted row names its own glyph from destinations.ts'
+  ).toEqual(painted.map((icon) => icon.name).filter(Boolean))
 })
 
 /** Contrast of an element's text against the first opaque background above it. */

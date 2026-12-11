@@ -283,4 +283,61 @@ test.describe('KennelLayout', () => {
     })
     await expect(page.locator('#kennel3 .q-chip#pet2')).toHaveCount(0)
   })
+
+  test('a daycare pet placed in a kennel stays there on a fresh read', async () => {
+    test.setTimeout(180000)
+    // The other tests here all place *booking* pets
+    // (`setBookingPetKennelForDate`). A daycare day is a different row
+    // (`daycareDatePetKennel`, `KennelLayout.vue:282`), written by a different procedure — so a
+    // daycare pet that renders in the right kennel can still have been placed by the booking path.
+    //
+    // Fixture: on 2024-02-02 the only pet on the board is the APPROVED daycare date 2
+    // (seeds/test.ts, pet 2), waiting because `daycareDatePetKennel.kennelId` is NULL.
+    await openLayout('2024-02-02')
+
+    const anywhere = page.locator(
+      '#waitlist .q-chip#pet2, [id^="kennel"] .q-chip#pet2'
+    )
+    if ((await anywhere.count()) === 0) {
+      test.skip(true, 'pet2 is not on the board on 2024-02-02')
+      return
+    }
+
+    // Start from the waitlist whatever the earlier tests left behind.
+    if ((await page.locator('#waitlist .q-chip#pet2').count()) === 0) {
+      await openPickerFor(anywhere.first())
+      await pickWaitlist()
+      await expect(page.locator('#waitlist .q-chip#pet2')).toBeVisible({
+        timeout: 5000
+      })
+    }
+
+    // The chip's fill names the day type: a daycare day, not a stay.
+    const chip = page.locator('#waitlist .q-chip#pet2')
+    await expect(chip).toHaveClass(/bg-tertiary-container/)
+
+    await openPickerFor(chip)
+    await pickKennel(2)
+    await expect(page.locator('#kennel2 .q-chip#pet2')).toBeVisible({
+      timeout: 5000
+    })
+    await expect(page.locator('#waitlist .q-chip#pet2')).toHaveCount(0)
+
+    // A fresh server read: the placement was written to the daycare-day row, so re-reading the
+    // board from the API has to find it again. A booking-path write would leave it unplaced.
+    await openLayout('2024-02-02')
+    await expect(page.locator('#kennel2 .q-chip#pet2')).toBeVisible({
+      timeout: 10000
+    })
+    await expect(page.locator('#kennel2 .q-chip#pet2')).toHaveClass(
+      /bg-tertiary-container/
+    )
+
+    // Leave the board as the earlier tests left it.
+    await openPickerFor(page.locator('#kennel2 .q-chip#pet2'))
+    await pickWaitlist()
+    await expect(page.locator('#waitlist .q-chip#pet2')).toBeVisible({
+      timeout: 5000
+    })
+  })
 })

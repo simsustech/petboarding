@@ -228,6 +228,18 @@ test('month grid scrolls horizontally instead of clipping', async ({
   ).toBe(true)
 })
 
+/**
+ * The pet legend fits its container at both viewports.
+ *
+ * The old scan swept every `.q-page .row`, so the 10px it reported at 375 (353 > 343) belonged to
+ * the page header's action row — the date field plus Today, Tomorrow and print — and not to the
+ * legend at all; that row's fix was dropping Tomorrow below 600px (`KennelLayout.vue:32-39`). It
+ * also compared padding boxes: `scrollWidth` and `clientWidth` both *include* an element's
+ * horizontal padding, so a box whose content fits can still read as "overflowing". The subject
+ * named by the test is the legend — the `flex flex-wrap` row at `KennelLayout.vue:61-63`
+ * (`PetLegend.vue:6`) — so this measures the legend's own rows as *content* boxes, each width with
+ * its padding subtracted. A legend that genuinely does not fit still fails.
+ */
 test('pet legend fits its container at both viewports', async ({ browser }) => {
   const page = await initializePage({ browser })
   await login({ page, email: ADMIN.email, password: ADMIN.password })
@@ -238,17 +250,54 @@ test('pet legend fits its container at both viewports', async ({ browser }) => {
     await page.waitForLoadState('networkidle')
     await page.waitForTimeout(2500)
 
-    const over = await page.evaluate(() => {
-      const rows = Array.from(
-        document.querySelectorAll('.q-page .row')
-      ) as HTMLElement[]
-      return rows
-        .filter((el) => el.scrollWidth > el.clientWidth + 1)
-        .map((el) => `${el.className}: ${el.scrollWidth}>${el.clientWidth}`)
+    const state = await page.evaluate(() => {
+      // The legend has no class of its own, so it is found by its shape: a row whose every child is
+      // a `flex` span carrying a colour badge. Take the narrowest match, which is the legend itself
+      // rather than one of the containers above it.
+      const legend = Array.from(document.querySelectorAll('.q-page div'))
+        .filter((el) => {
+          const children = Array.from(el.children) as HTMLElement[]
+          return (
+            children.length >= 6 &&
+            children.every(
+              (child) =>
+                child.classList.contains('flex') &&
+                child.querySelector('.q-badge')
+            )
+          )
+        })
+        .sort(
+          (a, b) =>
+            a.getBoundingClientRect().width - b.getBoundingClientRect().width
+        )[0]
+      if (!legend) return { found: false as const, over: [], text: '' }
+      const contentBox = (el: HTMLElement) => {
+        const style = getComputedStyle(el)
+        const pad =
+          parseFloat(style.paddingLeft) + parseFloat(style.paddingRight)
+        return { scroll: el.scrollWidth - pad, box: el.clientWidth - pad }
+      }
+      const measured = [legend, ...Array.from(legend.children)]
+        .map((el) => el as HTMLElement)
+        .map((el) => ({
+          text: (el.textContent ?? '').trim().slice(0, 24),
+          ...contentBox(el)
+        }))
+      return {
+        found: true as const,
+        text: (legend.textContent ?? '').trim().slice(0, 60),
+        over: measured.filter((box) => box.box > 0 && box.scroll > box.box + 1)
+      }
     })
-    expect(over, `overflowing rows at ${width}px: ${over.join(' | ')}`).toEqual(
-      []
-    )
+
+    expect(
+      state.found,
+      `E-stop: no legend row on /employee/kennellayout at ${width}px — ask, do not assert a negative`
+    ).toBe(true)
+    expect(
+      state.over.map((box) => `${box.text}: ${box.scroll}>${box.box}`),
+      `legend content wider than its content box at ${width}px (${state.text})`
+    ).toEqual([])
   }
 })
 
@@ -297,11 +346,15 @@ test('the labels search field sits on the toolbar centre line', async ({
 })
 
 /**
- * The mini rail is icon-only now (ADR: grouped persistent rail), so the assertion
- * flipped from "its labels do not clip" to "it renders no labels at all, and every
- * icon box fits its 80px rail".
+ * The rail rests expanded on a desktop (DESIGN.md §Navigation: "≥1024 rests it **expanded**: the
+ * grouped rows are the navigation"); the bar's toggle — `.shell-menu-button` (`MainLayout.vue:18`,
+ * wired to `toggleLeftDrawer`) — collapses it to the icon rail and expands it back. Both halves of
+ * that contract are asserted here, on the administrator's rail: five destinations in the two groups
+ * `BACK_OFFICE` and `SETTINGS` (`navigation/destinations.ts`).
+ *
+ * The old assertion read the opposite design ("icon-only, no labels") and the design is not moving.
  */
-test('the mini rail is icon-only and its items do not clip at 1440', async ({
+test('the rail rests expanded and the toggle collapses it, neither clipping at 1440', async ({
   browser
 }) => {
   const page = await initializePage({ browser })
@@ -311,27 +364,90 @@ test('the mini rail is icon-only and its items do not clip at 1440', async ({
   await page.waitForLoadState('networkidle')
   await page.waitForTimeout(2000)
 
-  const state = await page.evaluate(() => {
-    const drawer = document.querySelector('.q-drawer')
-    const items = Array.from(drawer?.querySelectorAll('.q-item') ?? [])
-    return {
-      itemCount: items.length,
-      labelCount: drawer?.querySelectorAll('.q-item__label').length ?? 0,
-      clipped: items
-        .filter((el) => {
-          const box = el as HTMLElement
-          return box.clientWidth > 0 && box.scrollWidth > box.clientWidth + 1
-        })
-        .map((el) => el.getAttribute('aria-label') ?? '')
-    }
-  })
-  expect(state.itemCount, 'the rail renders destinations').toBeGreaterThan(0)
+  const rail = () =>
+    page.evaluate(() => {
+      const drawer = document.querySelector('.q-drawer--left')
+      if (!drawer)
+        return {
+          found: false as const,
+          rows: 0,
+          groups: 0,
+          miniRows: 0,
+          clipped: [] as string[]
+        }
+      const rows = Array.from(
+        drawer.querySelectorAll('.raster-rail__dest')
+      ) as HTMLElement[]
+      const miniRows = Array.from(
+        drawer.querySelectorAll('.navigation-rail__item')
+      ) as HTMLElement[]
+      // The drawer's own body, not a row: a row that is wider than the drawer clips, and a drawer
+      // that is wider than its box clips every row it carries.
+      const body = drawer.querySelector(
+        '.q-drawer__content'
+      ) as HTMLElement | null
+      const boxes = [
+        ...rows,
+        ...(body ? [body] : []),
+        ...(body
+          ? (Array.from(
+              body.querySelectorAll('.q-item__label')
+            ) as HTMLElement[])
+          : [])
+      ]
+      return {
+        found: true as const,
+        rows: rows.filter((el) => el.clientWidth > 0).length,
+        groups: drawer.querySelectorAll('.raster-rail__group').length,
+        miniRows: miniRows.filter((el) => el.clientWidth > 0).length,
+        clipped: boxes
+          .filter(
+            (el) => el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1
+          )
+          .map(
+            (el) =>
+              `${(el.textContent ?? '').trim().slice(0, 20)} (${el.scrollWidth}>${el.clientWidth})`
+          )
+      }
+    })
+
+  const expanded = await rail()
   expect(
-    state.labelCount,
-    'icon-only rail: no text labels in the mini state'
-  ).toBe(0)
+    expanded.found,
+    'E-stop: the rail is missing — ask, do not assert a negative'
+  ).toBe(true)
   expect(
-    state.clipped,
-    `clipped rail items: ${state.clipped.join(', ')}`
+    expanded.rows,
+    'the rail rests expanded with one labelled row per destination (MainLayout.vue:64-84)'
+  ).toBeGreaterThanOrEqual(5)
+  expect(
+    expanded.groups,
+    'the expanded rail labels its groups FRONT DESK / BACK OFFICE / SETTINGS'
+  ).toBeGreaterThanOrEqual(1)
+  expect(
+    expanded.clipped,
+    'no rail row or label clips its box at 1440'
   ).toEqual([])
+
+  // Collapse: the bar's toggle swaps the drawer's content for the icon-only `#mini` slot
+  // (MainLayout.vue:53-55 → NavigationRail.vue).
+  await page.locator('.shell-menu-button').first().click()
+  await expect
+    .poll(async () => (await rail()).rows, {
+      message: 'the toggle collapses the rail to icons'
+    })
+    .toBe(0)
+  const collapsed = await rail()
+  expect(
+    collapsed.miniRows,
+    'the collapsed rail still renders every destination as an icon row'
+  ).toBeGreaterThanOrEqual(5)
+
+  // Expand again: the same control, the same drawer, the labelled rows back.
+  await page.locator('.shell-menu-button').first().click()
+  await expect
+    .poll(async () => (await rail()).rows, {
+      message: 'the toggle expands the rail back'
+    })
+    .toBeGreaterThanOrEqual(5)
 })

@@ -11,6 +11,7 @@ import { initializePage, login } from '../setup'
  */
 
 const ADMIN = { email: 'admin@petboarding.app', password: 'qjiNWdT8L' }
+const CUSTOMER = { email: 'test1@petboarding.app', password: 'qjiNWdT8L' }
 const PROFILELESS_ADMIN = {
   email: 'admin-profileless@petboarding.app',
   password: 'qjiNWdT8L'
@@ -226,32 +227,38 @@ test.describe('palette and contrast', () => {
   }) => {
     const page = await initializePage({ browser })
     await page.setViewportSize({ width: 1440, height: 900 })
-    await login({ page, email: ADMIN.email, password: ADMIN.password })
+    // The paste row this measures is the customer's own history: the admin's pending queue holds
+    // requests for future dates by definition, so it has no past row to tint.
+    await login({ page, email: CUSTOMER.email, password: CUSTOMER.password })
 
-    await page.goto('/admin/bookings')
+    await page.goto('/account/bookings')
     await page.waitForLoadState('networkidle')
     await page.waitForTimeout(3000)
 
-    // The one past booking under the default filter is the seeded February one.
-    const feb1 = new Date(new Date().getFullYear(), 1, 1).toLocaleDateString(
-      'en-US',
-      { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }
-    )
-    // The rendered row is the expansion's *header* item: it carries the full dates in the row's
-    // one line and the past marker (`header-class` in BookingExpansionItem.vue:3-6). The first
-    // `.q-item` matching the date is now the collapsed body's date row, which is hidden.
+    // A past booking is found by the marker it carries, not by a phrase: the row's header is now one
+    // line of facts — pets · start time · duration · state · note · price (`BookingItemContent.vue:21-40`)
+    // — and its dates live in the collapsed body, so a date-phrase search measured the wrong element.
+    // The past marker is the header's own tint (`BookingExpansionItem.vue:3-6`):
+    // `bg-$light-surface-container-high` in light, `dark:bg-$dark-surface-container-high` under
+    // `body--dark`, i.e. `--q-surface-container-high` in either scheme.
     const row = page
-      .locator('.q-expansion-item')
-      .filter({ hasText: feb1 })
+      .locator(
+        '.q-expansion-item .q-item[class*="bg-$light-surface-container-high"]'
+      )
       .first()
-      .locator('.q-item')
-      .first()
+    expect(
+      await row.count(),
+      'E-stop: no past booking on the first page of pending rows — ask, do not assert a negative'
+    ).toBeGreaterThan(0)
     await expect(row).toBeVisible({ timeout: 10000 })
 
-    const lightBg = await row.evaluate(
-      (el: Element) => getComputedStyle(el).backgroundColor
-    )
-    expect(lightBg, 'the past marker still paints in light mode').not.toBe(
+    const light = await row.evaluate((el: Element) => ({
+      bg: getComputedStyle(el).backgroundColor,
+      token: getComputedStyle(document.documentElement)
+        .getPropertyValue('--q-surface-container-high')
+        .trim()
+    }))
+    expect(light.bg, 'the past marker still paints in light mode').not.toBe(
       'rgba(0, 0, 0, 0)'
     )
 
@@ -260,10 +267,19 @@ test.describe('palette and contrast', () => {
     await page.waitForTimeout(800)
 
     const state = await row.evaluate((el: Element) => {
+      // The row's *words*, not its avatar glyph: the first section is the status icon, whose ink is
+      // the status tone (a dark fill in a dark scheme), not the row's text. The secondary ink the
+      // row actually uses is `--q-on-surface-variant` (`BookingItemContent.vue:35-37`).
+      const words =
+        (el.querySelector(
+          'span[class*="on-surface-variant"]'
+        ) as HTMLElement | null) ??
+        (el.querySelector(
+          '.q-item__section:not(.q-item__section--avatar)'
+        ) as HTMLElement | null) ??
+        el
       const bg = getComputedStyle(el).backgroundColor
-      const text = getComputedStyle(
-        el.querySelector('.q-item__section') ?? el
-      ).color
+      const text = getComputedStyle(words).color
       const lum = (c: string) => {
         const [r, g, b] = (c.match(/[\d.]+/g) ?? ['0', '0', '0']).map(Number)
         const f = (v: number) => {
@@ -273,14 +289,39 @@ test.describe('palette and contrast', () => {
         return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b)
       }
       const [l1, l2] = [lum(bg), lum(text)].sort((a, b) => b - a)
-      return { bg, text, ratio: (l1 + 0.05) / (l2 + 0.05) }
+      return {
+        bg,
+        text,
+        ratio: (l1 + 0.05) / (l2 + 0.05),
+        // The token the row declares for its own surface, and the ink it declares for its words.
+        surface: getComputedStyle(document.body)
+          .getPropertyValue('--q-surface-container-high')
+          .trim(),
+        ink: getComputedStyle(document.body)
+          .getPropertyValue('--q-on-surface-variant')
+          .trim()
+      }
     })
 
-    // Defect literals: the row stayed rgb(238,238,238) with rgb(195,198,207) text.
+    const toRgb = (hex: string) => {
+      const match = /#([0-9a-f]{6})/i.exec(hex)
+      if (!match) return hex
+      const n = parseInt(match[1], 16)
+      return `rgb(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255})`
+    }
+    // The defect literal: the row stayed rgb(238, 238, 238) under body--dark.
     expect(
       state.bg,
-      'past row must not stay light-grey rgb(238,238,238) under body--dark'
+      'past row must not keep its light surface under body--dark'
     ).not.toBe('rgb(238, 238, 238)')
+    expect(
+      state.bg,
+      `the past row paints --q-surface-container-high (${state.surface})`
+    ).toBe(toRgb(state.surface))
+    expect(
+      state.text,
+      `the row's words read --q-on-surface-variant (${state.ink})`
+    ).toBe(toRgb(state.ink))
     expect(
       state.ratio,
       `past row text ${state.text} on ${state.bg}`
@@ -296,22 +337,80 @@ test.describe('palette and contrast', () => {
       password: PROFILELESS_ADMIN.password
     })
 
-    // The profileless account has no contact people, so PetsPage renders its empty-state link.
-    await page.goto('/account/pets')
+    // The profileless account has no customer profile, so the band says where the prerequisite is:
+    // a `<router-link class="q-link">` to the customer page (`ContactPeoplePage.vue:23-28`). The
+    // pets page is not a case here any more — its empty band is a sentence with no anchor
+    // (`PetsPage.vue:29-34`).
+    await page.goto('/account/contactpeople')
     await page.waitForLoadState('networkidle')
     await page.waitForTimeout(2000)
-    const link = page.locator('a[href="/account/contactpeople"]')
+    const link = page.locator('.q-page a[href="/account/customer"]').first()
     await expect(link).toBeVisible({ timeout: 10000 })
 
     await page.evaluate(() => document.body.classList.add('body--dark'))
     await page.waitForTimeout(800)
-    const color = await link.evaluate(
-      (el: Element) => getComputedStyle(el).color
-    )
+
+    const state = await link.evaluate((el: Element) => {
+      // The token `.q-link` resolves to (`--q-primary`), and the ink measured against the first
+      // opaque surface above the link.
+      const parse = (value: string) => {
+        const m = value.match(/rgba?\(([^)]+)\)/)
+        if (!m) return null
+        const [r, g, b, a] = m[1].split(',').map(Number)
+        return { r, g, b, a: a ?? 1 }
+      }
+      const lum = (c: { r: number; g: number; b: number }) => {
+        const f = (v: number) => {
+          const s = v / 255
+          return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4
+        }
+        return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b)
+      }
+      const fg = parse(getComputedStyle(el).color)
+      let node: Element | null = el
+      let bg = { r: 0, g: 0, b: 0, a: 1 }
+      while (node) {
+        const candidate = parse(getComputedStyle(node).backgroundColor)
+        if (candidate && candidate.a > 0.9) {
+          bg = candidate
+          break
+        }
+        node = node.parentElement
+      }
+      const primary = getComputedStyle(document.body)
+        .getPropertyValue('--q-primary')
+        .trim()
+      const toRgb = (hex: string) => {
+        const m = /#([0-9a-f]{6})/i.exec(hex)
+        if (!m) return hex
+        const n = parseInt(m[1], 16)
+        return `rgb(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255})`
+      }
+      const [l1, l2] =
+        fg === null ? [1, 0] : [lum(fg), lum(bg)].sort((a, b) => b - a)
+      return {
+        color: getComputedStyle(el).color,
+        primary: toRgb(primary),
+        ratio: (l1 + 0.05) / (l2 + 0.05),
+        onSurface: getComputedStyle(document.body)
+          .getPropertyValue('--q-on-surface')
+          .trim()
+      }
+    })
+
     // Defect literal: the raw UA link computed rgb(0,0,238) on rgb(26,28,30).
-    expect(color, 'the link must wear a theme colour, not UA default').not.toBe(
-      'rgb(0, 0, 238)'
-    )
+    expect(
+      state.color,
+      'the link must wear a theme colour, not UA default'
+    ).not.toBe('rgb(0, 0, 238)')
+    expect(
+      state.color,
+      `the link reads the .q-link token --q-primary (${state.primary})`
+    ).toBe(state.primary)
+    expect(
+      state.ratio,
+      `the link's ${state.color} on the scheme's surface`
+    ).toBeGreaterThanOrEqual(4.5)
   })
 
   test('the configured source color reaches the semantic --q-* tokens', async ({

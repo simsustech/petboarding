@@ -18,19 +18,8 @@
       :line-height="30"
     />
 
-    <!-- Pets hang off the contact people the customer registered; without them the band says where
-         the prerequisite is instead of counting zero. -->
-    <section-band
-      v-else-if="!contactPeopleData?.length"
-      :title="lang.pet.title"
-    >
-      <div class="px-3 py-6 text-center text-[13px] text-on-surface-variant">
-        <router-link class="q-link" to="/account/contactpeople">{{
-          lang.pet.messages.addContactPeople
-        }}</router-link>
-      </div>
-    </section-band>
-
+    <!-- The list is the page: a missing contact person is not a missing pet, so the band never
+         stands between a customer and their first pet. -->
     <section-band v-else :title="lang.pet.title" :count="data?.length ?? 0">
       <div
         v-if="data?.length"
@@ -105,7 +94,6 @@ import { extend } from 'quasar'
 import { useQuasar } from 'quasar'
 
 import { EventBus } from 'quasar'
-import { useAccountGetContactPeopleQuery } from 'src/queries/account/contactperson.js'
 import { useAccountGetPetsQuery } from 'src/queries/account/pet.js'
 import { usePublicGetCategories } from 'src/queries/public.js'
 import {
@@ -124,12 +112,6 @@ bus.on('account-open-pets-create-dialog', () => {
 const lang = useLang()
 const $q = useQuasar()
 
-const {
-  contactPeople: contactPeopleData,
-  refetch: executeContactPeople,
-  status: contactPeopleStatus,
-  error: contactPeopleError
-} = useAccountGetContactPeopleQuery()
 const {
   pets: data,
   refetch: execute,
@@ -152,17 +134,13 @@ const { mutateAsync: updatePetMutation } = useAccountUpdatePetMutation()
  */
 const failedEntry = computed(() =>
   [
-    { status: contactPeopleStatus.value, error: contactPeopleError.value },
     { status: petsStatus.value, error: petsError.value },
     { status: categoriesStatus.value, error: categoriesError.value }
   ].find((entry) => entry.status === 'error')
 )
 const failed = computed(() => Boolean(failedEntry.value))
 const pending = computed(
-  () =>
-    contactPeopleStatus.value === 'pending' ||
-    petsStatus.value === 'pending' ||
-    categoriesStatus.value === 'pending'
+  () => petsStatus.value === 'pending' || categoriesStatus.value === 'pending'
 )
 const errorMessage = computed(() => {
   const error = failedEntry.value?.error
@@ -170,7 +148,6 @@ const errorMessage = computed(() => {
 })
 
 const retry = async () => {
-  await executeContactPeople()
   await executeCategories()
   await execute()
 }
@@ -265,7 +242,6 @@ const createPet: InstanceType<typeof PetForm>['$props']['onSubmit'] = async ({
 }
 
 onMounted(async () => {
-  await executeContactPeople()
   await executeCategories()
   await execute()
 })

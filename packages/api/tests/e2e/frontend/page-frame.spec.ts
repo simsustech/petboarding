@@ -83,6 +83,10 @@ const frame = (page) =>
       h1count: h1s.length,
       h1visible: h1s.filter(visible).length,
       inBand: h1s.some((el) => el.closest('.page-header')),
+      // The frame's type is Geist at every level (`vitrify.config.ts:219`, `--q-font-family: Geist,
+      // system-ui, sans-serif` on `body`): the page's title is the one element a conversion cannot
+      // leave on a fallback stack and still look converted.
+      font: h1s.length === 1 ? getComputedStyle(h1s[0]).fontFamily : '',
       flush: root ? root.classList.contains('q-page--flush') : null,
       padding: root ? getComputedStyle(root).paddingLeft !== '0px' : null
       // No legacy-type assertion here: the DOM also carries classes the kits emit for their own
@@ -100,6 +104,9 @@ const visit = async (page, routes) => {
     if (state.h1count !== 1) failures.push(`${route}: ${state.h1count} h1`)
     if (state.h1visible !== 1) failures.push(`${route}: h1 not visible`)
     if (state.flush !== true) failures.push(`${route}: q-page is padded`)
+    if (!state.font.startsWith('Geist')) {
+      failures.push(`${route}: h1 is not Geist (${state.font})`)
+    }
   }
   return failures
 }

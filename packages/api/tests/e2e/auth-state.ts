@@ -28,6 +28,7 @@ export const E2E_PASSWORD = 'qjiNWdT8L'
 export const E2E_ROLES = [
   'admin@petboarding.app',
   'admin-profileless@petboarding.app',
+  'manager@petboarding.app',
   'test1@petboarding.app'
 ]
 

@@ -83,6 +83,10 @@ export const employeeBookingRoutes = ({
     .input(z.object({ ids: z.number().array() }))
     .query(async ({ input }) => {
       const { ids } = input
+      // The labels page opens with nothing selected and asks for its (empty) id set: `findBookings`
+      // answers that with an error the client renders as 500, so the page's own first frame looked
+      // broken. An empty selection is a real request with an empty answer.
+      if (ids.length === 0) return []
       if (ids) {
         const bookings = findBookings({
           criteria: {

@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import type { Page } from '@playwright/test'
 import { initializePage, login } from '../setup'
 
 /**
@@ -10,6 +11,19 @@ import { initializePage, login } from '../setup'
  */
 
 const ADMIN = { email: 'admin@petboarding.app', password: 'qjiNWdT8L' }
+
+/** Names this run owns: the list pages paginate five at a time, and a shared name would
+ * resolve to another row's menu. */
+const RUN = Date.now()
+
+/** The row menu is per-row and named by the row, so an edit can never address someone else's
+ * entity (the categories spec once renamed the seeded `Small`). */
+const openRowMenu = async (page: Page, name: string) => {
+  await page
+    .getByRole('button', { name: `More options — ${name}`, exact: true })
+    .click()
+  await page.locator('.q-menu').last().waitFor({ state: 'visible' })
+}
 
 /** Every CRUD screen that renders through `ResourceScreen`, with the `h1` it must state. */
 const ROUTES: [route: string, title: string][] = [
@@ -77,6 +91,112 @@ test('the head band creates through the entity dialog', async ({ browser }) => {
     await expect(page.locator('.q-dialog'), route).toBeVisible()
     await page.keyboard.press('Escape')
   }
+})
+
+test('the kennels screen creates, edits and deletes a kennel', async ({
+  browser
+}) => {
+  const page = await initializePage({ browser })
+  await login({ page, email: ADMIN.email, password: ADMIN.password })
+  await page.setViewportSize({ width: 1440, height: 900 })
+
+  const name = `E2E kennel ${RUN}`
+  const renamed = `E2E kennel renamed ${RUN}`
+
+  await page.goto('/admin/configuration/kennels')
+  await page.waitForLoadState('networkidle')
+
+  // Create: a kennel belongs to a building, and the list states the building it was put in.
+  await page.getByRole('button', { name: 'Add', exact: true }).click()
+  const createDialog = page.locator('.q-dialog').last()
+  await expect(createDialog).toBeVisible()
+  await createDialog.getByLabel('Building').click()
+  await page
+    .locator('.q-menu:visible')
+    .getByRole('option', { name: /Main building/ })
+    .first()
+    .click()
+  await createDialog.getByLabel('Name').fill(name)
+  await createDialog.getByLabel('Description').fill('e2e kennel')
+  await createDialog.getByLabel('Capacity').fill('2')
+  await createDialog.getByLabel('Order').fill('20')
+  await createDialog.locator('text=Submit').click()
+
+  const row = page.locator('[data-kennel-name]', { hasText: name })
+  await expect(row).toHaveCount(1, { timeout: 15000 })
+  await expect(row).toHaveText(name)
+
+  // Edit: the rename has to reach the row the list reads back from the API.
+  await openRowMenu(page, name)
+  await page.locator('.q-menu').last().getByTestId('edit-button').click()
+  const updateDialog = page.locator('.q-dialog').last()
+  await expect(updateDialog).toBeVisible()
+  await updateDialog.getByLabel('Name').fill(renamed)
+  await updateDialog.locator('text=Submit').click()
+
+  const renamedRow = page.locator('[data-kennel-name]', { hasText: renamed })
+  await expect(renamedRow).toHaveCount(1, { timeout: 15000 })
+  await expect(
+    page.locator('[data-kennel-name]', { hasText: name })
+  ).toHaveCount(0)
+
+  // Delete: the row leaves the list.
+  await openRowMenu(page, renamed)
+  await page.locator('.q-menu').last().getByTestId('delete-button').click()
+  const confirm = page.locator('.q-dialog').last()
+  await expect(confirm).toBeVisible()
+  await confirm.getByRole('button', { name: 'OK', exact: true }).click()
+
+  await expect(
+    page.locator('[data-kennel-name]', { hasText: renamed })
+  ).toHaveCount(0, { timeout: 15000 })
+})
+
+test('the daycare subscription screen creates, edits and deletes a pack', async ({
+  browser
+}) => {
+  const page = await initializePage({ browser })
+  await login({ page, email: ADMIN.email, password: ADMIN.password })
+  await page.setViewportSize({ width: 1440, height: 900 })
+
+  const description = `E2E pack ${RUN}`
+  const renamed = `E2E pack renamed ${RUN}`
+
+  await page.goto('/admin/configuration/daycaresubscriptions')
+  await page.waitForLoadState('networkidle')
+
+  await page.getByRole('button', { name: 'Add', exact: true }).click()
+  const createDialog = page.locator('.q-dialog').last()
+  await expect(createDialog).toBeVisible()
+  await createDialog.getByLabel('Description').fill(description)
+  await createDialog.getByLabel('Number of days').fill('7')
+  // The validity period is three nested number fields, named by the unit they count.
+  await createDialog.getByPlaceholder('months').fill('1')
+  await createDialog.getByPlaceholder('days').fill('0')
+  await createDialog.getByLabel('Price').fill('175')
+  await createDialog.locator('text=Submit').click()
+
+  // The row states what the pack is worth: its description and the number of days it grants.
+  const row = page.locator('.q-item', { hasText: description }).first()
+  await expect(row).toBeVisible({ timeout: 15000 })
+  await expect(row).toContainText('7 days')
+
+  await openRowMenu(page, description)
+  await page.locator('.q-menu').last().getByTestId('edit-button').click()
+  const updateDialog = page.locator('.q-dialog').last()
+  await expect(updateDialog).toBeVisible()
+  await updateDialog.getByLabel('Description').fill(renamed)
+  await updateDialog.locator('text=Submit').click()
+
+  await expect(page.getByText(renamed).first()).toBeVisible({ timeout: 15000 })
+
+  await openRowMenu(page, renamed)
+  await page.locator('.q-menu').last().getByTestId('delete-button').click()
+  const confirm = page.locator('.q-dialog').last()
+  await expect(confirm).toBeVisible()
+  await confirm.getByRole('button', { name: 'OK', exact: true }).click()
+
+  await expect(page.getByText(renamed)).toHaveCount(0, { timeout: 15000 })
 })
 
 test('a failed request renders the error state with a retry', async ({

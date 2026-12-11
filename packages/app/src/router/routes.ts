@@ -32,10 +32,13 @@ const routes: RouteRecordRaw[] = [
       },
       {
         path: 'redirect',
-        name: redirectRouteKey,
         children: [
           {
+            // The name belongs to the record that renders, not to the wrapper: a name on a parent
+            // whose only child is `path: ''` made vue-router warn on every page (R0103) that using
+            // that name would not render the expected child.
             path: '',
+            name: redirectRouteKey,
             component: () => import('../pages/RedirectPage.vue')
           },
           {
@@ -423,6 +426,8 @@ const routes: RouteRecordRaw[] = [
   },
   {
     path: '/print',
+    // The sheets read the staff's own data, so the tree carries the same gate as `/employee`.
+    meta: { role: 'employee' },
     component: () => import('../layouts/PrintLayout.vue'),
     children: [
       {

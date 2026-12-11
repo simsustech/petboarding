@@ -990,6 +990,26 @@ kan annuleringskosten factureren in de gevallen die de klant publiceert.`
       password: await hashPassword('qjiNWdT8L')
     })
     .execute()
+
+  // The rail admits `manager`/`intern` to `/employee`; a seeded manager is what lets a spec prove
+  // the API answers that role instead of refusing it with UNAUTHORIZED.
+  const [manager] = await db
+    .insertInto('accounts')
+    .values({
+      email: 'manager@petboarding.app',
+      roles: `["manager"]`
+    })
+    .returning('id')
+    .execute()
+
+  await db
+    .insertInto('authenticationMethods')
+    .values({
+      accountId: manager.id,
+      provider: 'native',
+      password: await hashPassword('qjiNWdT8L')
+    })
+    .execute()
 }
 
 seed()

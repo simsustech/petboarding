@@ -10,6 +10,7 @@ import { vaccination } from '../../zod/vaccination.js'
 import sharp from 'sharp'
 import { subYears } from 'date-fns'
 import {
+  deletePet,
   findPet,
   findPets,
   searchPets,
@@ -212,6 +213,19 @@ export const employeePetRoutes = ({
       }
 
       throw new TRPCError({ code: 'BAD_REQUEST' })
+    }),
+  // The Pets page's delete control belongs to the person looking at the record, not to the
+  // administrator role: an employee without `administrator` used to get UNAUTHORIZED here.
+  deletePet: procedure
+    .input(
+      z.object({
+        id: z.number()
+      })
+    )
+    .mutation(async ({ input }) => {
+      if (!input.id) throw new TRPCError({ code: 'BAD_REQUEST' })
+      await deletePet(input.id)
+      return true
     }),
   createVaccination: procedure
     .input(vaccination)

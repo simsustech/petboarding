@@ -64,6 +64,7 @@ import PageState from 'src/components/States/PageState.vue'
 import SectionBand from 'src/components/shell/SectionBand.vue'
 import { useAdminSlimfactHealthCheckQuery } from 'src/queries/admin/slimfact.js'
 import { useLang } from 'src/lang/index.js'
+import { INTEGRATION_NAMES } from 'src/configuration.js'
 
 /** The health check's own vocabulary: not deployed, not linked, or linked. */
 const NOT_CONFIGURED = 'BAD_REQUEST'
@@ -109,7 +110,7 @@ const integrations = computed(() => {
       : lang.value.integrations.connected
   return [
     {
-      name: 'SlimFact',
+      name: INTEGRATION_NAMES.slimfact,
       icon: 'i-mdi-swap-horizontal',
       state,
       needsLink: notLinked.value || renewSoon.value

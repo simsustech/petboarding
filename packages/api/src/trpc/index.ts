@@ -25,8 +25,16 @@ const isAdministrator = t.middleware(({ next, ctx }) => {
     ctx
   })
 })
+// `manager` and `intern` read the employee set in the rail (`navigation/destinations.ts`), so the
+// employee procedures answer them instead of refusing a destination the shell renders.
+const EMPLOYEE_ROLES: string[] = [
+  PETBOARDING_ACCOUNT_ROLES.EMPLOYEE,
+  PETBOARDING_ACCOUNT_ROLES.MANAGER,
+  PETBOARDING_ACCOUNT_ROLES.INTERN
+]
 const isEmployee = t.middleware(({ next, ctx }) => {
-  if (!ctx.account?.roles?.includes(PETBOARDING_ACCOUNT_ROLES.EMPLOYEE)) {
+  const roles = ctx.account?.roles ?? []
+  if (!roles.some((role) => EMPLOYEE_ROLES.includes(role))) {
     throw new TRPCError({ code: 'UNAUTHORIZED' })
   }
   return next({

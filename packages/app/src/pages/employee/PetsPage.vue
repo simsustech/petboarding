@@ -176,8 +176,10 @@ import {
   useEmployeeListPetsQuery
 } from 'src/queries/employee/pet.js'
 import { usePublicGetCategories } from 'src/queries/public.js'
-import { useEmployeeUpdatePetMutation } from 'src/mutations/employee/pet.js'
-import { useAdminDeletePetMutation } from 'src/mutations/admin/pet.js'
+import {
+  useEmployeeDeletePetMutation,
+  useEmployeeUpdatePetMutation
+} from 'src/mutations/employee/pet.js'
 import {
   useEmployeeCreateVaccinationMutation,
   useEmployeeUpdateVaccinationMutation
@@ -241,7 +243,7 @@ const retryAll = async () => {
   await Promise.all([execute(), listQuery.refetch(), executeCategories()])
 }
 const { mutateAsync: updatePetMutation } = useEmployeeUpdatePetMutation()
-const { mutateAsync: deletePetMutation } = useAdminDeletePetMutation()
+const { mutateAsync: deletePetMutation } = useEmployeeDeletePetMutation()
 const { mutateAsync: createVaccinationMutation } =
   useEmployeeCreateVaccinationMutation()
 const { mutateAsync: updateVaccinationMutation } =

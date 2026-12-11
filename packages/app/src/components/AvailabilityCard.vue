@@ -1,24 +1,45 @@
 <template>
-  <q-card>
-    <q-card-section>
-      <div class="row justify-center items-center">
-        {{ lang.availability.title }}
+  <!-- The availability card was the last Quasar card in the app: a tinted banner, a section inside
+       a section. It is a band now, like every other section — head row with the title and the
+       information control, rows below, and the footnote in body size with a link in the theme's
+       own colour instead of the browser's blue. -->
+  <section
+    class="border border-solid border-[var(--q-outline-variant)] rounded-[3px] overflow-hidden"
+  >
+    <div
+      class="flex items-center gap-2 px-3 min-h-[34px] bg-[var(--q-surface-container-low)] border-b border-[var(--q-outline-variant)]"
+    >
+      <h2 class="min-w-0 truncate">{{ lang.availability.title }}</h2>
+      <div class="ml-auto flex items-center gap-1">
         <q-btn
           icon="i-mdi-info"
           flat
+          dense
+          round
+          class="min-h-44px min-w-44px"
           color="primary"
           :aria-label="lang.information.title"
           @click="openDialog"
         />
       </div>
-      <div class="row justify-center items-center">
-        <q-btn-toggle v-model="toggle" :options="buttonOptions" />
-      </div>
+    </div>
 
-      <div class="row justify-center items-center">
+    <div class="flex flex-col gap-3 p-3">
+      <q-btn-toggle
+        v-model="toggle"
+        :options="buttonOptions"
+        spread
+        no-caps
+        unelevated
+        toggle-color="secondary"
+        toggle-text-color="on-secondary"
+        text-color="on-surface-variant"
+      />
+
+      <div class="flex justify-center">
         <date-picker
           v-model="dateRange"
-          :class="['col-12 q-mt-md', { 'range-empty': rangeEmpty }]"
+          :class="['col-12', { 'range-empty': rangeEmpty }]"
           :style="rangeEmpty ? hintStyle : undefined"
           :periods="unavailablePeriods"
           :range="toggle === 'boarding'"
@@ -26,24 +47,29 @@
           first-day-of-week="1"
         />
       </div>
-    </q-card-section>
-    <q-card-section>
-      {{ lang.availability.messages.doesNotApplyToApprovedBookings }}
-      <br />
-      <router-link class="q-link" to="/account/bookings">{{
-        lang.availability.messages.addBooking
-      }}</router-link>
-    </q-card-section>
-  </q-card>
+
+      <p
+        class="m-0 text-[var(--q-body-small-size)] leading-[1.5] text-[var(--q-on-surface-variant)]"
+      >
+        {{ lang.availability.messages.doesNotApplyToApprovedBookings }}
+        <router-link class="q-link" to="/account/bookings">{{
+          lang.availability.messages.addBooking
+        }}</router-link>
+      </p>
+    </div>
+  </section>
+
   <responsive-dialog
     ref="dialogRef"
     padding
     :icons="{ close: 'i-mdi-close' }"
     display
   >
-    <a>
+    <p
+      class="m-0 text-[var(--q-body-small-size)] text-[var(--q-on-surface-variant)]"
+    >
       {{ lang.availability.messages.doesNotApplyToApprovedBookings }}
-    </a>
+    </p>
     <periods-list v-if="periods" :model-value="periods" bordered />
   </responsive-dialog>
 </template>
@@ -142,22 +168,3 @@ const options = (date: string) => {
   )
 }
 </script>
-
-<style scoped>
-/* App content injected into Quasar's date header (`--availability-hint`), keyed off
-   this app's own `.range-empty` state — nothing generic to migrate. */
-.range-empty :deep(.q-date__header-title-label),
-.range-empty :deep(.q-date__header-subtitle) {
-  display: none;
-}
-.range-empty :deep(.q-date__header) {
-  position: relative;
-  min-height: 2.5rem;
-}
-.range-empty :deep(.q-date__header)::after {
-  content: var(--availability-hint);
-  font-size: 0.95rem;
-  font-weight: 500;
-  color: var(--q-on-primary, #fff);
-}
-</style>

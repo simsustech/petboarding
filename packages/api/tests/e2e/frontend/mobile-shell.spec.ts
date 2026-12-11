@@ -58,16 +58,75 @@ test.describe('mobile shell at 375px', () => {
     await page.context().close()
   })
 
-  test('the drawer does not cover the content', async ({ browser }) => {
+  /**
+   * The phone rail is Quasar's own overlay: it is *over* the page it overlays, never a column that
+   * squeezes it. Below the rail's breakpoint (1023) Quasar adds `q-drawer--on-top`
+   * (`QDrawer.js:325`), so an open rail dims and covers the page instead of shrinking it, and the
+   * page keeps its width whether the rail is open or shut.
+   *
+   * The old assertion read "the shell has one drawer, hidden" — the phone has two (the rail and the
+   * context column, `MainLayout.vue:48-112`) and the design says so.
+   */
+  test('the rail opens as an overlay and the page keeps its width', async ({
+    browser
+  }) => {
     const page = await initializePage({ browser })
     await page.setViewportSize({ width: MOBILE.width, height: MOBILE.height })
     await login({ page, email: ADMIN.email, password: ADMIN.password })
 
-    // Closed: off-canvas + visibility:hidden, no scrim. The shell renders two drawers — the
-    // rail (`--left`, the one the menu button toggles) and the context column (`--right`) — so
-    // the assertion names the rail instead of resolving to both.
-    await expect(page.locator('.q-drawer--left')).toBeHidden()
-    await expect(page.locator('.q-drawer__backdrop')).toBeHidden()
+    // The drawer element exists before the shell has hydrated, and a click on the bar's control
+    // during hydration is swallowed: wait for the rail's own rows to exist first (measured: the
+    // drawer then opens from x=-232 to x=0).
+    await expect(page.locator('.raster-rail__dest').first()).toBeAttached({
+      timeout: 20_000
+    })
+    const rail = page.locator('.q-drawer--left')
+    await expect(rail).toBeHidden()
+    // Two drawers, so two backdrops; the rail's is the first declared (`MainLayout.vue:47` before :104).
+    await expect(page.locator('.q-drawer__backdrop').first()).toBeHidden()
+
+    const readWidth = () =>
+      page.evaluate(() =>
+        Math.round(
+          document.querySelector('.q-page-container')!.getBoundingClientRect()
+            .width
+        )
+      )
+    const closedWidth = await readWidth()
+
+    // Open it the only way a phone can: the bar's own control. Under a parallel suite the first
+    // click can land while the shell is still hydrating and be swallowed (it passes alone and
+    // failed in the seven-file run), so the toggle is pressed until the drawer answers — a second
+    // press when the first worked closes it again, so each attempt is followed by a visibility read.
+    await expect(page.locator('.shell-menu-button').first()).toHaveClass(
+      /q-btn--actionable/,
+      { timeout: 20_000 }
+    )
+    for (let attempt = 0; attempt < 3; attempt++) {
+      await page.locator('.shell-menu-button').first().click()
+      if (await rail.isVisible().catch(() => false)) break
+      await page.waitForTimeout(1200)
+    }
+    await expect(rail).toBeVisible({ timeout: 10_000 })
+    await expect(rail).toHaveClass(/q-drawer--on-top/)
+
+    const withDrawerOpen = await readWidth()
+    expect(
+      withDrawerOpen,
+      `an overlay rail changed the page width (${closedWidth} → ${withDrawerOpen})`
+    ).toBeGreaterThanOrEqual(closedWidth - 1)
+
+    // Shut it again by dismissing the overlay (Quasar's backdrop, which is what a thumb taps).
+    await page
+      .locator('.q-drawer__backdrop')
+      .first()
+      .click({ position: { x: 340, y: 300 } })
+    await expect(rail).toBeHidden({ timeout: 10000 })
+    await expect(page.locator('.q-drawer__backdrop').first()).toBeHidden()
+    expect(
+      await readWidth(),
+      'closing the rail did not restore the page width'
+    ).toBeGreaterThanOrEqual(closedWidth - 1)
     await page.context().close()
   })
 
@@ -139,6 +198,43 @@ test.describe('mobile shell at 375px', () => {
       expect(control.h, `${control.cls} at 375px`).toBeGreaterThanOrEqual(44)
     }
     await page.context().close()
+  })
+})
+
+test.describe('sign out from the phone shell', () => {
+  test('signing out returns the shell to the Login state', async ({
+    browser
+  }) => {
+    const page = await initializePage({ browser })
+    await page.setViewportSize({ width: MOBILE.width, height: MOBILE.height })
+    await login({ page, email: ADMIN.email, password: ADMIN.password })
+
+    // The user menu is the only sign-out affordance in the shell; on a phone it sits in the
+    // toolbar, next to the more-menu.
+    const userMenu = page
+      .locator('.q-header')
+      .getByRole('button', { name: 'Account', exact: true })
+    await expect(userMenu).toBeVisible({ timeout: 15000 })
+    await userMenu.click()
+    await page.getByText('Sign out', { exact: true }).click()
+
+    // The outcome: the shell is signed out — the menu is gone and the Login entry is back. The
+    // sign-out goes through the provider's end-session endpoint, so the shell is re-entered
+    // rather than assumed.
+    await expect(userMenu).toHaveCount(0, { timeout: 30000 })
+    await page.goto('/')
+    await expect(page.locator('text=Login').first()).toBeVisible({
+      timeout: 30000
+    })
+    await expect(userMenu).toHaveCount(0, { timeout: 15000 })
+
+    // And a reload does not bring the session back: the saved state is replayed once per tab, and
+    // the sign-out cleared what the client held.
+    await page.reload()
+    await expect(page.locator('text=Login').first()).toBeVisible({
+      timeout: 15000
+    })
+    await expect(userMenu).toHaveCount(0, { timeout: 15000 })
   })
 })
 

@@ -1,12 +1,10 @@
 <template>
-  <!-- Always rendered: a customer with no pets is exactly who needs the button most. It is
-       disabled until there is a pet to book, and its label says which prerequisite is missing
-       so the reason reaches a screen reader too. -->
+  <!-- Always offered: a customer with no pets is exactly who needs it most, and its label names
+       the missing prerequisite. `BookingsPage.vue` routes that click to the pets page. -->
   <navigation-rail-fabs
     :bus-emits="busEmits"
     :icons="icons"
     type="add"
-    :disable="!pets?.length"
     :add-label="addLabel"
     :seek-attention="!!pets?.length && !bookings?.length"
   />

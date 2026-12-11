@@ -144,6 +144,15 @@ export interface PETBOARDING_CLIENT_CONFIGURATION {
   SUPPORT_EMAIL?: string
   THEME_COLORS?: QuasarTheme['colors']
 }
+
+/**
+ * The name a person reads for each integration. The route segment and the config key are the
+ * machine's spelling (`slimfact`); the integrations page and the callback page read this one map so
+ * a service is never named two ways.
+ */
+export const INTEGRATION_NAMES: Record<string, string> = {
+  slimfact: 'SlimFact'
+}
 export const BOOKING_ICON = ref({
   approved: 'i-mdi-check',
   rejected: 'i-mdi-block',

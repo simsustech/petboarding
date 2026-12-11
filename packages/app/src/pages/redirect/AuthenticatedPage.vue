@@ -10,10 +10,18 @@ export default {
 }
 </script>
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useRoute } from 'vue-router'
-import { ref } from 'vue'
+import { INTEGRATION_NAMES } from '../../configuration.js'
+import { useLang } from '../../lang/index.js'
 
 const route = useRoute()
+const lang = useLang()
 
-const service = ref(route.path.split('/').at(-1))
+// The last path segment is the integration's key (`slimfact`), a slug nobody reads. The sentence
+// names the service the way the integrations page does, and an unknown key names no service.
+const service = computed(() => {
+  const key = route.path.split('/').at(-1) ?? ''
+  return INTEGRATION_NAMES[key] ?? lang.value.integrations.title
+})
 </script>

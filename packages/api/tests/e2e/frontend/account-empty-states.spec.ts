@@ -75,6 +75,16 @@ test.describe('profileless account pages', () => {
       await page.goto(route)
       await page.waitForLoadState('networkidle')
       await page.waitForTimeout(1500)
+      // The restored frame, not the old padding page: one `h1` in the head band and a section band
+      // that states the empty state instead of an empty card.
+      await expect(
+        page.locator('h1'),
+        `${route} must own exactly one h1 in its head band`
+      ).toHaveCount(1)
+      await expect(
+        page.locator('section h2').first(),
+        `${route} must render its state as a section band`
+      ).toBeVisible({ timeout: 10000 })
       await expect(
         page.locator('.q-notification', { hasText: 'BAD_REQUEST' }),
         `${route} must not raise a BAD_REQUEST toast`

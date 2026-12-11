@@ -1,4 +1,4 @@
-import type { Booking } from '@petboarding/api/zod'
+import type { Booking, BookingService } from '@petboarding/api/zod'
 import { useMutation } from '@pinia/colada'
 import { trpc } from '../../trpc.js'
 
@@ -33,6 +33,16 @@ export const useEmployeeCancelBookingMutation = () => {
 export const useEmployeeUpdateBookingInvoiceMutation = () => {
   const { ...rest } = useMutation({
     mutation: (id: number) => trpc.employee.updateBookingInvoice.mutate({ id })
+  })
+  return {
+    ...rest
+  }
+}
+
+export const useEmployeeUpdateBookingServiceMutation = () => {
+  const { ...rest } = useMutation({
+    mutation: (bookingService: BookingService) =>
+      trpc.employee.updateBookingService.mutate(bookingService)
   })
   return {
     ...rest

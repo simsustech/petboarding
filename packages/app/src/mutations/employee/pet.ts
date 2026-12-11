@@ -78,3 +78,12 @@ export const useEmployeeDeleteAlert = () => {
     ...rest
   }
 }
+
+export const useEmployeeDeletePetMutation = () => {
+  const { ...rest } = useMutation({
+    mutation: ({ id }: { id: number }) => trpc.employee.deletePet.mutate({ id })
+  })
+  return {
+    ...rest
+  }
+}
