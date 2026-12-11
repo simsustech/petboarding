@@ -25,6 +25,7 @@ const lang: Language = {
   boarding: 'Pension',
   update: 'Update',
   page: 'Pagina',
+  print: 'Afdrukken',
   next: 'Volgende',
   previous: 'Vorige',
   more: 'Meer',
@@ -688,6 +689,7 @@ const lang: Language = {
       free: 'Vrij',
       freeSummary: '{free} van {total} vrij',
       noKennels: 'Geen kennels in dit gebouw.',
+      noBuildings: 'Nog geen gebouwen.',
       assignDone: '{pet} geplaatst in {kennel}.',
       assignFailed: 'Kon dit huisdier niet plaatsen. Er is niets gewijzigd.'
     },
@@ -735,7 +737,21 @@ const lang: Language = {
     emptyBookings: 'Nog geen boekingen.',
     emptyContactPeople: 'Nog geen contactpersonen.',
     noResults: 'Hier staat nog niets.',
-    deleteFailed: 'Verwijderen is mislukt. Er is niets gewijzigd.'
+    deleteFailed: 'Verwijderen is mislukt. Er is niets gewijzigd.',
+    saveFailed: 'Opslaan is mislukt. Er is niets gewijzigd.',
+    cancelFailed: 'Annuleren is mislukt. Er is niets gewijzigd.',
+    prerequisitePets: 'Voeg eerst een dier toe — dit heeft er een nodig.',
+    prerequisiteCustomer: 'Vul eerst je gegevens in — dit heeft ze nodig.',
+    prerequisiteContactPerson:
+      'Voeg eerst een contactpersoon toe — dit heeft er een nodig.',
+    savedCustomer: 'Je gegevens zijn opgeslagen.',
+    savedContactPerson: 'Contactpersoon opgeslagen.',
+    savedPet: 'Dier opgeslagen.',
+    savedBooking: 'Boeking opgeslagen.',
+    cancelledBooking: 'Boeking geannuleerd.',
+    savedDaycare: 'Opvangdata opgeslagen.',
+    cancelledDaycare: 'Opvangdata geannuleerd.',
+    purchaseStarted: 'Aankoop van het abonnement gestart.'
   },
 
   administration: { title: 'Administratie' },

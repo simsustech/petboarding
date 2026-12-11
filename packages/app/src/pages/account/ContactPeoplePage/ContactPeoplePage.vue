@@ -90,6 +90,7 @@ import SectionBand from '../../../components/shell/SectionBand.vue'
 import PageState from '../../../components/States/PageState.vue'
 import { useLang } from '../../../lang/index.js'
 import { extend } from 'quasar'
+import { useQuasar } from 'quasar'
 import { EventBus } from 'quasar'
 import { useAccountGetCustomerQuery } from 'src/queries/account/customer.js'
 import { useAccountGetContactPeopleQuery } from 'src/queries/account/contactperson.js'
@@ -107,6 +108,7 @@ bus.on('account-open-contact-people-create-dialog', () => {
 })
 
 const lang = useLang()
+const $q = useQuasar()
 
 const {
   customer: customerData,
@@ -206,8 +208,15 @@ const updateContactPerson: InstanceType<
 
     done()
     await execute()
+    $q.notify({
+      type: 'positive',
+      message: lang.value.listPages.savedContactPerson
+    })
   } catch (e) {
-    console.error(e)
+    $q.notify({
+      type: 'negative',
+      message: lang.value.listPages.saveFailed
+    })
   }
 }
 
@@ -221,8 +230,15 @@ const createContactPerson: InstanceType<
 
     done()
     await execute()
+    $q.notify({
+      type: 'positive',
+      message: lang.value.listPages.savedContactPerson
+    })
   } catch (e) {
-    console.error(e)
+    $q.notify({
+      type: 'negative',
+      message: lang.value.listPages.saveFailed
+    })
   }
 }
 

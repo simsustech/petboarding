@@ -25,6 +25,7 @@ const lang: Language = {
   boarding: 'Boarding',
   update: 'Update',
   page: 'Page',
+  print: 'Print',
   next: 'Next',
   previous: 'Previous',
   more: 'More',
@@ -675,6 +676,7 @@ const lang: Language = {
       free: 'Free',
       freeSummary: '{free} of {total} free',
       noKennels: 'No kennels in this building.',
+      noBuildings: 'No buildings yet.',
       assignDone: '{pet} placed in {kennel}.',
       assignFailed: 'Could not place this pet. Nothing was changed.'
     },
@@ -720,7 +722,20 @@ const lang: Language = {
     emptyBookings: 'No bookings yet.',
     emptyContactPeople: 'No contact people yet.',
     noResults: 'Nothing here yet.',
-    deleteFailed: 'Deleting failed. Nothing was changed.'
+    deleteFailed: 'Deleting failed. Nothing was changed.',
+    saveFailed: 'Saving failed. Nothing was changed.',
+    cancelFailed: 'Cancelling failed. Nothing was changed.',
+    prerequisitePets: 'Add a pet first — this needs one.',
+    prerequisiteCustomer: 'Add your details first — this needs them.',
+    prerequisiteContactPerson: 'Add a contact person first — this needs one.',
+    savedCustomer: 'Your details were saved.',
+    savedContactPerson: 'Contact person saved.',
+    savedPet: 'Pet saved.',
+    savedBooking: 'Booking saved.',
+    cancelledBooking: 'Booking cancelled.',
+    savedDaycare: 'Daycare dates saved.',
+    cancelledDaycare: 'Daycare dates cancelled.',
+    purchaseStarted: 'Subscription purchase started.'
   },
 
   administration: { title: 'Administration' },

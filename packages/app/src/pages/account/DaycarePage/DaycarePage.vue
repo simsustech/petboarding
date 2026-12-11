@@ -23,9 +23,8 @@
           >
             <q-icon
               name="i-mdi-warning"
-              color="warning"
+              class="shrink-0 text-[var(--q-icon-standby)]"
               size="20px"
-              class="shrink-0"
             />
             <span class="notice__text">{{
               lang.information.messages.missingVaccinations
@@ -40,9 +39,8 @@
           >
             <q-icon
               name="i-mdi-warning"
-              color="warning"
+              class="shrink-0 text-[var(--q-icon-standby)]"
               size="20px"
-              class="shrink-0"
             />
             <span class="notice__text">{{
               lang.customerDaycareSubscription.messages
@@ -134,7 +132,8 @@
               <q-btn
                 v-show="selectedEvents.length"
                 :label="lang.daycare.messages.cancelSelected"
-                color="red"
+                outline
+                class="text-[var(--q-icon-canceled)]"
                 @click="cancelDaycareDates"
               />
             </div>
@@ -410,7 +409,6 @@ const createDaycare: InstanceType<
     await executeCustomerDaycareSubscriptions()
   } catch (e) {
     // 2b: show error without closing dialog
-    console.error(e)
     $q.notify({
       type: 'negative',
       message:
@@ -456,8 +454,15 @@ const confirmCancel = (ids: number[]) => {
 
       await execute()
       selectedEvents.value = []
+      $q.notify({
+        type: 'positive',
+        message: lang.value.listPages.cancelledDaycare
+      })
     } catch (e) {
-      console.error(e)
+      $q.notify({
+        type: 'negative',
+        message: lang.value.listPages.cancelFailed
+      })
     }
   })
 }
@@ -511,10 +516,17 @@ const onPurchaseCustomerDaycareSubscription = async ({
   try {
     const result = await createCustomerDaycareSubscriptionMutation(data)
 
+    $q.notify({
+      type: 'positive',
+      message: lang.value.listPages.purchaseStarted
+    })
     if (result?.checkoutUrl) window.location.href = result.checkoutUrl
     done()
   } catch (e) {
-    console.error(e)
+    $q.notify({
+      type: 'negative',
+      message: lang.value.listPages.saveFailed
+    })
   }
 }
 

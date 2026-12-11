@@ -23,9 +23,8 @@
           >
             <q-icon
               name="i-mdi-warning"
-              color="warning"
+              class="shrink-0 text-[var(--q-icon-standby)]"
               size="20px"
-              class="shrink-0"
             />
             <span class="notice__text">{{
               lang.information.messages.missingVaccinations
@@ -311,8 +310,15 @@ const updateBooking: InstanceType<
 
     done()
     await execute()
+    $q.notify({
+      type: 'positive',
+      message: lang.value.listPages.savedBooking
+    })
   } catch (e) {
-    console.error(e)
+    $q.notify({
+      type: 'negative',
+      message: lang.value.listPages.saveFailed
+    })
   }
 }
 
@@ -328,8 +334,15 @@ const cancelBooking: InstanceType<
 
       done()
       await execute()
+      $q.notify({
+        type: 'positive',
+        message: lang.value.listPages.cancelledBooking
+      })
     } catch (e) {
-      console.error(e)
+      $q.notify({
+        type: 'negative',
+        message: lang.value.listPages.cancelFailed
+      })
     }
   }
 }
@@ -350,7 +363,10 @@ const createBooking: InstanceType<
 
     await execute()
   } catch (e) {
-    console.error(e)
+    $q.notify({
+      type: 'negative',
+      message: lang.value.listPages.saveFailed
+    })
   }
 }
 

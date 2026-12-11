@@ -23,6 +23,7 @@ export interface Language {
   boarding: string
   update: string
   page: string
+  print: string
   next: string
   previous: string
   more: string
@@ -633,6 +634,7 @@ export interface Language {
       free: string
       freeSummary: string
       noKennels: string
+      noBuildings: string
       assignDone: string
       assignFailed: string
     }
@@ -677,6 +679,19 @@ export interface Language {
     emptyContactPeople: string
     noResults: string
     deleteFailed: string
+    saveFailed: string
+    cancelFailed: string
+    prerequisitePets: string
+    prerequisiteCustomer: string
+    prerequisiteContactPerson: string
+    savedCustomer: string
+    savedContactPerson: string
+    savedPet: string
+    savedBooking: string
+    cancelledBooking: string
+    savedDaycare: string
+    cancelledDaycare: string
+    purchaseStarted: string
   }
 
   administration: { title: string }

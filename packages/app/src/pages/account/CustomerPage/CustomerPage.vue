@@ -70,6 +70,7 @@ import SectionBand from '../../../components/shell/SectionBand.vue'
 import PageState from '../../../components/States/PageState.vue'
 import { inject } from 'vue'
 import { EventBus } from 'quasar'
+import { useQuasar } from 'quasar'
 import { useLang } from '../../../lang/index.js'
 import { useAccountGetCustomerQuery } from '../../../queries/account/customer.js'
 import {
@@ -92,6 +93,7 @@ bus.on('account-open-customer-update-dialog', () => {
 })
 
 const lang = useLang()
+const $q = useQuasar()
 const {
   customer: customerData,
   refetch: executeCustomer,
@@ -164,8 +166,15 @@ const updateCustomer: InstanceType<
 
     done()
     await executeCustomer()
+    $q.notify({
+      type: 'positive',
+      message: lang.value.listPages.savedCustomer
+    })
   } catch (e) {
-    console.error(e)
+    $q.notify({
+      type: 'negative',
+      message: lang.value.listPages.saveFailed
+    })
   }
 }
 
@@ -181,8 +190,15 @@ const createCustomer: InstanceType<
 
     done()
     await executeCustomer()
+    $q.notify({
+      type: 'positive',
+      message: lang.value.listPages.savedCustomer
+    })
   } catch (e) {
-    console.error(e)
+    $q.notify({
+      type: 'negative',
+      message: lang.value.listPages.saveFailed
+    })
   }
 }
 

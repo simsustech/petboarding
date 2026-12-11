@@ -96,6 +96,7 @@ import SectionBand from '../../../components/shell/SectionBand.vue'
 import PageState from '../../../components/States/PageState.vue'
 import { useLang } from '../../../lang/index.js'
 import { extend } from 'quasar'
+import { useQuasar } from 'quasar'
 
 import { EventBus } from 'quasar'
 import { useAccountGetContactPeopleQuery } from 'src/queries/account/contactperson.js'
@@ -115,6 +116,7 @@ bus.on('account-open-pets-create-dialog', () => {
 })
 
 const lang = useLang()
+const $q = useQuasar()
 
 const {
   contactPeople: contactPeopleData,
@@ -219,8 +221,15 @@ const updatePet: InstanceType<typeof PetForm>['$props']['onSubmit'] = async ({
 
     done()
     await execute()
+    $q.notify({
+      type: 'positive',
+      message: lang.value.listPages.savedPet
+    })
   } catch (e) {
-    console.error(e)
+    $q.notify({
+      type: 'negative',
+      message: lang.value.listPages.saveFailed
+    })
   }
 }
 
@@ -235,8 +244,15 @@ const createPet: InstanceType<typeof PetForm>['$props']['onSubmit'] = async ({
 
     done()
     await execute()
+    $q.notify({
+      type: 'positive',
+      message: lang.value.listPages.savedPet
+    })
   } catch (e) {
-    console.error(e)
+    $q.notify({
+      type: 'negative',
+      message: lang.value.listPages.saveFailed
+    })
   }
 }
 
