@@ -59,22 +59,18 @@ test.describe('KennelLayout', () => {
   test.beforeEach(async () => {
     await page.goto('/employee/kennellayout/2024-01-02')
     await page.waitForLoadState('networkidle')
+    // The board's own band carries the page's guidance now: the tap-to-assign hint line was
+    // removed with the Raster bands (KennelLayout.vue:64-66 renders the `#waitlist` band).
     await expect(
-      page.locator(
-        'text="Click on a pet, then choose a kennel or the waiting list."'
-      )
+      page.locator('#waitlist').getByRole('heading', { name: 'Waiting list' })
     ).toBeVisible({ timeout: 10000 })
     await expect(page.locator('#waitlist')).toBeVisible({ timeout: 10000 })
   })
 
   test('should display the kennel layout page with waitlist and buildings', async () => {
     await expect(
-      page.locator(
-        'text="Click on a pet, then choose a kennel or the waiting list."'
-      )
+      page.locator('#waitlist').getByRole('heading', { name: 'Waiting list' })
     ).toBeVisible()
-
-    await expect(page.locator('#waitlist')).toBeVisible()
     await expect(page.locator('[id^="kennel"]').first()).toBeVisible()
   })
 

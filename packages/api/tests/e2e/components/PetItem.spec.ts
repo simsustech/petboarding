@@ -35,19 +35,14 @@ test.describe('PetItem on mobile viewport', () => {
       }
       if (!petItem) return { found: false }
 
-      // The name is now a direct text node in .q-item__label (first non-overline, non-caption)
-      const allLabels = petItem.querySelectorAll('.q-item__label')
-      let nameLabel: Element | null = null
-      let ratingLabel: Element | null = null
-      for (const label of allLabels) {
-        if (label.classList.contains('q-item__label--overline')) continue
-        if (label.classList.contains('q-item__label--caption')) continue
-        if (label.querySelector('.q-rating')) {
-          ratingLabel = label
-        } else if (label.textContent?.trim()) {
-          nameLabel = label
-        }
-      }
+      // The rating label is the marker; the name is the label immediately before it in the
+      // item. The old sweep picked "the last label with text" because it keyed on Quasar's
+      // `overline`/`caption` classes, which the Raster vocabulary removed — that selected the
+      // breed line and reported the name below the rating it actually precedes.
+      const ratingLabel = Array.from(
+        petItem.querySelectorAll('.q-item__label')
+      ).find((label) => label.querySelector('.q-rating'))
+      const nameLabel = ratingLabel ? ratingLabel.previousElementSibling : null
 
       if (!nameLabel || !ratingLabel) return { found: false }
 

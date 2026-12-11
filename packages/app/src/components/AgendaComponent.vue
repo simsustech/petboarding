@@ -116,6 +116,7 @@
     >
       <q-calendar-agenda
         class="col agenda-canvas"
+        :class="{ 'agenda-canvas--week': view === 'week' }"
         ref="calendar"
         v-model="date"
         :view="view"
@@ -585,12 +586,14 @@ defineExpose({
 }
 
 /* The week canvas keeps its seven 120px columns only where the container cannot hold them; from
-   600px the columns share the container, which is the tablet-fits rule the layout audit measures. */
+   600px the columns share the container, which is the tablet-fits rule the layout audit measures.
+   The min-width is scoped to the week view: the day view is one column, and applying it there
+   rendered an 840px canvas inside a 412px phone (the day-view spec's own measurement). */
 :deep(.agenda-canvas) {
   min-width: 0;
 }
 @media (max-width: 599.98px) {
-  :deep(.agenda-canvas) {
+  :deep(.agenda-canvas--week) {
     min-width: var(--agenda-week-min-width, 0px);
   }
 }

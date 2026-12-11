@@ -9,10 +9,13 @@
     >
       <template #actions>
         <!-- The field carries its own label inside the control; a floating label would put a second
-             line above the value and make the field taller than the page title it sits beside. -->
+             line above the value and make the field taller than the page title it sits beside.
+             `.overview-date` gives it the line on a phone only (its intrinsic 376px plus the printer
+             pushed the pair past a 390 edge); above that it keeps the intrinsic width, because a
+             grown `col` measured 587px at 1440, over the 28rem the print-controls spec caps it at. -->
         <date-input
           ref="dateInputRef"
-          class="col"
+          class="overview-date"
           data-testid="date-input"
           :model-value="selectedDate"
           hide-bottom-space
@@ -366,3 +369,16 @@ onMounted(async () => {
   }
 })
 </script>
+
+<style scoped>
+/* The phone gives the field the line it is given; above 600px it keeps its intrinsic width. */
+.overview-date {
+  flex: 0 0 auto;
+}
+@media (max-width: 599.98px) {
+  .overview-date {
+    flex: 1 1 0%;
+    max-width: 100%;
+  }
+}
+</style>

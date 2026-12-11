@@ -79,7 +79,9 @@ test.describe('palette and contrast', () => {
     ])
     expect(greens, 'no raw wind4 green classes left').toBe(0)
 
-    const icon = page.locator('.q-list .q-icon').first()
+    const icon = page
+      .locator('[data-testid^="daycare-subscription-icon-"]')
+      .first()
     await expect(icon).toBeVisible({ timeout: 10000 })
     const actual = await icon.evaluate(
       (el: Element) => getComputedStyle(el).color
@@ -235,7 +237,15 @@ test.describe('palette and contrast', () => {
       'en-US',
       { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }
     )
-    const row = page.locator('.q-item').filter({ hasText: feb1 }).first()
+    // The rendered row is the expansion's *header* item: it carries the full dates in the row's
+    // one line and the past marker (`header-class` in BookingExpansionItem.vue:3-6). The first
+    // `.q-item` matching the date is now the collapsed body's date row, which is hidden.
+    const row = page
+      .locator('.q-expansion-item')
+      .filter({ hasText: feb1 })
+      .first()
+      .locator('.q-item')
+      .first()
     await expect(row).toBeVisible({ timeout: 10000 })
 
     const lightBg = await row.evaluate(

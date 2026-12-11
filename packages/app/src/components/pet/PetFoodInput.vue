@@ -122,9 +122,10 @@ const onKind = (event: Event) =>
 
 <style scoped>
 /* One component's compact inline number+select combo. The stacked-label band (22px)
-   plus the row (34px) sums to 56px — the height of every sibling input — so the field
-   needs no height override. The four controls are native inputs; nothing here restates
-   a Quasar rule except the two geometry values that make the composite fit 56px. */
+   plus the row sums to the field control's own measured height — the Raster labelled
+   control token, 48px — so the composite matches a sibling input without a height
+   override. The four controls are native inputs; nothing here restates a Quasar rule
+   except the two geometry values that make the composite fit. */
 .pet-food-input :deep(.q-field__control-container) {
   padding-top: 22px;
 }
@@ -138,7 +139,7 @@ const onKind = (event: Event) =>
   display: flex;
   align-items: stretch;
   gap: 4px;
-  height: 34px;
+  height: calc(var(--q-field-control-height-labeled, 48px) - 22px);
 }
 
 .pet-food-cell {
