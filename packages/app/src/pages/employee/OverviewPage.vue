@@ -22,7 +22,12 @@
           :icons="{ event: 'i-mdi-event', clear: 'i-mdi-clear' }"
           @update:model-value="setDate"
         />
-        <q-btn-dropdown icon="i-mdi-printer" outline no-caps>
+        <q-btn-dropdown
+          icon="i-mdi-printer"
+          outline
+          no-caps
+          :aria-label="lang.print"
+        >
           <q-list>
             <q-item clickable @click="printPage">
               <q-item-section>
@@ -78,7 +83,23 @@
       </template>
     </page-header>
 
-    <div id="print-area" class="pb-6">
+    <!-- A failed overview is an empty day that looks true: the bands below would render as zero
+         arrivals and the whole page as a quiet Saturday. The failure takes the page and offers the
+         retry instead. -->
+    <page-state
+      v-if="failed"
+      state="error"
+      :error="errorMessage"
+      @retry="retryAll"
+    />
+    <page-state v-else-if="isLoading" state="loading" :rows="6" />
+    <page-state
+      v-else-if="!rowCount"
+      state="empty"
+      @clear-filters="clearFilters"
+    />
+
+    <div v-else id="print-area" class="pb-6">
       <section v-for="band in bands" :key="band.key" class="px-6 pt-4">
         <!-- A band is a box, not a heading over a list. Its header is the box's own edge: tinted, ruled,
              and the only thing in the page that recurs, so three bands read as three sections instead of
@@ -192,7 +213,9 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { QInput, date as dateUtil } from 'quasar'
 import BookingItem from '../../components/booking/BookingItem.vue'
 import PageHeader from '../../components/shell/PageHeader.vue'
+import PageState from '../../components/States/PageState.vue'
 import type { Pet } from '@petboarding/api/zod'
+import { useQueryCache } from '@pinia/colada'
 import { CUSTOMER_DAYCARE_SUBSCRIPTION_STATUS } from '@petboarding/tools/constants'
 import { useRouter, useRoute, onBeforeRouteUpdate } from 'vue-router'
 import { useLang } from '../../lang/index.js'
@@ -203,71 +226,21 @@ import { usePublicGetOpeningTimesQuery } from 'src/queries/public.js'
 const lang = useLang()
 const router = useRouter()
 const route = useRoute()
-// const selectedDate = ref(
-//   !Array.isArray(route.params.date)
-//     ? route.params.date.replaceAll('-', '/')
-//     : dateUtil.formatDate(new Date(), 'YYYY/MM/DD')
-// )
-
-// const selectedDate = ref(
-//   !Array.isArray(route.params.date)
-//     ? route.params.date
-//     : dateUtil.formatDate(new Date(), 'YYYY-MM-DD')
-// )
 
 onBeforeRouteUpdate((to) => {
   if (to.params.date && !Array.isArray(to.params.date)) {
     selectedDate.value = to.params.date
   }
 })
-// const parsedDate = computed(() => selectedDate.value.replaceAll('/', '-'))
 const dateInputRef = ref<QInput>()
 const dateError = computed(() => dateInputRef.value?.hasError)
 
-// const { data: arrivalsData, execute: executeGetArrivals } = useQuery(
-//   'employee.getBookings',
-//   {
-//     args: () =>
-//       reactive({
-//         from: selectedDate.value,
-//         until: selectedDate.value,
-//         startDate: selectedDate.value,
-//         statuses: [BOOKING_STATUS.APPROVED, BOOKING_STATUS.AWAITING_DOWNPAYMENT]
-//       })
-//   }
-// )
-
-// const { data: departuresData, execute: executeGetDepartures } = useQuery(
-//   'employee.getBookings',
-//   {
-//     args: () =>
-//       reactive({
-//         from: selectedDate.value,
-//         until: selectedDate.value,
-//         endDate: selectedDate.value,
-//         statuses: [BOOKING_STATUS.APPROVED, BOOKING_STATUS.AWAITING_DOWNPAYMENT]
-//       })
-//   }
-// )
-
-// const { data: daycareDatesData, execute: executeDaycareDates } = useQuery(
-//   'employee.getDaycareDates',
-//   {
-//     args: () =>
-//       reactive({
-//         from: selectedDate.value,
-//         until: selectedDate.value,
-//         status: DAYCARE_DATE_STATUS.APPROVED
-//       })
-//   }
-// )
-
-// const { data: openingTimesData, execute: executeOpeningTimes } = useQuery(
-//   'public.getOpeningTimes'
-// )
-
-const { openingTimes: openingTimesData, refetch: executeOpeningTimes } =
-  usePublicGetOpeningTimesQuery()
+const {
+  openingTimes: openingTimesData,
+  refetch: executeOpeningTimes,
+  error: openingTimesError,
+  isLoading: openingTimesLoading
+} = usePublicGetOpeningTimesQuery()
 const {
   arrivals: arrivalsData,
   departures: departuresData,
@@ -279,10 +252,50 @@ selectedDate.value = !Array.isArray(route.params.date)
   ? (route.params.date as string)
   : dateUtil.formatDate(new Date(), 'YYYY-MM-DD')
 
+/**
+ * The overview composable returns its three data refs and one `refetch`, so the page reads its three
+ * cache entries by the keys the query wrote — a prefix match, because the date and status segments
+ * are the query's own defaults and copying them here is how the page and the query drift apart.
+ */
+const queryCache = useQueryCache()
+const overviewEntries = computed(() => [
+  ...queryCache.getEntries({
+    key: ['employeeOverviewBookingArrivals', selectedDate.value]
+  }),
+  ...queryCache.getEntries({
+    key: ['employeeOverviewBookingDepartures', selectedDate.value]
+  }),
+  ...queryCache.getEntries({ key: ['employeeOverviewDaycareDates'] })
+])
+const failedEntry = computed(() =>
+  overviewEntries.value.find((entry) => entry.state.value.status === 'error')
+)
+const failed = computed(
+  () => Boolean(failedEntry.value) || openingTimesError.value !== null
+)
+const errorMessage = computed(() => {
+  const error = failedEntry.value?.state.value.error ?? openingTimesError.value
+  return error instanceof Error ? error.message : undefined
+})
+const isLoading = computed(
+  () =>
+    openingTimesLoading.value ||
+    overviewEntries.value.some(
+      (entry) => entry.state.value.status === 'pending'
+    )
+)
+const rowCount = computed(
+  () =>
+    (arrivalsData.value?.length ?? 0) +
+    (departuresData.value?.length ?? 0) +
+    (daycareDatesData.value?.length ?? 0)
+)
+const retryAll = async () => {
+  await Promise.all([refetch(), executeOpeningTimes()])
+}
+const clearFilters = () => setDate(new Date().toISOString().slice(0, 10))
+
 watch(selectedDate, async () => {
-  // executeGetArrivals()
-  // executeGetDepartures()
-  // executeDaycareDates()
   refetch()
 })
 

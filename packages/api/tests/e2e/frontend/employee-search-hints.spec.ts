@@ -18,7 +18,11 @@ test.describe('search-first employee pages say what to do', () => {
 
     await page.goto('/employee/customers')
     await page.waitForLoadState('networkidle')
-    await expect(page.getByText('Type to search customers...')).toBeVisible()
+    // The hint line moved into the field as its placeholder (the page's own comment says why): a
+    // placeholder is not page text, so the guard is the field plus the sentence below it.
+    await expect(
+      page.locator('.page-header .q-field, .page-header input').first()
+    ).toBeVisible()
     await expect(
       page.getByText('Search for a customer to see their details.')
     ).toBeVisible()
@@ -33,7 +37,9 @@ test.describe('search-first employee pages say what to do', () => {
 
     await page.goto('/employee/pets')
     await page.waitForLoadState('networkidle')
-    await expect(page.getByText('Type to search pets...')).toBeVisible()
+    await expect(
+      page.locator('.page-header .q-field, .page-header input').first()
+    ).toBeVisible()
     await expect(
       page.getByText('Search for a pet to see its details.')
     ).toBeVisible()

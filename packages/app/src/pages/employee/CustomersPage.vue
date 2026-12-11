@@ -5,7 +5,7 @@
   <q-page class="q-page--flush">
     <page-header
       :title="customerName || lang.customer.title"
-      :context="lang.customer.title"
+      :context="id ? lang.customer.title : lang.listPages.emptyCustomers"
       class="px-6 pt-5 pb-3 border-b border-[var(--q-outline-variant)]"
     >
       <template #actions>
@@ -26,17 +26,23 @@
       </template>
     </page-header>
 
-    <div class="pb-6">
-      <!-- Nothing selected yet: the page is a search, so it says so instead of rendering an empty
-           grid (audit: employee-customers.png). The token flips with the scheme - `text-grey-7`
-           measured 3.71:1 on the dark surface. -->
-      <div
-        v-if="!data"
-        class="q-px-6 py-10 text-center text-[12.5px] text-[var(--q-on-surface-variant)]"
-      >
-        {{ lang.listPages.emptyCustomers }}
-      </div>
+    <!-- The record has the same four states as every list: a rejected request names itself and
+         offers the retry, a pending one shows its geometry, and "nothing here" is two different
+         sentences depending on whether the search was used. -->
+    <page-state
+      v-if="failed"
+      state="error"
+      :error="errorMessage"
+      @retry="retryAll"
+    />
+    <page-state v-else-if="isLoading" state="loading" :rows="8" />
+    <page-state
+      v-else-if="!data"
+      :state="id ? 'empty' : 'empty-first'"
+      @clear-filters="clearFilters"
+    />
 
+    <div v-else class="pb-6">
       <section-band v-if="data" :title="lang.customer.customer">
         <template #actions>
           <q-btn
@@ -68,6 +74,13 @@
             :key="contactPerson.id"
             :model-value="contactPerson"
           />
+          <q-item v-if="!contactPeople.length">
+            <q-item-section
+              class="text-[12.5px] text-[var(--q-on-surface-variant)]"
+            >
+              {{ lang.listPages.emptyContactPeople }}
+            </q-item-section>
+          </q-item>
         </q-list>
       </section-band>
 
@@ -84,6 +97,13 @@
         </template>
         <q-list separator>
           <pet-item v-for="pet in pets" :key="pet.id" :model-value="pet" />
+          <q-item v-if="!pets.length">
+            <q-item-section
+              class="text-[12.5px] text-[var(--q-on-surface-variant)]"
+            >
+              {{ lang.listPages.noPets }}
+            </q-item-section>
+          </q-item>
         </q-list>
       </section-band>
 
@@ -125,13 +145,19 @@
             </q-item-section>
           </q-item>
         </q-list>
-        <!-- Earlier bookings stay collapsed: they are history, not today's work. -->
-        <q-expansion-item
+        <!-- Earlier bookings are history, not today's work — but history is rows, not a fold: the
+             record's bands are open and the previous window is the last band's own labelled tail. -->
+        <div
           v-if="otherBookings?.length"
           class="border-t border-[var(--q-outline-variant)]"
-          :label="`${lang.previous} — ${lang.booking.title} ${fromFormatted} – ${todayFormatted}`"
-          :caption="`${otherBookings.length}`"
         >
+          <q-item-label
+            header
+            class="text-[10px] uppercase tracking-[0.09em]"
+            >{{
+              `${lang.previous} — ${lang.booking.title} ${fromFormatted} – ${todayFormatted}`
+            }}</q-item-label
+          >
           <q-list separator>
             <booking-item
               v-for="booking in otherBookings"
@@ -140,7 +166,7 @@
               :model-value="booking"
             />
           </q-list>
-        </q-expansion-item>
+        </div>
       </section-band>
 
       <section-band v-if="id" :title="lang.daycare.title">
@@ -163,13 +189,14 @@
           />
         </div>
         <!-- The calendar is a page in its own right (a month grid, its own navigation, its own status
-             filter), so it opens in place rather than running the record off the bottom of the screen:
-             the band above it is what says "this customer has daycare at all". -->
-        <q-expansion-item
-          class="border-t border-[var(--q-outline-variant)]"
-          :label="lang.daycare.calendar"
-          default-closed
-        >
+             filter), so it sits below the band that says "this customer has daycare at all" — stated,
+             not folded, because a fold hid the only place the daycare days are visible. -->
+        <div class="border-t border-[var(--q-outline-variant)]">
+          <q-item-label
+            header
+            class="text-[10px] uppercase tracking-[0.09em]"
+            >{{ lang.daycare.calendar }}</q-item-label
+          >
           <div class="px-3 pb-3 overflow-x-auto">
             <daycare-calendar-month
               :events="events"
@@ -181,7 +208,7 @@
               </template>
             </daycare-calendar-month>
           </div>
-        </q-expansion-item>
+        </div>
       </section-band>
     </div>
   </q-page>
@@ -257,10 +284,12 @@
 import { ref, onMounted, nextTick, computed } from 'vue'
 import CustomerSelect from '../../components/employee/CustomerSelect.vue'
 import PageHeader from '../../components/shell/PageHeader.vue'
+import PageState from '../../components/States/PageState.vue'
 import SectionBand from '../../components/shell/SectionBand.vue'
 import CustomerCard from '../../components/customer/CustomerCard.vue'
 import CustomerForm from '../../components/customer/CustomerForm.vue'
 import { ResponsiveDialog } from '@simsustech/quasar-components'
+import { useQueryCache } from '@pinia/colada'
 import { date as dateUtil, extend } from 'quasar'
 import { onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router'
 import BookingItem from '../../components/booking/BookingItem.vue'
@@ -296,7 +325,6 @@ const router = useRouter()
 const lang = useLang()
 const $q = useQuasar()
 
-// const id = ref(Number(route.params.id))
 onBeforeRouteUpdate((to) => {
   if (to.params.id) {
     id.value = Number(to.params.id)
@@ -305,13 +333,6 @@ onBeforeRouteUpdate((to) => {
 })
 
 const setParam = (id: number) => router.push({ params: { id } })
-
-// const { data, execute } = useQuery('employee.getCustomer', {
-//   args: reactive({ id }),
-//   reactive: {
-//     args: true
-//   }
-// })
 
 const dateFormatter = (date: Date) =>
   new Intl.DateTimeFormat($q.lang.isoName, {
@@ -341,8 +362,18 @@ const {
   refetch: execute
 } = useEmployeeGetCustomerQuery()
 
-const { services, refetch: executeServices } = usePublicGetServicesQuery()
-const { categories, refetch: executeCategories } = usePublicGetCategories()
+const {
+  services,
+  refetch: executeServices,
+  error: servicesError,
+  isLoading: servicesLoading
+} = usePublicGetServicesQuery()
+const {
+  categories,
+  refetch: executeCategories,
+  error: categoriesError,
+  isLoading: categoriesLoading
+} = usePublicGetCategories()
 
 const { mutateAsync: updateCustomerMutation } =
   useEmployeeUpdateCustomerMutation()
@@ -350,67 +381,6 @@ const { mutateAsync: updateCustomerMutation } =
 const { mutateAsync: updateDaycareSubscriptionMutation } =
   useEmployeeUpdateCustomerDaycareSubscriptionMutation()
 if (route.params.id) id.value = Number(route.params.id)
-// const { data: bookings, execute: executeBookings } = useQuery(
-//   'employee.getBookings',
-//   {
-//     args: reactive({
-//       from: from.toISOString().slice(0, 10),
-//       until: until.toISOString().slice(0, 10),
-//       customerId: id
-//     }),
-//     reactive: {
-//       args: true
-//     }
-//   }
-// )
-
-// const { data: pets, execute: executePets } = useQuery(
-//   'employee.getPetsByCustomerId',
-//   {
-//     args: reactive({ customerId: id }),
-//     reactive: {
-//       args: true
-//     }
-//   }
-// )
-
-// const { data: contactPeople, execute: executeContactPeople } = useQuery(
-//   'employee.getContactPeopleByCustomerId',
-//   {
-//     args: reactive({ customerId: id }),
-//     reactive: {
-//       args: true
-//     }
-//   }
-// )
-
-// const {
-//   data: customerDaycareSubscriptions,
-//   execute: executeCustomerDaycareSubscriptions
-// } = useQuery('employee.getCustomerDaycareSubscriptions', {
-//   args: reactive({
-//     from: from.toISOString().slice(0, 10),
-//     until: until.toISOString().slice(0, 10),
-//     customerId: id,
-//     statuses: [
-//       CUSTOMER_DAYCARE_SUBSCRIPTION_STATUS.PAID,
-//       CUSTOMER_DAYCARE_SUBSCRIPTION_STATUS.OPEN
-//     ]
-//   }),
-//   reactive: {
-//     args: true
-//   }
-// })
-
-// const { data: categories, execute: executeCategories } = useQuery(
-//   'public.getCategories',
-//   {
-//     // immediate: true
-//   }
-// )
-
-// const { data: services, execute: executeServices } =
-//   useQuery('public.getServices')
 
 const customerName = computed(() =>
   data.value
@@ -440,44 +410,12 @@ const otherBookings = computed(() =>
     .sort((a, b) => (a.startDate > b.startDate ? -1 : 1))
 )
 
-// const daycareDatesFrom = ref('')
-// const daycareDatesUntil = ref('')
-// const daycareDatesStatus = ref(DAYCARE_DATE_STATUS.APPROVED)
 const onChangeDate: InstanceType<
   typeof DaycareCalendarMonth
 >['$props']['onChangeDate'] = (data) => {
   daycareDatesFrom.value = data.start
   daycareDatesUntil.value = data.end
 }
-// const { data: daycareDates, execute: executeDaycareDates } = useQuery(
-//   'employee.getDaycareDates',
-//   {
-//     args: reactive({
-//       customerId: id,
-//       from: daycareDatesFrom,
-//       until: daycareDatesUntil,
-//       status: daycareDatesStatus
-//     }),
-//     reactive: false
-//   }
-// )
-// watch(
-//   [id, daycareDatesFrom, daycareDatesUntil, daycareDatesStatus],
-//   ([
-//     newId,
-//     newDaycareDatesFrom,
-//     newDaycareDatesUntil,
-//     newDaycareDatesStatus
-//   ]) => {
-//     if (
-//       newId &&
-//       newDaycareDatesFrom &&
-//       newDaycareDatesUntil &&
-//       newDaycareDatesStatus
-//     )
-//       executeDaycareDates()
-//   }
-// )
 const events = computed(() =>
   daycareDates.value?.map((daycareDate) => ({
     id: daycareDate.id,
@@ -487,7 +425,6 @@ const events = computed(() =>
     petIds: daycareDate.pets.map((pet) => pet.id),
     date: daycareDate.date,
     details: daycareDate.customer?.lastName,
-    // details: lang.value.daycare.status[daycareDate.status],
     icon: DAYCARE_DATE_ICONS[daycareDate.status]
   }))
 )
@@ -525,17 +462,9 @@ const updateCustomer: InstanceType<
     done()
     await execute()
   } catch (e) {
-    console.error(e)
+    done(false)
+    $q.notify({ type: 'negative', message: lang.value.serverError })
   }
-
-  // const result = useMutation('employee.updateCustomer', {
-  //   args: customer as WithRequired<typeof customer, 'id'>,
-  //   immediate: true
-  // })
-
-  // await result.immediatePromise
-
-  // done(!result.error.value)
 }
 
 const openBookings = () =>
@@ -554,29 +483,78 @@ const {
   customers: filteredCustomers,
   searchPhrase: customerSearchPhrase,
   customerIds,
-  refetch: refetchSearchCustomers
+  refetch: refetchSearchCustomers,
+  error: searchCustomersError,
+  isLoading: searchCustomersLoading
 } = useEmployeeSearchCustomersQuery()
+
+/**
+ * The record composable returns six data refs and one `refetch`, so the page reads the six cache
+ * entries by the keys the query wrote. A rejected record and an old customer with no pets are the
+ * same blank band without this — which is the defect this wave closes.
+ */
+const queryCache = useQueryCache()
+const recordNames = [
+  'employeeGetCustomer',
+  'employeeGetContactPeople',
+  'employeeGetPets',
+  'employeeGetBookings',
+  'employeeGetCustomerDaycareSubscriptions',
+  'employeeGetDaycareDates'
+]
+const recordEntries = computed(() =>
+  id.value
+    ? recordNames.flatMap((name) =>
+        queryCache.getEntries({ key: [name, id.value] })
+      )
+    : []
+)
+const failedEntry = computed(() =>
+  recordEntries.value.find((entry) => entry.state.value.status === 'error')
+)
+const searchFailed = computed(
+  () =>
+    servicesError.value !== null ||
+    categoriesError.value !== null ||
+    searchCustomersError.value !== null
+)
+const failed = computed(() => Boolean(failedEntry.value) || searchFailed.value)
+const errorMessage = computed(() => {
+  const error =
+    failedEntry.value?.state.value.error ??
+    servicesError.value ??
+    categoriesError.value ??
+    searchCustomersError.value
+  return error instanceof Error ? error.message : undefined
+})
+const isLoading = computed(
+  () =>
+    servicesLoading.value ||
+    categoriesLoading.value ||
+    searchCustomersLoading.value ||
+    recordEntries.value.some((entry) => entry.state.value.status === 'pending')
+)
+const retryAll = async () => {
+  await Promise.all([
+    execute(),
+    executeServices(),
+    executeCategories(),
+    refetchSearchCustomers()
+  ])
+}
+// The page's only filter is the picker's id; clearing it returns to the search entry point.
+const clearFilters = () => router.push({ path: '/employee/customers' })
 
 const { mutateAsync: createBookingMutation } =
   useEmployeeCreateBookingMutation()
 const { mutateAsync: createDaycareDatesMutation } =
   useEmployeeCreateDaycareDatesMutation()
 
-// const filteredCustomers = ref<Customer[]>([])
-
 const onFilterCustomers: InstanceType<
   typeof CustomerSelect
 >['$props']['onFilter'] = async ({ searchPhrase, ids, done }) => {
   customerSearchPhrase.value = searchPhrase
   customerIds.value = ids
-  // const result = useQuery('employee.searchCustomers', {
-  //   args: { searchPhrase, ids },
-  //   immediate: true
-  // })
-
-  // await result.immediatePromise
-
-  // if (result.data.value) filteredCustomers.value = result.data.value
 
   if (done) done()
 }
@@ -601,20 +579,9 @@ const createBooking: InstanceType<
     done()
     await execute()
   } catch (e) {
-    console.error(e)
+    done(false)
+    $q.notify({ type: 'negative', message: lang.value.serverError })
   }
-
-  // const result = useMutation('employee.createBooking', {
-  //   args: { ...data, customerId: id.value } as WithRequired<typeof data, 'id'>,
-  //   immediate: true
-  // })
-
-  // await result.immediatePromise
-
-  // done(!result.error.value)
-  // if (!result.error.value) {
-  //   await executeBookings()
-  // }
 }
 
 const submitBooking: InstanceType<
@@ -661,23 +628,9 @@ const createDaycare: InstanceType<
     createDaycareDialogRef.value?.functions.close()
     await execute()
   } catch (e) {
-    console.error(e)
+    if (done) done(false)
+    $q.notify({ type: 'negative', message: lang.value.serverError })
   }
-
-  // const result = useMutation('employee.createDaycareDates', {
-  //   args: data.map((daycareDate) => ({
-  //     ...daycareDate,
-  //     customerId: id.value
-  //   })),
-  //   immediate: true
-  // })
-
-  // await result.immediatePromise
-
-  // if (!result.error.value) {
-  //   await executeDaycareDates()
-  // }
-  // done(!result.error.value)
 }
 
 const updateDaycareSubscriptionDialogRef = ref<typeof ResponsiveDialog>()
@@ -716,22 +669,15 @@ const updateDaycareSubscription: InstanceType<
     done()
     await execute()
   } catch (e) {
-    console.error(e)
+    done(false)
+    $q.notify({ type: 'negative', message: lang.value.serverError })
   }
 }
 
 onMounted(async () => {
   await executeCategories()
   if (id.value) {
-    await Promise.all([
-      execute(),
-      // executeContactPeople(),
-      // executePets(),
-      // executeBookings(),
-      executeCategories(),
-      executeServices()
-      // executeCustomerDaycareSubscriptions()
-    ])
+    await Promise.all([execute(), executeCategories(), executeServices()])
   }
   await refetchSearchCustomers()
 })

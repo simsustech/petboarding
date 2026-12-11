@@ -5,7 +5,23 @@
   <q-page class="q-page--flush">
     <page-header :title="lang.booking.title" />
 
+    <!-- A rejected request is a fact about the page, not an empty day: it takes the list's place
+         and offers the retry. Loading and the two empty answers follow it, in that order. -->
+    <page-state
+      v-if="failed"
+      state="error"
+      :error="errorMessage"
+      @retry="retryAll"
+    />
+    <page-state v-else-if="isLoading" state="loading" :rows="6" />
+    <page-state
+      v-else-if="!shown.length"
+      :state="ids.length ? 'empty' : 'empty-first'"
+      @clear-filters="clearFilters"
+    />
+
     <section-band
+      v-else
       :title="lang.booking.messages.inHouse"
       :count="inHouseBookings.length"
     >
@@ -115,6 +131,7 @@ import BookingForm from '../../components/booking/BookingForm.vue'
 import { extend, useQuasar } from 'quasar'
 import { useLang } from '../../lang/index.js'
 import PageHeader from 'src/components/shell/PageHeader.vue'
+import PageState from 'src/components/States/PageState.vue'
 import SectionBand from 'src/components/shell/SectionBand.vue'
 import { BOOKING_STATUS } from '@petboarding/tools/constants'
 import BookingServiceForm from '../../components/booking/BookingServiceForm.vue'
@@ -140,7 +157,9 @@ const $q = useQuasar()
 const {
   bookings: data,
   refetch: execute,
-  ids
+  ids,
+  isLoading: isLoadingIds,
+  error: errorIds
 } = useEmployeeGetBookingsByIdsQuery()
 const {
   pets: petsData,
@@ -180,6 +199,34 @@ const windowQuery = useEmployeeGetBookingsQuery()
 const shown = computed(() =>
   ids.value.length ? (data.value ?? []) : (windowQuery.bookings.value ?? [])
 )
+
+// The list is fed by one of two queries, so the failure that blanks it is whichever one is reading
+// for the current route. The pets, service and booking-service queries feed the dialogs only; a
+// failure there cannot blank a list that rendered from its own answer, but the retry still asks all
+// five, because a person pressing it wants the page whole.
+const listError = computed(() =>
+  ids.value.length ? errorIds.value : windowQuery.error.value
+)
+const failed = computed(() => listError.value !== null)
+const errorMessage = computed(
+  () => (listError.value as Error | null)?.message ?? undefined
+)
+const isLoading = computed(() =>
+  ids.value.length ? isLoadingIds.value : windowQuery.isLoading.value
+)
+
+const retryAll = async () => {
+  await Promise.all([
+    execute(),
+    windowQuery.refetch(),
+    executePets(),
+    executeBookingService(),
+    executeServices()
+  ])
+}
+
+// Clearing the "nothing matched" case means dropping the ids the route asked for.
+const clearFilters = () => router.push({ path: '/employee/bookings' })
 
 // Four states, because they are four different answers: the pet is here now, the pet is arriving,
 // the stay is over, the stay was called off. "Upcoming" used to mean all of the first three and "other"

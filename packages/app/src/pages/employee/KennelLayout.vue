@@ -34,7 +34,7 @@
           @click="setToTomorrow"
         />
         <q-btn
-          flat
+          outline
           dense
           icon="i-mdi-printer"
           :aria-label="lang.kennellayout.labels.print"
@@ -43,90 +43,39 @@
       </template>
     </page-header>
 
-    <div class="px-6 pt-3">
-      <pet-legend />
-    </div>
+    <!-- A rejected board is not an empty board: the grid would render every kennel as free. The
+         failure takes the grid's place and offers the retry; the assignment toast stays what it was,
+         a transient result the page already reflects. -->
+    <page-state
+      v-if="failed"
+      state="error"
+      :error="errorMessage"
+      @retry="retryAll"
+    />
+    <page-state v-else-if="isLoading" state="loading" :rows="8" />
 
-    <section-band
-      id="waitlist"
-      :title="lang.kennellayout.dialog.waitlist"
-      :count="waitingPets.length"
-    >
-      <div class="flex flex-wrap items-center gap-2 px-3 py-2.5">
-        <pet-chip
-          v-for="pet in waitingPets"
-          :id="`pet${pet.id}`"
-          :key="pet.id"
-          :model-value="pet"
-          :class="getPetChipClasses(pet)"
-          :overline="getOverline(pet)"
-          show-image
-          show-last-name
-          show-full-last-name
-          show-badge
-          :on-open-pet="true"
-          clickable
-          tabindex="0"
-          @click="openPicker(pet)"
-          @keydown.enter.prevent="openPicker(pet)"
-          @keydown.space.prevent="openPicker(pet)"
-          @open-pet="openPet"
-        />
-        <span
-          v-if="!waitingPets.length"
-          class="text-[13px] text-on-surface-variant"
-          >{{ lang.kennellayout.messages.nobodyWaiting }}</span
-        >
+    <template v-else>
+      <div class="px-6 pt-3">
+        <pet-legend />
       </div>
-    </section-band>
 
-    <section-band
-      v-for="building in buildings"
-      :key="building.id"
-      :title="building.name ?? ''"
-    >
-      <template #actions>
-        <!-- A building with no kennels yet has nothing to count: "0 of 0 free" reads as a
-             result where the band below already says the real fact. -->
-        <span
-          v-if="building.kennels?.length"
-          class="font-mono text-[10.5px] text-[var(--q-on-surface-variant)]"
-          >{{ freeSummary(building) }}</span
-        >
-      </template>
-      <div
-        v-if="building.kennels?.length"
-        class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-px bg-[var(--q-outline-variant)]"
+      <section-band
+        id="waitlist"
+        :title="lang.kennellayout.dialog.waitlist"
+        :count="waitingPets.length"
       >
-        <div
-          v-for="kennel in building.kennels"
-          :key="kennel.id"
-          :id="`kennel${kennel.id}`"
-          class="bg-[var(--q-surface)] px-2 py-1.5 overflow-hidden"
-          :class="
-            occupantsOf(kennel.id).length ? 'min-h-[52px]' : 'min-h-[38px]'
-          "
-        >
-          <div class="flex items-baseline justify-between gap-2">
-            <span class="truncate text-[13px] font-[600]">{{
-              kennel.name
-            }}</span>
-            <span
-              v-if="!occupantsOf(kennel.id).length"
-              class="font-mono text-[10.5px] text-[var(--q-on-surface-variant)]"
-              >{{ lang.kennellayout.dialog.free }}</span
-            >
-          </div>
+        <div class="flex flex-wrap items-center gap-2 px-3 py-2.5">
           <pet-chip
-            v-for="pet in occupantsOf(kennel.id)"
+            v-for="pet in waitingPets"
             :id="`pet${pet.id}`"
             :key="pet.id"
             :model-value="pet"
             :class="getPetChipClasses(pet)"
             :overline="getOverline(pet)"
+            show-image
             show-last-name
+            show-full-last-name
             show-badge
-            compact
             :on-open-pet="true"
             clickable
             tabindex="0"
@@ -135,12 +84,84 @@
             @keydown.space.prevent="openPicker(pet)"
             @open-pet="openPet"
           />
+          <span
+            v-if="!waitingPets.length"
+            class="text-[13px] text-on-surface-variant"
+            >{{ lang.kennellayout.messages.nobodyWaiting }}</span
+          >
         </div>
-      </div>
-      <div v-else class="px-3 py-4 text-[13px] text-on-surface-variant">
-        {{ lang.kennellayout.dialog.noKennels }}
-      </div>
-    </section-band>
+      </section-band>
+
+      <section-band
+        v-for="building in buildings"
+        :key="building.id"
+        :title="building.name ?? ''"
+      >
+        <template #actions>
+          <!-- A building with no kennels yet has nothing to count: "0 of 0 free" reads as a
+             result where the band below already says the real fact. -->
+          <span
+            v-if="building.kennels?.length"
+            class="font-mono text-[10.5px] text-[var(--q-on-surface-variant)]"
+            >{{ freeSummary(building) }}</span
+          >
+        </template>
+        <div
+          v-if="building.kennels?.length"
+          class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-px bg-[var(--q-outline-variant)]"
+        >
+          <div
+            v-for="kennel in building.kennels"
+            :key="kennel.id"
+            :id="`kennel${kennel.id}`"
+            class="bg-[var(--q-surface)] px-2 py-1.5 overflow-hidden"
+            :class="
+              occupantsOf(kennel.id).length ? 'min-h-[52px]' : 'min-h-[38px]'
+            "
+          >
+            <div class="flex items-baseline justify-between gap-2">
+              <span class="truncate text-[13px] font-[600]">{{
+                kennel.name
+              }}</span>
+              <span
+                v-if="!occupantsOf(kennel.id).length"
+                class="font-mono text-[10.5px] text-[var(--q-on-surface-variant)]"
+                >{{ lang.kennellayout.dialog.free }}</span
+              >
+            </div>
+            <pet-chip
+              v-for="pet in occupantsOf(kennel.id)"
+              :id="`pet${pet.id}`"
+              :key="pet.id"
+              :model-value="pet"
+              :class="getPetChipClasses(pet)"
+              :overline="getOverline(pet)"
+              show-last-name
+              show-badge
+              compact
+              :on-open-pet="true"
+              clickable
+              tabindex="0"
+              @click="openPicker(pet)"
+              @keydown.enter.prevent="openPicker(pet)"
+              @keydown.space.prevent="openPicker(pet)"
+              @open-pet="openPet"
+            />
+          </div>
+        </div>
+        <div v-else class="px-3 py-4 text-[13px] text-on-surface-variant">
+          {{ lang.kennellayout.dialog.noKennels }}
+        </div>
+      </section-band>
+
+      <!-- A board with no buildings yet says so in words: the list above is empty because nothing
+         exists, not because nothing is placed today. -->
+      <section-band v-if="!buildings?.length" :title="lang.kennellayout.title">
+        <div class="px-3 py-4 text-[13px] text-on-surface-variant">
+          {{ lang.kennellayout.dialog.noBuildings }}
+        </div>
+      </section-band>
+    </template>
 
     <responsive-dialog
       ref="pickerDialogRef"
@@ -180,6 +201,7 @@ import {
 } from '../../configuration.js'
 import KennelPickerDialog from '../../components/kennelLayout/KennelPickerDialog.vue'
 import PageHeader from '../../components/shell/PageHeader.vue'
+import PageState from '../../components/States/PageState.vue'
 import SectionBand from '../../components/shell/SectionBand.vue'
 import { ResponsiveDialog } from '@simsustech/quasar-components'
 import { usePublicGetOpeningTimesQuery } from 'src/queries/public.js'
@@ -196,16 +218,40 @@ onBeforeRouteUpdate((to) => {
 })
 const internalPetKennels = ref<PetKennel[]>([])
 
-const { buildings, refetch: executeBuildings } = useEmployeeGetBuildingsQuery()
+const {
+  buildings,
+  refetch: executeBuildings,
+  error: buildingsError,
+  isLoading: buildingsLoading
+} = useEmployeeGetBuildingsQuery()
 const {
   petKennels,
   refetch: executePets,
-  selectedDate
+  selectedDate,
+  error: petKennelsError,
+  isLoading: petKennelsLoading
 } = useEmployeeGetPetKennelsQuery()
 selectedDate.value = !Array.isArray(route.params.date)
   ? route.params.date
   : new Date().toISOString().slice(0, 10)
 const { openingTimes } = usePublicGetOpeningTimesQuery()
+
+// Both queries feed the board — the buildings are its shape, the placements are its contents — so
+// either failure blanks it, and the retry asks both. The opening times only decorate a chip's
+// overline; they cannot hide a kennel that no longer exists.
+const failed = computed(
+  () => buildingsError.value !== null || petKennelsError.value !== null
+)
+const errorMessage = computed(() => {
+  const error = (buildingsError.value ?? petKennelsError.value) as Error | null
+  return error?.message ?? undefined
+})
+const isLoading = computed(
+  () => buildingsLoading.value || petKennelsLoading.value
+)
+const retryAll = async () => {
+  await Promise.all([executeBuildings(), executePets()])
+}
 
 // Keep the URL in step with the date field. Without this the picker/field changed
 // the queried date but left `:date` at the old value, so the page could not be

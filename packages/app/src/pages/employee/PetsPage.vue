@@ -2,7 +2,10 @@
   <!-- The page is the section's index: it says what exists, and the search narrows it. It used to open
        on one 55px field and a sentence, which only served somebody who already knew a pet's name. -->
   <q-page class="q-page--flush">
-    <page-header :title="lang.pet.title">
+    <page-header
+      :title="lang.pet.title"
+      :context="ids.length ? undefined : lang.listPages.emptyPets"
+    >
       <template #actions>
         <pet-select
           class="w-72"
@@ -19,7 +22,22 @@
       </template>
     </page-header>
 
-    <section-band :title="lang.pet.title" :count="shown.length">
+    <!-- A rejected request is not "no pets": the page says which it is, and the empty answer
+         distinguishes "nothing matched the search" from "no pets yet". -->
+    <page-state
+      v-if="failed"
+      state="error"
+      :error="errorMessage"
+      @retry="retryAll"
+    />
+    <page-state v-else-if="isLoading" state="loading" :rows="6" />
+    <page-state
+      v-else-if="!shown.length"
+      :state="ids.length ? 'empty' : 'empty-first'"
+      @clear-filters="clearFilters"
+    />
+
+    <section-band v-else :title="lang.pet.title" :count="shown.length">
       <template #actions>
         <q-btn
           v-if="ids.length"
@@ -78,15 +96,6 @@
           @delete="deletePet"
           :show-alerts="true"
         />
-      </div>
-
-      <!-- Inside the band, next to the count it is talking about, where the bookings band says it has
-           none — not centred grey text floating on the surface. -->
-      <div
-        v-else
-        class="px-3 py-6 text-center text-[13px] text-on-surface-variant"
-      >
-        {{ ids.length ? lang.listPages.emptyPets : lang.listPages.noPets }}
       </div>
     </section-band>
   </q-page>
@@ -159,6 +168,7 @@ import { onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router'
 import VaccinationForm from '../../components/vaccination/VaccinationForm.vue'
 import { useLang } from '../../lang/index.js'
 import PageHeader from 'src/components/shell/PageHeader.vue'
+import PageState from 'src/components/States/PageState.vue'
 import SectionBand from 'src/components/shell/SectionBand.vue'
 import { user } from '../../oauth.js'
 import {
@@ -181,7 +191,6 @@ const router = useRouter()
 const $q = useQuasar()
 const lang = useLang()
 
-// const ids = ref(((route.params.ids as string[]) || []).map((id) => Number(id)))
 onBeforeRouteUpdate((to) => {
   if (to.params.ids && Array.isArray(to.params.ids)) {
     ids.value = to.params.ids.map((id) => Number(id))
@@ -190,7 +199,13 @@ onBeforeRouteUpdate((to) => {
 
 const setParam = (ids: number[]) => router.push({ params: { ids } })
 
-const { pets: data, refetch: execute, ids } = useEmployeeGetPetsQuery()
+const {
+  pets: data,
+  refetch: execute,
+  ids,
+  error: idsError,
+  isLoading: idsLoading
+} = useEmployeeGetPetsQuery()
 ids.value = ((route.params.ids as string[]) || []).map((id) => Number(id))
 
 // Two queries, one list: the ids the route names when it names any (a search, or a link from a
@@ -199,6 +214,21 @@ const listQuery = useEmployeeListPetsQuery()
 const shown = computed(() =>
   ids.value.length ? (data.value ?? []) : (listQuery.pets.value ?? [])
 )
+
+// The failure that matters is whichever of the two list queries is reading for this route; the
+// categories feed the cards and cannot blank a list that rendered from its own answer.
+const listError = computed(() =>
+  ids.value.length ? idsError.value : listQuery.error.value
+)
+const failed = computed(() => listError.value !== null)
+const errorMessage = computed(
+  () => (listError.value as Error | null)?.message ?? undefined
+)
+const isLoading = computed(() =>
+  ids.value.length ? idsLoading.value : listQuery.isLoading.value
+)
+// The page's only filter is the route's ids; clearing them returns to the index list.
+const clearFilters = () => setParam([])
 const canLoadMore = computed(
   () => (listQuery.pets.value?.length ?? 0) >= listQuery.limit.value
 )
@@ -207,26 +237,15 @@ const loadMore = () => {
 }
 
 const { categories, refetch: executeCategories } = usePublicGetCategories()
+const retryAll = async () => {
+  await Promise.all([execute(), listQuery.refetch(), executeCategories()])
+}
 const { mutateAsync: updatePetMutation } = useEmployeeUpdatePetMutation()
 const { mutateAsync: deletePetMutation } = useAdminDeletePetMutation()
 const { mutateAsync: createVaccinationMutation } =
   useEmployeeCreateVaccinationMutation()
 const { mutateAsync: updateVaccinationMutation } =
   useEmployeeUpdateVaccinationMutation()
-
-// const { data, execute } = useQuery('employee.getPetsByIds', {
-//   args: reactive({ ids }),
-//   reactive: {
-//     args: true
-//   }
-// })
-
-// const { data: categories, execute: executeCategories } = useQuery(
-//   'public.getCategories',
-//   {
-//     // immediate: true
-//   }
-// )
 
 const updatePetDialogRef = ref<typeof ResponsiveDialog>()
 const updatePetFormRef = ref<typeof PetForm>()
@@ -262,17 +281,9 @@ const updatePet: InstanceType<typeof PetForm>['$props']['onSubmit'] = async ({
     done()
     await execute()
   } catch (e) {
-    console.error(e)
+    done(false)
+    $q.notify({ type: 'negative', message: lang.value.serverError })
   }
-
-  // const result = useMutation('employee.updatePet', {
-  //   args: pet as WithRequired<typeof pet, 'id'>,
-  //   immediate: true
-  // })
-
-  // await result.immediatePromise
-
-  // done(!result.error.value)
 }
 
 const createVaccinationDialogRef = ref<typeof ResponsiveDialog>()
@@ -304,18 +315,9 @@ const createVaccination: InstanceType<
     done()
     await execute()
   } catch (e) {
-    console.error(e)
+    done(false)
+    $q.notify({ type: 'negative', message: lang.value.serverError })
   }
-
-  // const result = useMutation('employee.createVaccination', {
-  //   args: vaccination,
-  //   immediate: true
-  // })
-
-  // await result.immediatePromise
-
-  // if (!result.error.value) execute()
-  // done(!result.error.value)
 }
 
 const updateVaccinationDialogRef = ref<typeof ResponsiveDialog>()
@@ -351,17 +353,9 @@ const updateVaccination: InstanceType<
     done()
     await execute()
   } catch (e) {
-    console.error(e)
+    done(false)
+    $q.notify({ type: 'negative', message: lang.value.serverError })
   }
-  // const result = useMutation('employee.updateVaccination', {
-  //   args: vaccination,
-  //   immediate: true
-  // })
-
-  // await result.immediatePromise
-
-  // if (!result.error.value) execute()
-  // done(!result.error.value)
 }
 
 const openCustomer: OpenCustomerHandler = ({ id }) =>
@@ -391,16 +385,9 @@ const deletePet: InstanceType<typeof PetCard>['$props']['onDelete'] = ({
         done()
         setParam(ids.value.filter((id) => id !== data.id))
       } catch (e) {
-        console.error(e)
+        done(false)
+        $q.notify({ type: 'negative', message: lang.value.serverError })
       }
-      // const result = useMutation('admin.deletePet', {
-      //   args: { id: data.id },
-      //   immediate: true
-      // })
-
-      // await result.immediatePromise
-      // setParam(ids.value.filter((id) => id !== data.id))
-      // done(!result.error.value)
     }
   })
 }
