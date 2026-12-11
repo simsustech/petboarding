@@ -65,7 +65,7 @@ import { FormInput } from '@simsustech/quasar-components/form'
 import { configuration, currencySymbols } from '../../configuration.js'
 import type { QFormProps, QInputProps } from 'quasar'
 
-interface VacationData {
+export interface VacationData {
   id?: number
   name: string
   startDate: string

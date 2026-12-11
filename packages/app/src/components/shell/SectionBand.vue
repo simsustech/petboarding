@@ -39,7 +39,7 @@ export default {
 </script>
 
 <script setup lang="ts">
-interface Props {
+export interface Props {
   title: string
   /** Shown as a mono count beside the title; omitted when the number is not the point. */
   count?: number

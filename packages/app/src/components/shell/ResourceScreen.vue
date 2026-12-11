@@ -62,7 +62,7 @@ import PageHeader from './PageHeader.vue'
 import SectionBand from './SectionBand.vue'
 import PageState from '../States/PageState.vue'
 
-interface Props {
+export interface Props {
   /** The page's h1 — the entity's plural name, from the page's own i18n namespace. */
   title: string
   context?: string
