@@ -1,57 +1,101 @@
 <template>
-  <q-page padding>
-    <q-toolbar>
-      <daycare-status-select v-model="status" />
-    </q-toolbar>
-    <daycare-legend />
-    <div class="row items-center q-gutter-md q-mb-md">
-      <q-toggle
-        v-model="showLastNames"
-        :label="lang.customer.fields.lastName"
-      />
-      <q-chip
-        v-if="selectedEventIds.length"
-        color="primary"
-        text-color="white"
-        icon="i-mdi-calendar-check"
-      >
-        {{ selectedEventIds.length }} {{ lang.daycare.messages.datesSelected }}
-      </q-chip>
-    </div>
-    <daycare-calendar-month
-      :events="events"
-      :selected-events="selectedEventIds"
-      @click:event="onClickEvent"
-      @change-date="onChangeDate"
-      @open-pets="openPets"
-    >
-      <template #dayFooter="{ timestamp }">
-        <div
-          v-if="status === DAYCARE_DATE_STATUS.APPROVED"
-          class="text-bold text-center"
-        >
-          {{ numberOfPets[timestamp.date] }}
-        </div>
+  <!-- The daycare month. It was a padded page whose toolbar, legend, toggles and three action
+       buttons floated above a calendar: nothing said which status the month was showing, and a
+       failed fetch looked like a month with no dates. The status is the page's context now, and the
+       date actions belong to the band they act on. -->
+  <q-page class="q-page--flush">
+    <page-header :title="lang.daycare.title" :context="statusWord">
+      <template #filters>
+        <daycare-status-select v-model="status" />
+        <q-toggle
+          v-model="showLastNames"
+          dense
+          :label="lang.customer.fields.lastName"
+        />
       </template>
-    </daycare-calendar-month>
-    <div v-if="selectedEventIds.length" class="row justify-center q-ma-lg">
-      <q-btn
-        :label="lang.daycare.replies.approve"
-        color="green"
-        @click="approveDaycareDates"
-      />
-      <q-btn
-        :label="lang.daycare.replies.reject"
-        color="red"
-        @click="rejectDaycareDates"
-      />
-      <q-btn
-        :label="lang.daycare.replies.standby"
-        color="yellow"
-        text-color="black"
-        @click="standbyDaycareDates"
-      />
-    </div>
+    </page-header>
+
+    <page-state
+      v-if="failed"
+      state="error"
+      :error="errorMessage"
+      @retry="execute"
+    />
+    <page-state v-else-if="isLoading" state="loading" :rows="6" />
+
+    <section-band v-else :title="lang.daycare.calendar" :count="data?.length">
+      <div class="px-3 pt-3">
+        <daycare-legend />
+      </div>
+      <!-- An empty month is still a calendar: the sentence says why it has no dates, rather than
+           hiding the grid the operator came to read. -->
+      <div
+        v-if="!data?.length"
+        class="px-3 py-2 text-[13px] text-[var(--q-on-surface-variant)]"
+      >
+        {{ lang.listPages.noResults }}
+      </div>
+      <div class="px-3 pb-3">
+        <daycare-calendar-month
+          :events="events"
+          :selected-events="selectedEventIds"
+          @click:event="onClickEvent"
+          @change-date="onChangeDate"
+          @open-pets="openPets"
+        >
+          <template #dayFooter="{ timestamp }">
+            <div
+              v-if="status === DAYCARE_DATE_STATUS.APPROVED"
+              class="font-500 text-center"
+            >
+              {{ numberOfPets[timestamp.date] }}
+            </div>
+          </template>
+        </daycare-calendar-month>
+      </div>
+
+      <!-- The selected dates and what can be done with them, on the band they belong to. The
+           state of the last attempt is a sentence here, not a console line. -->
+      <div
+        v-if="selectedEventIds.length"
+        class="flex items-center gap-3 px-3 py-3 border-t border-solid border-[var(--q-outline-variant)]"
+      >
+        <span class="text-[12.5px] text-[var(--q-on-surface-variant)]">
+          {{ selectedEventIds.length }}
+          {{ lang.daycare.messages.datesSelected }}
+        </span>
+        <q-btn
+          no-caps
+          unelevated
+          class="min-h-44px"
+          :color="DAYCARE_DATE_COLORS.approved"
+          :label="lang.daycare.replies.approve"
+          @click="approveDaycareDates"
+        />
+        <q-btn
+          no-caps
+          outline
+          class="min-h-44px"
+          :color="DAYCARE_DATE_COLORS.rejected"
+          :label="lang.daycare.replies.reject"
+          @click="rejectDaycareDates"
+        />
+        <q-btn
+          no-caps
+          outline
+          class="min-h-44px"
+          :color="DAYCARE_DATE_COLORS.standby"
+          :label="lang.daycare.replies.standby"
+          @click="standbyDaycareDates"
+        />
+      </div>
+      <div
+        v-if="actionError"
+        class="flex items-center gap-3 px-3 py-2 border-t border-solid border-[var(--q-outline-variant)] text-[12.5px] text-error"
+      >
+        {{ actionError }}
+      </div>
+    </section-band>
   </q-page>
 </template>
 
@@ -66,6 +110,9 @@ import { computed, onMounted, ref } from 'vue'
 import { useQuasar } from 'quasar'
 import { useLang } from '../../lang/index.js'
 import DaycareCalendarMonth from '../../components/daycare/DaycareCalendarMonth.vue'
+import PageHeader from '../../components/shell/PageHeader.vue'
+import PageState from '../../components/States/PageState.vue'
+import SectionBand from '../../components/shell/SectionBand.vue'
 import { DAYCARE_DATE_COLORS, DAYCARE_DATE_ICONS } from '../../configuration.js'
 import DaycareStatusSelect from '../../components/daycare/DaycareStatusSelect.vue'
 import type { QCalendarEvent } from '../../components/daycare/DaycareCalendarMonth.vue'
@@ -98,8 +145,20 @@ const {
   refetch: execute,
   from,
   until,
-  daycareDateStatus: status
+  daycareDateStatus: status,
+  isLoading,
+  error
 } = useAdminGetDaycareDatesQuery()
+
+// The month keeps the dates it already had when a fetch fails; the failure is what the page says.
+const failed = computed(() => error.value !== null)
+const errorMessage = computed(
+  () => (error.value as Error | null)?.message ?? undefined
+)
+const statusWord = computed(() => lang.value.daycare.status[status.value])
+// The last date-approval/rejection/reserve attempt, in a sentence: it changed nothing visible,
+// so a console line was the only record and the operator never saw it.
+const actionError = ref<string | undefined>()
 
 const { daycareDates: selectedEventsData, ids: selectedEventIds } =
   useAdminGetDaycareDatesByIdQuery()
@@ -133,7 +192,6 @@ const events = computed(() =>
     petIds: daycareDate.pets.map((pet) => pet.id),
     date: daycareDate.date,
     details: daycareDate.customer?.lastName,
-    // details: lang.value.daycare.status[daycareDate.status],
     icon: DAYCARE_DATE_ICONS[daycareDate.status]
   }))
 )
@@ -148,7 +206,6 @@ const selectedEvents = computed(() =>
     petIds: daycareDate.pets.map((pet) => pet.id),
     date: daycareDate.date,
     details: daycareDate.customer?.lastName,
-    // details: lang.value.daycare.status[daycareDate.status],
     icon: DAYCARE_DATE_ICONS[daycareDate.status]
   }))
 )
@@ -195,11 +252,12 @@ const approveDaycareDates = async () => {
       .join('<br />')}</b>`
   }).onOk(async () => {
     try {
+      actionError.value = undefined
       await approveDaycareDatesMutation({ ids: selectedEventIds.value })
       await execute()
       selectedEventIds.value = []
     } catch (e) {
-      console.error(e)
+      actionError.value = (e as Error | null)?.message ?? lang.value.serverError
     }
   })
 }
@@ -219,11 +277,12 @@ const rejectDaycareDates = async () => {
       .join('<br />')}</b>`
   }).onOk(async () => {
     try {
+      actionError.value = undefined
       await rejectDaycareDatesMutation({ ids: selectedEventIds.value })
       await execute()
       selectedEventIds.value = []
     } catch (e) {
-      console.error(e)
+      actionError.value = (e as Error | null)?.message ?? lang.value.serverError
     }
   })
 }
@@ -243,11 +302,12 @@ const standbyDaycareDates = async () => {
       .join('<br />')}</b>`
   }).onOk(async () => {
     try {
+      actionError.value = undefined
       await standbyDaycareDatesMutation({ ids: selectedEventIds.value })
       await execute()
       selectedEventIds.value = []
     } catch (e) {
-      console.error(e)
+      actionError.value = (e as Error | null)?.message ?? lang.value.serverError
     }
   })
 }
@@ -258,6 +318,6 @@ const openPets: InstanceType<
   router.push(`/employee/pets/${ids.join('/')}`)
 
 onMounted(async () => {
-  // await execute()
+  await execute()
 })
 </script>

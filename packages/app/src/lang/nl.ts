@@ -699,6 +699,7 @@ const lang: Language = {
   },
   financial: {
     noUnpaidBookings: 'Geen openstaande boekingen in de afgelopen 90 dagen.',
+    withInvoices: 'Reserveringen met een factuur',
     title: 'Financieel',
     total: 'Totaal',
     payment: {

@@ -1,102 +1,105 @@
 <template>
-  <q-page padding>
-    <q-toolbar>
-      <q-space />
-      <q-btn icon="i-mdi-search">
-        <q-menu class="q-pa-sm">
-          <booking-status-select v-model="status" />
+  <q-page class="q-page--flush">
+    <page-header :title="lang.booking.title" :context="periodLine">
+      <template #filters>
+        <q-btn icon="i-mdi-search" flat dense :aria-label="lang.search">
+          <q-menu class="q-pa-sm">
+            <booking-status-select v-model="status" />
 
-          <customer-select
-            v-if="filteredCustomers"
-            v-model="customerId"
-            :label="lang.customer.customer"
-            :filtered-options="filteredCustomers"
-            @filter="onFilterCustomers"
-          >
-          </customer-select>
-          <date-input
-            v-model="from"
-            :label="capitalizeFirstLetter(lang.booking.from)"
-            format="DD-MM-YYYY"
-            clearable
-            :date="{
-              noUnset: true,
-              firstDayOfWeek: '1'
-            }"
-            :icons="{
-              event: 'i-mdi-event',
-              clear: 'i-mdi-clear'
-            }"
-          />
-          <date-input
-            v-model="until"
-            :label="capitalizeFirstLetter(lang.booking.until)"
-            format="DD-MM-YYYY"
-            clearable
-            :date="{
-              noUnset: true,
-              firstDayOfWeek: '1'
-            }"
-            :icons="{
-              event: 'i-mdi-event',
-              clear: 'i-mdi-clear'
-            }"
-          />
-        </q-menu>
-      </q-btn>
-    </q-toolbar>
+            <customer-select
+              v-if="filteredCustomers"
+              v-model="customerId"
+              :label="lang.customer.customer"
+              :filtered-options="filteredCustomers"
+              @filter="onFilterCustomers"
+            >
+            </customer-select>
+            <date-input
+              v-model="from"
+              :label="capitalizeFirstLetter(lang.booking.from)"
+              format="DD-MM-YYYY"
+              clearable
+              :date="{
+                noUnset: true,
+                firstDayOfWeek: '1'
+              }"
+              :icons="{
+                event: 'i-mdi-event',
+                clear: 'i-mdi-clear'
+              }"
+            />
+            <date-input
+              v-model="until"
+              :label="capitalizeFirstLetter(lang.booking.until)"
+              format="DD-MM-YYYY"
+              clearable
+              :date="{
+                noUnset: true,
+                firstDayOfWeek: '1'
+              }"
+              :icons="{
+                event: 'i-mdi-event',
+                clear: 'i-mdi-clear'
+              }"
+            />
+          </q-menu>
+        </q-btn>
+      </template>
+    </page-header>
 
-    <q-list separator>
-      <booking-expansion-item
-        v-for="booking in bookingsData"
-        :key="booking.id"
-        :model-value="booking"
-        :show-approval-buttons="
-          ['pending', 'standby', 'rejected'].includes(booking.status.status)
-        "
-        :show-handle-cancelation-button="
-          booking.status.status === 'canceledoutsideperiod'
-        "
-        show-booking-services-edit-button
-        show-history
-        @approve="approve"
-        @reject="reject"
-        @standby="standby"
-        @reply="reply"
-        @settle-cancelation="settleCancelation"
-        @update-booking-service="openUpdateBookingServiceDialog"
-        @open-customer="openCustomer"
-        @update-booking-invoice="updateBookingInvoice"
-      ></booking-expansion-item>
-    </q-list>
-
-    <div class="flex flex-center q-mt-md">
-      <q-pagination
-        v-model="page"
-        :disable="!(total && page && rowsPerPage)"
-        :max="Math.ceil(total / rowsPerPage)"
-        :max-pages="5"
-        direction-links
-      />
-    </div>
-  </q-page>
-  <!-- 
-  <responsive-dialog
-    ref="updatePetDialogRef"
-    padding
-    :icons="{ close: 'i-mdi-close' }"
-    @submit="submitPet"
-  >
-    <pet-form
-      ref="updatePetFormRef"
-      :categories="categories"
-      use-category
-      use-comments
-      use-rating
-      use-food
-      @submit="updatePet"
+    <!-- Three facts decide what the list is: a failure, a request in flight, and a set that is
+         empty because of the filters. They were one blank list before, which read as "no bookings". -->
+    <page-state
+      v-if="failed"
+      state="error"
+      :error="errorMessage"
+      @retry="executeBookings"
     />
-  </responsive-dialog> -->
+    <page-state v-else-if="isLoading" state="loading" :rows="6" />
+    <page-state
+      v-else-if="!bookingsData?.length"
+      state="empty"
+      @clear-filters="clearFilters"
+    />
+
+    <section-band v-else :title="lang.booking.title" :count="total">
+      <q-list separator>
+        <booking-expansion-item
+          v-for="booking in bookingsData"
+          :key="booking.id"
+          :model-value="booking"
+          :show-approval-buttons="
+            ['pending', 'standby', 'rejected'].includes(booking.status.status)
+          "
+          :show-handle-cancelation-button="
+            booking.status.status === 'canceledoutsideperiod'
+          "
+          show-booking-services-edit-button
+          show-history
+          @approve="approve"
+          @reject="reject"
+          @standby="standby"
+          @reply="reply"
+          @settle-cancelation="settleCancelation"
+          @update-booking-service="openUpdateBookingServiceDialog"
+          @open-customer="openCustomer"
+          @update-booking-invoice="updateBookingInvoice"
+        ></booking-expansion-item>
+      </q-list>
+      <div
+        v-if="total > rowsPerPage"
+        class="flex items-center justify-center px-3 py-3 border-t border-solid border-[var(--q-outline-variant)]"
+      >
+        <q-pagination
+          v-model="page"
+          :disable="!(total && page && rowsPerPage)"
+          :max="Math.ceil(total / rowsPerPage)"
+          :max-pages="5"
+          direction-links
+        />
+      </div>
+    </section-band>
+  </q-page>
   <responsive-dialog
     ref="editorDialogRef"
     padding
@@ -145,8 +148,12 @@ export default {
 
 <script setup lang="ts">
 import { ref, onMounted, computed, nextTick } from 'vue'
-import { useQuasar } from 'quasar'
+import { date as dateUtil, useQuasar } from 'quasar'
+import { BOOKING_STATUS } from '@petboarding/tools/constants'
 import { useLang } from '../../lang/index.js'
+import PageHeader from '../../components/shell/PageHeader.vue'
+import PageState from '../../components/States/PageState.vue'
+import SectionBand from '../../components/shell/SectionBand.vue'
 import BookingStatusSelect from '../../components/booking/BookingStatusSelect.vue'
 import BookingItem from '../../components/booking/BookingItem.vue'
 import BookingExpansionItem, {
@@ -188,8 +195,34 @@ const {
   until,
   bookingStatus: status,
   page,
-  rowsPerPage
+  rowsPerPage,
+  isLoading,
+  error
 } = useAdminGetBookingsQuery()
+
+// The query keeps its last page of rows when a request fails, so a blank list cannot tell stale
+// data from no data — the failure is the fact the page shows.
+const failed = computed(() => error.value !== null)
+const errorMessage = computed(
+  () => (error.value as Error | null)?.message ?? undefined
+)
+const periodLine = computed(
+  () =>
+    `${lang.value.booking.from} ${from.value} ${lang.value.booking.until} ${until.value}`
+)
+
+// The defaults live in the query; clearing a filter puts back what the page opened with.
+const clearFilters = () => {
+  customerId.value = null
+  status.value = BOOKING_STATUS.PENDING
+  const now = new Date()
+  from.value = dateUtil
+    .subtractFromDate(now, { years: 2 })
+    .toISOString()
+    .slice(0, 10)
+  until.value = dateUtil.addToDate(now, { years: 1 }).toISOString().slice(0, 10)
+  page.value = 1
+}
 
 const {
   email,
@@ -225,26 +258,6 @@ const { mutateAsync: updateBookingInvoiceMutation } =
   useEmployeeUpdateBookingInvoiceMutation()
 
 const total = computed(() => data.value?.at(0)?.total || 0)
-// const { pet, id: petId, refetch: refetchPet } = useEmployeeGetPetQuery()
-
-// const status = ref<BOOKING_STATUS>(BOOKING_STATUS.PENDING)
-// const customerId = ref<number>()
-// const from = ref<string | null>(null)
-// const until = ref<string | null>(null)
-
-// const { data: categories, execute: executeCategories } = useQuery(
-//   'public.getCategories',
-//   {
-//     // immediate: true
-//   }
-// )
-
-// const { data, execute: executeBookings } = useQuery('admin.getBookings', {
-//   args: reactive({ status, customerId, from, until }),
-//   reactive: {
-//     args: true
-//   }
-// })
 
 const bookingsData = computed(() =>
   data?.value?.filter(
@@ -268,8 +281,6 @@ const submit: InstanceType<
   typeof ResponsiveDialog
 >['$props']['onSubmit'] = async ({ done }) => {
   if (replyType.value && replyBookingId.value) {
-    // let mutationName = MUTATION_NAMES[replyType.value]
-
     try {
       switch (replyType.value) {
         case 'approve':
@@ -314,26 +325,6 @@ const submit: InstanceType<
     } catch (e) {
       done(false)
     }
-    // if (mutationName !== void 0) {
-    //   const { immediatePromise, error } = useMutation(mutationName, {
-    //     args: {
-    //       id: replyBookingId.value,
-    //       emailText: replyEmailBody.value,
-    //       emailSubject: replyEmailSubject.value,
-    //       skipDownPayment:
-    //         replyType.value === 'approve' ? skipDownPayment.value : undefined
-    //     },
-    //     immediate: true
-    //   })
-
-    //   await immediatePromise
-    //   done(!error.value)
-    //   if (!error.value && replyBookingId.value && replyType.value !== 'reply') {
-    //     handledBookingIds.value.push(replyBookingId.value)
-    //     replyType.value = undefined
-    //     replyBookingId.value = undefined
-    //   }
-    // }
   }
 }
 
@@ -347,12 +338,6 @@ const getBookingEmail = async ({
   emailType.value = type
   emailId.value = id
   await refetchEmail()
-  // const { immediatePromise, data } = useQuery('admin.getBookingEmail', {
-  //   args: { type, id },
-  //   immediate: true
-  // })
-
-  // await immediatePromise
   return {
     subject: email.value?.subject,
     body: email.value?.body
@@ -424,58 +409,6 @@ const reply: InstanceType<typeof BookingItem>['$props']['onReply'] = async ({
   }
 }
 
-// const updatePetDialogRef = ref<typeof ResponsiveDialog>()
-// const updatePetFormRef = ref<typeof PetForm>()
-
-// const openUpdatePetDialog: InstanceType<
-//   typeof BookingExpansionItem
-// >['$props']['onEditPet'] = async ({ id, done }) => {
-//   petId.value = id
-//   await refetchPet()
-
-//   updatePetDialogRef.value?.functions.open()
-//   nextTick(() => {
-//     updatePetFormRef.value?.functions.setValue(data.value)
-//   })
-
-//   // const { data, immediatePromise, error } = useQuery('employee.getPet', {
-//   //   args: {
-//   //     id
-//   //   },
-//   //   immediate: true
-//   // })
-
-//   // await immediatePromise
-//   // updatePetDialogRef.value?.functions.open()
-//   // nextTick(() => {
-//   //   updatePetFormRef.value?.functions.setValue(data.value)
-//   // })
-// }
-
-// const submitPet: InstanceType<
-//   typeof ResponsiveDialog
-// >['$props']['onSubmit'] = async ({ done }) => {
-//   updatePetFormRef.value?.functions.submit({ done })
-// }
-
-// const updatePet: InstanceType<typeof PetForm>['$props']['onSubmit'] = async ({
-//   pet,
-//   done
-// }) => {
-//   pet = extend(true, {}, pet)
-//   delete pet.customer
-//   delete pet.customerId
-
-//   const result = useMutation('employee.updatePet', {
-//     args: pet,
-//     immediate: true
-//   })
-
-//   await result.immediatePromise
-//   if (!result.error.value) executeBookings()
-//   done(!result.error.value)
-// }
-
 const updateBookingServiceDialogRef = ref<typeof ResponsiveDialog>()
 const updateBookingServiceFormRef = ref<typeof BookingServiceForm>()
 const openUpdateBookingServiceDialog: InstanceType<
@@ -484,19 +417,6 @@ const openUpdateBookingServiceDialog: InstanceType<
   if (data.id) {
     bookingServiceId.value = data.id
     await refetchBookingService()
-
-    // const {
-    //   data: bookingServiceData,
-    //   immediatePromise,
-    //   error
-    // } = useQuery('employee.getBookingService', {
-    //   args: {
-    //     id: data.id
-    //   },
-    //   immediate: true
-    // })
-
-    // await immediatePromise
 
     updateBookingServiceDialogRef.value?.functions.open()
     nextTick(() => {
@@ -522,15 +442,6 @@ const updateBookingService: InstanceType<
   } catch (e) {
     if (done) done(false)
   }
-
-  // const result = useMutation('admin.updateBookingService', {
-  //   args: data,
-  //   immediate: true
-  // })
-
-  // await result.immediatePromise
-  // if (!result.error.value) executeBookings()
-  // if (done) done(!result.error.value)
 }
 
 const openCustomer: OpenCustomerHandler = ({ id }) =>
@@ -555,23 +466,9 @@ const settleCancelation: InstanceType<
       } catch (e) {
         if (done) done(false)
       }
-      // const result = useMutation('admin.settleBookingCancelation', {
-      //   args: {
-      //     id: data.id
-      //   },
-      //   immediate: true
-      // })
-
-      // await result.immediatePromise
-      // if (!result.error.value) {
-      //   handledBookingIds.value.push(data.id)
-      // }
-      // if (done) done(!result.error.value)
     })
   }
 }
-
-// const filteredCustomers = ref<Customer[]>([])
 
 const updateBookingInvoice: UpdateBookingInvoiceHandler = async ({
   data,
@@ -597,16 +494,6 @@ const onFilterCustomers: InstanceType<
 >['$props']['onFilter'] = async ({ searchPhrase, ids, done }) => {
   customerSearchPhrase.value = searchPhrase
   customerIds.value = ids
-  // const result = useQuery('employee.searchCustomers', {
-  //   args: { searchPhrase, ids },
-  //   immediate: true
-  // })
-
-  // await result.immediatePromise
-
-  // if (result.data.value) filteredCustomers.value = result.data.value
-
-  // if (done) done()
 }
 
 function capitalizeFirstLetter(string: string) {

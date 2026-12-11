@@ -1,93 +1,115 @@
 <template>
-  <q-page padding>
-    <q-toolbar class="q-mb-lg">
-      <q-space />
-
-      <q-btn icon="i-mdi-search">
-        <q-menu class="q-pa-sm">
-          <customer-select
-            v-model="customerId"
-            clearable
-            :label="lang.customer.customer"
-            :filtered-options="filteredCustomers"
-            @filter="onFilterCustomers"
-          >
-          </customer-select>
-          <date-input
-            v-model="from"
-            :label="capitalizeFirstLetter(lang.booking.from)"
-            format="DD-MM-YYYY"
-            clearable
-            :date="{
-              noUnset: true,
-              firstDayOfWeek: '1'
-            }"
-            :icons="{
-              event: 'i-mdi-event',
-              clear: 'i-mdi-clear'
-            }"
-          />
-          <date-input
-            v-model="until"
-            :label="capitalizeFirstLetter(lang.booking.until)"
-            format="DD-MM-YYYY"
-            clearable
-            :date="{
-              noUnset: true,
-              firstDayOfWeek: '1'
-            }"
-            :icons="{
-              event: 'i-mdi-event',
-              clear: 'i-mdi-clear'
-            }"
-          />
-        </q-menu>
-      </q-btn>
-    </q-toolbar>
-    <q-table
-      v-if="data"
-      v-model:pagination="pagination"
-      :title="lang.bookings.title"
-      :rows="data"
-      :columns="columns"
-      row-key="name"
-      @request="onRequest"
-    >
-      <template #bottom-row>
-        <q-tr>
-          <q-td colspan="3" class="text-right">
-            {{ lang.financial.total }}:
-          </q-td>
-          <q-td class="text-right"
-            >{{
-              formatPrice({
-                currency: 'EUR',
-                value: totalAmountPaid['EUR'],
-                locale: $q.lang.isoName
-              })
-            }}
-          </q-td>
-          <q-td class="text-right"
-            >{{
-              formatPrice({
-                currency: 'EUR',
-                value: totalAmountRefunded['EUR'],
-                locale: $q.lang.isoName
-              })
-            }}
-          </q-td>
-          <q-td class="text-right"
-            >{{
-              formatPrice({
-                currency: 'EUR',
-                value: totalAmountDue['EUR'],
-                locale: $q.lang.isoName
-              })
-            }}
-          </q-td>
-        </q-tr>
+  <!-- The invoiced bookings. It was a padded page whose search button floated above a table
+       carrying its own title: a failed request and an empty filter both rendered as nothing. The
+       table is a band's body now, with the invoice totals as its summary row. -->
+  <q-page class="q-page--flush">
+    <page-header :title="lang.booking.title" :context="lang.financial.title">
+      <template #filters>
+        <q-btn icon="i-mdi-search" flat dense :aria-label="lang.search">
+          <q-menu class="q-pa-sm">
+            <customer-select
+              v-model="customerId"
+              clearable
+              :label="lang.customer.customer"
+              :filtered-options="filteredCustomers"
+              @filter="onFilterCustomers"
+            >
+            </customer-select>
+            <date-input
+              v-model="from"
+              :label="capitalizeFirstLetter(lang.booking.from)"
+              format="DD-MM-YYYY"
+              clearable
+              :date="{
+                noUnset: true,
+                firstDayOfWeek: '1'
+              }"
+              :icons="{
+                event: 'i-mdi-event',
+                clear: 'i-mdi-clear'
+              }"
+            />
+            <date-input
+              v-model="until"
+              :label="capitalizeFirstLetter(lang.booking.until)"
+              format="DD-MM-YYYY"
+              clearable
+              :date="{
+                noUnset: true,
+                firstDayOfWeek: '1'
+              }"
+              :icons="{
+                event: 'i-mdi-event',
+                clear: 'i-mdi-clear'
+              }"
+            />
+          </q-menu>
+        </q-btn>
       </template>
-    </q-table>
+    </page-header>
+
+    <page-state
+      v-if="failed"
+      state="error"
+      :error="errorMessage"
+      @retry="executeBookings"
+    />
+    <page-state v-else-if="isLoading" state="loading" :rows="6" />
+    <page-state
+      v-else-if="!data?.length"
+      state="empty"
+      @clear-filters="clearFilters"
+    />
+
+    <section-band
+      v-else
+      :title="lang.booking.title"
+      :count="pagination.rowsNumber"
+    >
+      <q-table
+        v-model:pagination="pagination"
+        flat
+        :rows="data"
+        :columns="columns"
+        row-key="name"
+        @request="onRequest"
+      >
+        <template #bottom-row>
+          <q-tr>
+            <q-td colspan="3" class="text-right">
+              {{ lang.financial.total }}:
+            </q-td>
+            <q-td class="text-right">
+              {{
+                formatPrice({
+                  currency: 'EUR',
+                  value: totalAmountPaid['EUR'],
+                  locale: $q.lang.isoName
+                })
+              }}
+            </q-td>
+            <q-td class="text-right">
+              {{
+                formatPrice({
+                  currency: 'EUR',
+                  value: totalAmountRefunded['EUR'],
+                  locale: $q.lang.isoName
+                })
+              }}
+            </q-td>
+            <q-td class="text-right">
+              {{
+                formatPrice({
+                  currency: 'EUR',
+                  value: totalAmountDue['EUR'],
+                  locale: $q.lang.isoName
+                })
+              }}
+            </q-td>
+          </q-tr>
+        </template>
+      </q-table>
+    </section-band>
   </q-page>
 </template>
 
@@ -98,27 +120,21 @@ export default {
 </script>
 
 <script setup lang="ts">
-import { onMounted } from 'vue'
+import { computed, onMounted } from 'vue'
+import { date as dateUtil } from 'quasar'
 import { useLang } from '../../../lang/index.js'
+import PageHeader from '../../../components/shell/PageHeader.vue'
+import PageState from '../../../components/States/PageState.vue'
+import SectionBand from '../../../components/shell/SectionBand.vue'
 import type { Booking } from '@petboarding/api/zod'
 import { DateInput } from '@simsustech/quasar-components/form'
 import CustomerSelect from '../../../components/employee/CustomerSelect.vue'
 import { QTable, type QTableColumn, useQuasar } from 'quasar'
-import { computed } from 'vue'
 import { useAdminFinancialGetBookingsQuery } from 'src/queries/admin/financial.js'
 import { useEmployeeSearchCustomersQuery } from 'src/queries/employee/customer.js'
 
 const $q = useQuasar()
 const lang = useLang()
-
-// const customerId = ref<number>()
-// const from = ref<string | null>(
-//   dateUtil.subtractFromDate(new Date(), { years: 2 }).toISOString().slice(0, 10)
-// )
-
-// const until = ref<string | null>(
-//   dateUtil.addToDate(new Date(), { years: 1 }).toISOString().slice(0, 10)
-// )
 
 const {
   bookings: data,
@@ -129,8 +145,28 @@ const {
   page,
   rowsPerPage,
   sortBy,
-  descending
+  descending,
+  isLoading,
+  error
 } = useAdminFinancialGetBookingsQuery()
+
+// A failed request keeps the last rows of the table on screen; the failure is what the page says.
+const failed = computed(() => error.value !== null)
+const errorMessage = computed(
+  () => (error.value as Error | null)?.message ?? undefined
+)
+
+// The range lives in the query; clearing a filter puts back what the page opened with.
+const clearFilters = () => {
+  customerId.value = undefined
+  const now = new Date()
+  from.value = dateUtil
+    .subtractFromDate(now, { years: 2 })
+    .toISOString()
+    .slice(0, 10)
+  until.value = dateUtil.addToDate(now, { years: 1 }).toISOString().slice(0, 10)
+  page.value = 1
+}
 
 const pagination = computed({
   // getter
@@ -152,23 +188,6 @@ const pagination = computed({
   }
 })
 
-// const { data, execute: executeBookings } = useQuery('admin.getBookings', {
-//   args: reactive({
-//     customerId,
-//     from,
-//     until,
-//     invoice: {
-//       status: InvoiceStatus.BILL
-//     }
-//   }),
-//   reactive: {
-//     args: true
-//   },
-//   initialData: []
-// })
-
-// const filteredCustomers = ref<Customer[]>([])
-
 const {
   customers: filteredCustomers,
   searchPhrase: customerSearchPhrase,
@@ -180,15 +199,6 @@ const onFilterCustomers: InstanceType<
 >['$props']['onFilter'] = async ({ searchPhrase, ids, done }) => {
   customerSearchPhrase.value = searchPhrase
   customerIds.value = ids
-  // const result = useQuery('employee.searchCustomers', {
-  //   args: { searchPhrase, ids },
-  //   immediate: true
-  // })
-
-  // await result.immediatePromise
-
-  // if (result.data.value) filteredCustomers.value = result.data.value
-
   if (done) done()
 }
 

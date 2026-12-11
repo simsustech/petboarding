@@ -685,6 +685,7 @@ const lang: Language = {
   },
   financial: {
     noUnpaidBookings: 'No unpaid bookings in the last 90 days.',
+    withInvoices: 'Bookings with an invoice',
     title: 'Financial',
     total: 'Total',
     payment: {
