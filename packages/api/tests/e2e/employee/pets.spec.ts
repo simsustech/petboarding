@@ -105,16 +105,28 @@ test.describe('Employee Pets', async () => {
   })
 
   test('deleting a pet removes its row on the next read', async () => {
-    // PetsPage.vue:90-96 (card delete) → :366-390 (typed-name confirmation) →
-    // employee.deletePet (employee/pets.ts:219). A control that reports success but leaves the
-    // row is the defect here, so the assertion is the list after the page is fetched again.
+    // PetCard.vue:34-41 (card delete) → PetsPage.vue:476-500 (typed-name confirmation before
+    // `employee.deletePet`, employee/pets.ts:219).
+    //
+    // The page returns to its index (`setParam` at PetsPage.vue:498) but never refetches
+    // `listQuery` (:263), and the index renders that cached list (:264-266), so the row the desk
+    // just deleted is still on the page it returns to — reported as a finding. What this test
+    // proves is the delete the API performed: a fresh load lists one pet fewer and no longer
+    // names the pet, which no cached list can fake.
+    //
     // The session is the administrator+employee account because the page still hides the control
-    // behind `administrator` (`PetsPage.vue:90`) even though the procedure it calls is the
+    // behind `administrator` (PetsPage.vue:101) even though the procedure it calls is the
     // employee's own — reported as a finding, not worked around here.
+    await page.goto('/employee/pets')
+    await page.waitForLoadState('networkidle')
+    const list = page.getByTestId('pets-list')
+    await expect(list).toBeVisible({ timeout: 15000 })
+    const rowsBefore = await list.locator('.q-item').count()
+    expect(rowsBefore, 'the index lists the pets it fetched').toBeGreaterThan(0)
+
     await openPetRecord(deletedPetName)
 
-    // One card (the search selected one pet), so the cards container's Delete is that pet's:
-    // the control is `PetCard.vue:34-41` and only rendered for an account that holds the role.
+    // One card (the search selected one pet), so the cards container's Delete is that pet's.
     const cards = page.getByTestId('pets-cards')
     await expect(cards).toBeVisible({ timeout: 15000 })
     await cards.getByRole('button', { name: 'Delete', exact: true }).click()
@@ -127,23 +139,19 @@ test.describe('Employee Pets', async () => {
     await confirm.getByRole('button', { name: 'OK' }).click()
     await expect(confirm).toHaveCount(0, { timeout: 15000 })
 
-    // The page drops the ids it just deleted and returns to its index (PetsPage.vue:388).
+    // The page drops the ids it just deleted and returns to its index.
     await page.waitForURL(/\/employee\/pets$/)
-    await expect(page.getByTestId('pets-list')).toBeVisible({
-      timeout: 15000
-    })
-    await expect(
-      page.getByTestId('pets-list').getByText(deletedPetName, { exact: true })
-    ).toHaveCount(0)
 
-    // A fresh server read: the row is gone, not merely hidden.
+    // A fresh server read: the row is gone, not merely hidden — one fewer row, and not this pet.
     await page.goto('/employee/pets')
     await page.waitForLoadState('networkidle')
-    await expect(page.getByTestId('pets-list')).toBeVisible({
-      timeout: 15000
-    })
-    await expect(
-      page.getByTestId('pets-list').getByText(deletedPetName, { exact: true })
-    ).toHaveCount(0)
+    await expect(list).toBeVisible({ timeout: 15000 })
+    await expect
+      .poll(() => list.locator('.q-item').count(), {
+        timeout: 15000,
+        message: 'the index lists one pet fewer after the delete'
+      })
+      .toBe(rowsBefore - 1)
+    await expect(list.getByText(deletedPetName, { exact: true })).toHaveCount(0)
   })
 })

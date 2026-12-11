@@ -36,25 +36,25 @@ test.describe('Employee customer record', () => {
     await page.goto('/employee/customers')
     await page.waitForLoadState('networkidle')
 
-    // The picker's accessible name is its own `lang.customer.customer` (CustomerSelect.vue:4),
-    // not the `lang.search` the page passes as a fall-through attr.
-    const picker = page.getByLabel('Customer')
+    // The picker is the head band's only input (`CustomersPage.vue:11-25`); its options are the
+    // search's answer, so they do not exist until the field has a phrase and the request has
+    // landed (`FilteredModelSelect.vue:144-153` defers `update()` into the filter round-trip).
+    // A person types, waits for the name to appear, and clicks it.
+    const picker = page.locator('.page-header input').first()
+    await expect(picker).toBeVisible({ timeout: 15000 })
     await picker.click()
     await picker.fill('lastName2')
+
     const menu = page.locator('.q-menu:visible')
-    // The filter is debounced (500ms) and FilteredModelSelect defers its `update()` into the
-    // `done` callback, so the popup is not always open on the keystroke that filled the field.
-    // A click on the field re-opens it; the menu is the gate either way.
-    await page.waitForTimeout(800)
-    if (!(await menu.isVisible().catch(() => false))) {
-      await picker.click()
-    }
-    await expect(menu).toBeVisible({ timeout: 15000 })
-    await menu.getByRole('option', { name: /lastName2/ }).click()
+    const option = menu.getByRole('option', { name: /^firstName2 lastName2 / })
+    await expect(option).toBeVisible({ timeout: 15000 })
+    await option.click()
 
     await page.waitForURL(/\/employee\/customers\/2$/)
     await expect(page.locator('h1')).toHaveCount(1)
-    await expect(page.locator('h1')).toContainText('firstName2 lastName2')
+    await expect(page.locator('h1')).toContainText('firstName2 lastName2', {
+      timeout: 15000
+    })
   })
 
   test('the record takes an edit and keeps it across a reload', async () => {

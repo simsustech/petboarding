@@ -3,6 +3,17 @@ import { useMutation } from '@pinia/colada'
 import { trpc } from '../../trpc.js'
 import type { PET_ALERT_CONDITIONS } from '@petboarding/tools/constants'
 
+export const useEmployeeCreatePetMutation = () => {
+  const { ...rest } = useMutation({
+    // The desk's id, not the session's: a created pet is scoped by the customer the form picked.
+    mutation: (pet: Pet & { customerId: number }) =>
+      trpc.employee.createPet.mutate(pet)
+  })
+  return {
+    ...rest
+  }
+}
+
 export const useEmployeeUpdatePetMutation = () => {
   const { ...rest } = useMutation({
     mutation: (pet: Pet) => trpc.employee.updatePet.mutate(pet)

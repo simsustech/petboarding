@@ -9,6 +9,18 @@
       class="px-6 pt-5 pb-3 border-b border-[var(--q-outline-variant)]"
     >
       <template #actions>
+        <!-- The desk's own create: a person phoning in is onboarded by the person who took the
+             call. It sits on the head band beside the picker, because picking an existing record and
+             making a new one are the same decision — "which customer is this?". -->
+        <q-btn
+          flat
+          no-caps
+          dense
+          :label="lang.customer.addTitle"
+          icon="i-mdi-add"
+          data-testid="create-customer"
+          @click="openCreateCustomerDialog"
+        />
         <customer-select
           v-if="filteredCustomers"
           class="w-72"
@@ -68,6 +80,17 @@
         :title="lang.contactPerson.title"
         :count="contactPeople.length"
       >
+        <template #actions>
+          <q-btn
+            flat
+            no-caps
+            dense
+            :label="lang.contactPerson.addTitle"
+            icon="i-mdi-add"
+            data-testid="create-contact-person"
+            @click="openCreateContactPersonDialog"
+          />
+        </template>
         <q-list separator>
           <contact-person-item
             v-for="contactPerson in contactPeople"
@@ -233,6 +256,36 @@
   </responsive-dialog>
 
   <responsive-dialog
+    ref="createCustomerDialogRef"
+    padding
+    :icons="{ close: 'i-mdi-close' }"
+    persistent
+    @submit="submitCreateCustomer"
+  >
+    <template #title>{{ lang.customer.addTitle }}</template>
+    <customer-form
+      ref="createCustomerFormRef"
+      use-comments
+      use-rating
+      @submit="createCustomer"
+    ></customer-form>
+  </responsive-dialog>
+
+  <responsive-dialog
+    ref="createContactPersonDialogRef"
+    padding
+    :icons="{ close: 'i-mdi-close' }"
+    persistent
+    @submit="submitCreateContactPerson"
+  >
+    <template #title>{{ lang.contactPerson.addTitle }}</template>
+    <contact-person-form
+      ref="createContactPersonFormRef"
+      @submit="createContactPerson"
+    ></contact-person-form>
+  </responsive-dialog>
+
+  <responsive-dialog
     ref="createBookingDialogRef"
     padding
     :icons="{ close: 'i-mdi-close' }"
@@ -295,7 +348,9 @@ import { onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router'
 import BookingItem from '../../components/booking/BookingItem.vue'
 import PetItem from '../../components/pet/PetItem.vue'
 import ContactPersonItem from '../../components/contactperson/ContactPersonItem.vue'
+import ContactPersonForm from '../../components/contactperson/ContactPersonForm.vue'
 import { useLang } from '../../lang/index.js'
+import { announce } from '../../announce.js'
 import DaycareCalendarMonth from '../../components/daycare/DaycareCalendarMonth.vue'
 import { BOOKING_STATUS } from '@petboarding/tools/constants'
 import { DAYCARE_DATE_COLORS, DAYCARE_DATE_ICONS } from '../../configuration.js'
@@ -316,7 +371,11 @@ import {
 } from 'src/queries/public.js'
 import { useEmployeeCreateBookingMutation } from 'src/mutations/employee/booking.js'
 import { useEmployeeCreateDaycareDatesMutation } from 'src/mutations/employee/daycareDate.js'
-import { useEmployeeUpdateCustomerMutation } from 'src/mutations/employee/customer.js'
+import {
+  useEmployeeCreateCustomerMutation,
+  useEmployeeUpdateCustomerMutation
+} from 'src/mutations/employee/customer.js'
+import { useEmployeeCreateContactPersonMutation } from 'src/mutations/employee/contactPerson.js'
 import { useEmployeeUpdateCustomerDaycareSubscriptionMutation } from 'src/mutations/employee/customerDaycareSubscription.js'
 
 const configuration = useConfiguration()
@@ -377,6 +436,73 @@ const {
 
 const { mutateAsync: updateCustomerMutation } =
   useEmployeeUpdateCustomerMutation()
+const { mutateAsync: createCustomerMutation } =
+  useEmployeeCreateCustomerMutation()
+const { mutateAsync: createContactPersonMutation } =
+  useEmployeeCreateContactPersonMutation()
+
+/**
+ * Creation is a separate journey from the record: the dialog answers "who is this?" and the page
+ * hands the record it made to the router, so the desk lands on the thing it just typed instead of
+ * on a list that does not yet contain it.
+ */
+const createCustomerDialogRef = ref<typeof ResponsiveDialog>()
+const createCustomerFormRef = ref<typeof CustomerForm>()
+const openCreateCustomerDialog = () => {
+  createCustomerDialogRef.value?.functions.open()
+}
+const submitCreateCustomer: InstanceType<
+  typeof ResponsiveDialog
+>['$props']['onSubmit'] = ({ done }) => {
+  createCustomerFormRef.value?.functions.submit({ done })
+}
+const createCustomer: InstanceType<
+  typeof CustomerForm
+>['$props']['onSubmit'] = async ({ customer, done }) => {
+  delete customer.accountId
+
+  try {
+    const created = await createCustomerMutation(customer)
+
+    done()
+    createCustomerDialogRef.value?.functions.close()
+    announce(lang.value.listPages.savedCustomer)
+    $q.notify({ type: 'positive', message: lang.value.listPages.savedCustomer })
+
+    if (created?.id) setParam(Number(created.id))
+  } catch (e) {
+    done(false)
+    $q.notify({ type: 'negative', message: lang.value.serverError })
+  }
+}
+
+const createContactPersonDialogRef = ref<typeof ResponsiveDialog>()
+const createContactPersonFormRef = ref<typeof ContactPersonForm>()
+const openCreateContactPersonDialog = () => {
+  createContactPersonDialogRef.value?.functions.open()
+}
+const submitCreateContactPerson: InstanceType<
+  typeof ResponsiveDialog
+>['$props']['onSubmit'] = ({ done }) => {
+  createContactPersonFormRef.value?.functions.submit({ done })
+}
+const createContactPerson: InstanceType<
+  typeof ContactPersonForm
+>['$props']['onSubmit'] = async ({ contactPerson, done }) => {
+  try {
+    await createContactPersonMutation({
+      ...contactPerson,
+      customerId: id.value
+    })
+
+    done()
+    createContactPersonDialogRef.value?.functions.close()
+    await execute()
+  } catch (e) {
+    done(false)
+    $q.notify({ type: 'negative', message: lang.value.serverError })
+  }
+}
 
 const { mutateAsync: updateDaycareSubscriptionMutation } =
   useEmployeeUpdateCustomerDaycareSubscriptionMutation()

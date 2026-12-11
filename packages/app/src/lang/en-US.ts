@@ -104,6 +104,7 @@ const lang: Language = {
   },
   customer: {
     title: 'Customer details',
+    addTitle: 'Add customer',
     customer: 'Customer',
     fields: {
       gender: 'Gender',
@@ -118,10 +119,14 @@ const lang: Language = {
     },
     validations: {
       fieldRequired: 'Field is required'
+    },
+    messages: {
+      selectCustomer: 'Select a customer first.'
     }
   },
   contactPerson: {
     title: 'Contact people',
+    addTitle: 'Add contact person',
     fields: {
       firstName: 'First name',
       lastName: 'Last name',

@@ -101,6 +101,7 @@ export interface Language {
   }
   customer: {
     title: string
+    addTitle: string
     customer: string
     fields: {
       gender: string
@@ -116,9 +117,13 @@ export interface Language {
     validations: {
       fieldRequired: string
     }
+    messages: {
+      selectCustomer: string
+    }
   }
   contactPerson: {
     title: string
+    addTitle: string
     fields: {
       firstName: string
       lastName: string

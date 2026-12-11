@@ -10,6 +10,7 @@ import { vaccination } from '../../zod/vaccination.js'
 import sharp from 'sharp'
 import { subYears } from 'date-fns'
 import {
+  createPet,
   deletePet,
   findPet,
   findPets,
@@ -17,6 +18,7 @@ import {
   setPetRelation,
   updatePet
 } from '../../repositories/pet.js'
+import { findCustomer } from '../../repositories/customer.js'
 import { db } from '../../kysely/index.js'
 import {
   createVaccination,
@@ -31,6 +33,20 @@ const employeePetValidation = pet.omit({
   customerId: true,
   relations: true
 })
+
+// A pet the desk creates belongs to a customer the desk is holding, so `customerId` is a required
+// input rather than something derived from the caller's session. Vaccinations, alerts and relations
+// are separate procedures; `id` and `rating` are the record's own, not the creation's.
+const employeePetCreateValidation = pet
+  .omit({
+    customer: true,
+    relations: true,
+    vaccinations: true,
+    alerts: true,
+    id: true,
+    rating: true
+  })
+  .required({ customerId: true })
 
 export const convertVaccinationImage = async (uri: string) => {
   const buffer = await sharp(Buffer.from(uri, 'base64'))
@@ -155,6 +171,44 @@ export const employeePetRoutes = ({
         return pets
       }
       throw new TRPCError({ code: 'BAD_REQUEST' })
+    }),
+  // The desk takes a booking by phone, so it has to be able to take the pet with it: the customer
+  // it is looking at is an input, never the session's own customer.
+  createPet: procedure
+    .input(employeePetCreateValidation)
+    .mutation(async ({ input }) => {
+      const customer = await findCustomer({
+        criteria: { id: input.customerId }
+      })
+      if (!customer?.id) throw new TRPCError({ code: 'NOT_FOUND' })
+
+      const createWith = {
+        name: input.name,
+        birthDate: input.birthDate,
+        breed: input.breed,
+        gender: input.gender,
+        species: input.species,
+        sterilized: input.sterilized,
+        chemicalSterilizationDate: input.chemicalSterilizationDate,
+        chipNumber: input.chipNumber,
+        color: input.color,
+        food: input.food,
+        medicines: input.medicines,
+        particularities: input.particularities,
+        weight: input.weight,
+        comments: input.comments ?? null,
+        insured: input.insured ?? null,
+        customerId: input.customerId,
+        image: null
+      }
+
+      const uri = input.image?.split(';base64,').pop()
+      if (!uri) return createPet(createWith)
+
+      return createPet({
+        ...createWith,
+        image: await convertPetImage(uri)
+      })
     }),
   updatePet: procedure
     .input(employeePetValidation)

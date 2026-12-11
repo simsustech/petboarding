@@ -48,7 +48,7 @@ https://demo.petboarding.app
 - Subscription purchase and tracking for customers
 
 ### 🏠 Kennel Layout
-- Visual drag-and-drop pet-to-kennel assignment
+- Visual tap-to-assign pet-to-kennel board (no drag: see `docs/adr/005-kennel-assignment-tap-not-drag.md`)
 - Building and kennel hierarchy with capacity management
 - Vaccination compliance badges on pet chips
 - Printable kennel layout for physical reference

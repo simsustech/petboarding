@@ -153,12 +153,24 @@ test.describe('Employee', async () => {
 
     const picker = page.locator('.page-header input').first()
     await expect(picker).toBeVisible({ timeout: 15000 })
+    const menu = page.locator('.q-menu:visible')
+
+    // PetSelect.vue:77-95 rebuilds its options inside the filter callback and empties them for an
+    // empty phrase, which Quasar sends right after a selection (the field's own `watch`), so one
+    // pick per typed name is what a person does: the second pet is a second visit to the field,
+    // not a second click on a menu that has just lost its options.
     await picker.click()
     await picker.fill('name')
-    const menu = page.locator('.q-menu:visible')
-    await expect(menu).toBeVisible({ timeout: 15000 })
-    await menu.getByRole('option', { name: /^name2 / }).click()
-    await menu.getByRole('option', { name: /^name3 / }).click()
+    const firstPet = menu.getByRole('option', { name: /^name2 / })
+    await expect(firstPet).toBeVisible({ timeout: 15000 })
+    await firstPet.click()
+    await expect(page.locator('.label')).toHaveCount(1, { timeout: 15000 })
+
+    await picker.fill('name3')
+    const secondPet = menu.getByRole('option', { name: /^name3 / })
+    await expect(secondPet).toBeVisible({ timeout: 15000 })
+    await secondPet.click()
+    // The popup would otherwise sit over the sheet while the Print control is reached.
     await page.keyboard.press('Escape')
 
     // A picked pet is a rendered label, not just a chip in the field.

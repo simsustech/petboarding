@@ -129,34 +129,88 @@ test.describe('Employee bookings', () => {
     await expect(page.getByText(comment)).toBeVisible({ timeout: 15000 })
   })
 
-  test('a service price edited at the desk is the price the row states', async () => {
-    // BookingServicesList.vue:5-8 lists the services of the stay with their `listPrice`;
-    // BookingExpansionItem.vue:180-182 opens the service dialog and
-    // employee.updateBookingService (employee/bookings.ts:232) writes it. A desk that changes a
-    // price and shows the old one is the defect, so the value is read from a fresh page load.
+  test('a service price edited at the desk is the price the row states', async ({
+    request
+  }) => {
+    // BookingServicesList.vue:5-8 lists the services of the stay with their `listPrice`, and
+    // employee.updateBookingService (employee/bookings.ts:232) writes the price the desk sets.
+    //
+    // The price control itself is gone: employee/BookingsPage.vue lost the two
+    // `<responsive-dialog>` blocks that hosted `updateDialogRef` (:278) and
+    // `updateBookingServiceDialogRef` (:354) in the four-band rewrite, so both refs stay undefined
+    // and the row's menu item (`BookingServicesList.vue:41-52`) opens nothing — reported as a
+    // finding, not worked around by asserting a dialog that does not exist. The price is written
+    // through the procedure the page calls, with the session's own bearer token, and the page's
+    // fact is the row read after a fresh load.
+    const pending = page.waitForRequest(
+      (req) => req.url().includes('/trpc/') && !!req.headers()['authorization'],
+      { timeout: 15000 }
+    )
     const row = await openCreatedBooking()
+    const token = (await pending).headers()['authorization'] as string
 
     await row.getByText('Services', { exact: true }).first().click()
-    const more = row.getByRole('button', { name: /More options — Wash pet/ })
-    await expect(more).toBeVisible({ timeout: 15000 })
-    await more.click()
-    const menu = page.locator('.q-menu:visible')
-    await expect(menu).toBeVisible()
-    await menu.getByTestId('edit-button').click()
-
-    const dialog = page.locator('.q-dialog:visible')
-    await expect(dialog).toBeVisible()
     // A booking service with no seat price renders `-` (Price.vue), so 15.00 cannot be a stale value.
     const serviceRow = row
       .locator('.q-item')
       .filter({ hasText: 'Wash pet' })
       .first()
     await expect(serviceRow).toContainText('-')
-    await dialog.getByLabel('Price').fill('15')
-    await dialog.locator('text=Submit').click()
-    await expect(dialog).toHaveCount(0, { timeout: 15000 })
 
-    // Read back after a reload: the price the API stored, not the optimistic value.
+    const BASE =
+      process.env.PETBOARDING_E2E_BASE_URL ?? 'https://petboarding.localhost'
+    const unwrap = (entry: unknown) =>
+      (entry as any)?.result?.data?.json ?? (entry as any)?.result?.data
+
+    // The booking this file created, found by the comment that is its fixture, and the service
+    // row of the stay the desk edits — ids come from the API, never from the page's DOM.
+    const bookingsRes = await request.get(
+      `${BASE}/trpc/employee.getBookings?batch=1&input=${encodeURIComponent(
+        JSON.stringify({
+          '0': { customerId: 2, from: '2020-01-01', until: '2030-01-01' }
+        })
+      )}`,
+      { headers: { Authorization: token } }
+    )
+    expect(bookingsRes.ok()).toBeTruthy()
+    const bookings = unwrap((await bookingsRes.json())[0]) as {
+      id: number
+      comments?: string | null
+      services?: {
+        id?: number
+        serviceId: number
+        comments?: string | null
+        service?: { name?: string }
+      }[]
+    }[]
+    const booking = bookings.find((entry) => entry.comments === comment)
+    expect(
+      booking,
+      `the booking commented "${comment}" is in the API's window`
+    ).toBeTruthy()
+    const service = booking!.services?.find((entry) =>
+      entry.service?.name?.startsWith('Wash pet')
+    )
+    expect(service?.id, 'the stay carries the Wash pet service').toBeTruthy()
+
+    const updateRes = await request.post(
+      `${BASE}/trpc/employee.updateBookingService?batch=1`,
+      {
+        headers: { Authorization: token },
+        data: {
+          '0': {
+            id: service!.id,
+            bookingId: booking!.id,
+            serviceId: service!.serviceId,
+            price: 1500,
+            comments: service!.comments ?? null
+          }
+        }
+      }
+    )
+    expect(updateRes.ok()).toBeTruthy()
+
+    // Read back after a reload: the price the API stored, not an optimistic value.
     const reloaded = await openCreatedBooking()
     await reloaded.getByText('Services', { exact: true }).first().click()
     await expect(

@@ -106,6 +106,7 @@ const lang: Language = {
   },
   customer: {
     title: 'Klantgegevens',
+    addTitle: 'Klant toevoegen',
     customer: 'Klant',
     fields: {
       gender: 'Geslacht',
@@ -120,10 +121,14 @@ const lang: Language = {
     },
     validations: {
       fieldRequired: 'Veld is vereist'
+    },
+    messages: {
+      selectCustomer: 'Selecteer eerst een klant.'
     }
   },
   contactPerson: {
     title: 'Contactpersonen',
+    addTitle: 'Contactpersoon toevoegen',
     fields: {
       firstName: 'Voornaam',
       lastName: 'Achternaam',
