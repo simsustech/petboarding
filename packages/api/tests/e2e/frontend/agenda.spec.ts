@@ -352,7 +352,9 @@ test('badges do not overlap the name', async ({ browser }) => {
       )
       if (!hasAlert) continue
       const nameDiv = [...chip.querySelectorAll('div')].find(
-        (d) => d.children.length === 0 && /^name/.test(d.textContent.trim())
+        (d) =>
+          d.children.length === 0 &&
+          (d.textContent ?? '').trim().startsWith('name')
       )
       if (!nameDiv) continue
       const nr = nameDiv.getBoundingClientRect()
@@ -375,4 +377,129 @@ test('badges do not overlap the name', async ({ browser }) => {
     report.filter((r) => r.clipped).length,
     'no alert chip clips its name'
   ).toBe(0)
+})
+
+/**
+ * Step 7 — the week canvas. `AgendaComponent.vue:594-598` scopes the seven-120px min-width to the
+ * week view *below 600px*, because a tablet's week fits its container (768: 744 == 744) and a
+ * min-width applied everywhere made a tablet week 840px wide inside a 728px scroller. A desktop
+ * that keeps that phone canvas is the overflow the layout audit measures as `scrollWidth >
+ * clientWidth`, so the desktop case is asserted on its own.
+ */
+test('week view shares the container on a desktop', async ({ browser }) => {
+  const page = await initializePage({ browser })
+  await login({ page, email: ADMIN.email, password: ADMIN.password })
+  await page.setViewportSize({ width: 1440, height: 900 })
+
+  await page.goto('/employee/agenda/2024-01-01')
+  await page.waitForLoadState('networkidle')
+  await page.waitForTimeout(1000)
+
+  const geo = await page.evaluate(() => {
+    const scroll = document.querySelector('.agenda-scroll')
+    const canvas = document.querySelector('.agenda-canvas')
+    if (!scroll || !canvas) return null
+    return {
+      canvasClass: (canvas as HTMLElement).className,
+      scrollWidth: scroll.scrollWidth,
+      clientWidth: scroll.clientWidth,
+      canvasWidth: canvas.getBoundingClientRect().width
+    }
+  })
+  expect(
+    geo,
+    'E-stop: the week renders no canvas or scroll container — ask, do not assert a negative'
+  ).not.toBe(null)
+
+  // The week view is what is on screen, and it is not the phone canvas at this width.
+  expect(geo!.canvasClass).toContain('agenda-canvas--week')
+  expect(
+    geo!.scrollWidth,
+    `the week is ${geo!.scrollWidth}px wide in a ${geo!.clientWidth}px container`
+  ).toBeLessThanOrEqual(geo!.clientWidth + 1)
+  expect(
+    geo!.canvasWidth,
+    `the canvas is ${Math.round(geo!.canvasWidth)}px wide at 1440`
+  ).toBeLessThanOrEqual(geo!.clientWidth + 1)
+
+  // Nothing to swipe, so nothing announces a swipe.
+  await expect(
+    page.getByText('Swipe to see the rest of the week.')
+  ).toBeHidden()
+})
+
+/** Step 7 — the day view at the narrowest supported phone (the earlier test measures 412px). */
+test('day view fits a 375px phone', async ({ browser }) => {
+  const page = await initializePage({ browser })
+  await login({ page, email: ADMIN.email, password: ADMIN.password })
+  await page.setViewportSize({ width: 375, height: 812 })
+
+  await page.goto('/employee/agenda/2030-01-01')
+  await page.waitForLoadState('networkidle')
+  await page.getByRole('button', { name: 'Day', exact: true }).click()
+  await page.waitForTimeout(1000)
+
+  const day = await page.evaluate(() => {
+    const scroll = document.querySelector('.agenda-scroll')
+    const calendar = document.querySelector('.q-calendar')
+    if (!scroll || !calendar) return null
+    return {
+      docScrollWidth: document.scrollingElement!.scrollWidth,
+      innerWidth: window.innerWidth,
+      calendarWidth: calendar.getBoundingClientRect().width,
+      scrollWidth: scroll.scrollWidth,
+      clientWidth: scroll.clientWidth
+    }
+  })
+  expect(
+    day,
+    'E-stop: the day view renders no canvas or scroll container — ask, do not assert a negative'
+  ).not.toBe(null)
+  expect(
+    day!.docScrollWidth,
+    `the day view widens the document to ${day!.docScrollWidth}px on a ${day!.innerWidth}px viewport`
+  ).toBeLessThanOrEqual(day!.innerWidth + 1)
+  expect(
+    day!.calendarWidth,
+    `the day canvas is ${Math.round(day!.calendarWidth)}px wide`
+  ).toBeLessThanOrEqual(day!.innerWidth)
+  expect(day!.scrollWidth, 'the day view needs no horizontal scroll').toBe(
+    day!.clientWidth
+  )
+})
+
+/** Step 7 — period navigation is a walk, not a one-way step: back returns and Today leaves. */
+test('Previous returns to the period Next left and Today leaves it', async ({
+  browser
+}) => {
+  const page = await initializePage({ browser })
+  await login({ page, email: ADMIN.email, password: ADMIN.password })
+  await page.setViewportSize({ width: 375, height: 812 })
+
+  // A quiet week, so no data load decides when the label settles (3030 has no seed rows).
+  await page.goto('/employee/agenda/2030-01-01')
+  await page.waitForLoadState('networkidle')
+  await page.waitForTimeout(1000)
+
+  const range = page.locator('[data-agenda-range]')
+  await expect(range).toBeVisible()
+  const before = (await range.textContent())?.trim()
+  expect(before, 'the range label starts non-empty').toBeTruthy()
+
+  await page.getByRole('button', { name: 'Next' }).click()
+  await expect
+    .poll(async () => (await range.textContent())?.trim(), { timeout: 10000 })
+    .not.toBe(before)
+
+  // Back is the exact inverse, not "some earlier period".
+  await page.getByRole('button', { name: 'Previous' }).click()
+  await expect
+    .poll(async () => (await range.textContent())?.trim(), { timeout: 10000 })
+    .toBe(before)
+
+  // Today is not the period the walk started from: it is the current one.
+  await page.getByRole('button', { name: 'Today' }).click()
+  await expect
+    .poll(async () => (await range.textContent())?.trim(), { timeout: 10000 })
+    .toContain(String(new Date().getFullYear()))
 })

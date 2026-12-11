@@ -87,7 +87,9 @@ test('the head band creates through the entity dialog', async ({ browser }) => {
   ]) {
     await page.goto(route)
     await page.waitForLoadState('networkidle')
-    await page.getByRole('button', { name: 'Add', exact: true }).click()
+    // The band's create action and the FAB now carry the same name (the FAB is labelled
+    // `lang.add` for assistive technology), so the head-band control is the first of them.
+    await page.getByRole('button', { name: 'Add', exact: true }).first().click()
     await expect(page.locator('.q-dialog'), route).toBeVisible()
     await page.keyboard.press('Escape')
   }
@@ -107,7 +109,7 @@ test('the kennels screen creates, edits and deletes a kennel', async ({
   await page.waitForLoadState('networkidle')
 
   // Create: a kennel belongs to a building, and the list states the building it was put in.
-  await page.getByRole('button', { name: 'Add', exact: true }).click()
+  await page.getByRole('button', { name: 'Add', exact: true }).first().click()
   const createDialog = page.locator('.q-dialog').last()
   await expect(createDialog).toBeVisible()
   await createDialog.getByLabel('Building').click()
@@ -165,7 +167,7 @@ test('the daycare subscription screen creates, edits and deletes a pack', async 
   await page.goto('/admin/configuration/daycaresubscriptions')
   await page.waitForLoadState('networkidle')
 
-  await page.getByRole('button', { name: 'Add', exact: true }).click()
+  await page.getByRole('button', { name: 'Add', exact: true }).first().click()
   const createDialog = page.locator('.q-dialog').last()
   await expect(createDialog).toBeVisible()
   await createDialog.getByLabel('Description').fill(description)

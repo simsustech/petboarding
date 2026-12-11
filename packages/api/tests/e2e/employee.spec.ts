@@ -12,12 +12,16 @@ test.describe.configure({ mode: 'serial' })
 
 test.beforeAll(async ({ browser }) => {
   page = await initializeAndLogin({ browser, email, password })
-  // Signed out, the rail renders Home only; a signed-in role renders its own set.
+  // The restored shell: the rail rests expanded — its destinations are the rows of a grouped list
+  // (MainLayout.vue:69-101), not the icons of a mini rail — and the frame's second column exists
+  // (MainLayout.vue:113-130) at this desktop width.
   await expect
-    .poll(() => page.locator('.q-drawer .q-item').count(), {
-      message: 'the navigation rail renders the active role destinations'
+    .poll(() => page.locator('.raster-rail__dest').count(), {
+      message: 'the expanded rail renders the active role destinations'
     })
     .toBeGreaterThan(1)
+  await expect(page.locator('.raster-rail__group').first()).toBeVisible()
+  await expect(page.locator('.q-drawer--right')).toHaveCount(1)
 })
 
 test.describe('Employee', async () => {
@@ -37,6 +41,79 @@ test.describe('Employee', async () => {
     await page.waitForLoadState('networkidle')
     await expect(page.getByText('name2').first()).toBeVisible()
   })
+
+  test("the day's figure names the rows it counts", async () => {
+    // OverviewPage.vue:63-86 puts the day's three numbers in the head band's filter slot as a
+    // sentence; the arrivals band (OverviewPage.vue:106-203) is the rows those numbers count. A
+    // figure that drifts from its band is the defect this pins, so the expected number is read
+    // from the band and never from the seed.
+    await page.goto('/employee/overview/2024-01-02')
+    await page.waitForLoadState('networkidle')
+
+    // The page owns one h1 and it is the day (PageHeader.vue:31-36): not the toolbar's title.
+    await expect(page.locator('h1')).toHaveCount(1)
+    await expect(page.locator('h1')).toContainText('2 January')
+
+    const arrivalsBand = page
+      .locator('section')
+      .filter({ has: page.locator('h2', { hasText: 'Arrivals' }) })
+      .first()
+    await expect(arrivalsBand).toBeVisible({ timeout: 15000 })
+
+    const arrivalRows = arrivalsBand.locator('.q-item')
+    const arrivalCount = await arrivalRows.count()
+    // innerText collapses the template's line breaks, so the sentence reads as one line.
+    const figures = (await page.locator('.page-header').innerText()).replace(
+      /\s+/g,
+      ' '
+    )
+    expect(
+      figures,
+      `the head band must count its ${arrivalCount} rows`
+    ).toContain(`${arrivalCount} arrivals`)
+    // A zero departure is still a stated number, not a silent band.
+    expect(figures).toContain('0 departures')
+  })
+
+  test("the day's print menu links the real print paths", async () => {
+    // OverviewPage.vue:28-59: the printer dropdown offers the overview sheet, the arrivals'
+    // booking labels and the arrivals' pet labels. Its second and third rows are `q-item :to`,
+    // so the href is the route the desk actually prints (`routes.ts` /print/bookings/:ids*,
+    // /print/pets/:ids*), and following one proves the path resolves.
+    await page.goto('/employee/overview/2024-01-02')
+    await page.waitForLoadState('networkidle')
+
+    const printer = page.getByRole('button', { name: 'Print' }).first()
+    await expect(printer).toBeVisible({ timeout: 15000 })
+    await printer.click()
+
+    const menu = page.locator('.q-menu:visible')
+    await expect(menu).toBeVisible()
+    await expect(menu.locator('.q-item')).toHaveCount(3)
+
+    const bookingLink = menu.locator('.q-item').filter({ hasText: 'Booking' })
+    await expect(bookingLink).toHaveAttribute(
+      'href',
+      /^\/print\/bookings\/\d+(?:\/\d+)*$/
+    )
+    const petLink = menu.locator('.q-item').filter({ hasText: 'Pet' })
+    await expect(petLink).toHaveAttribute(
+      'href',
+      /^\/print\/pets\/\d+(?:\/\d+)*$/
+    )
+
+    // The link is not decoration: the sheet it names renders labels.
+    const petHref = await petLink.getAttribute('href')
+    await expect(petHref).toBeTruthy()
+    await petLink.click()
+    await page.waitForURL(
+      new RegExp(petHref!.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+    )
+    await expect(page.locator('.label').first()).toBeVisible({
+      timeout: 15000
+    })
+  })
+
   test('Agenda', async () => {
     await page.goto('/employee/agenda/2024-01-01')
     await page.waitForLoadState('networkidle')
@@ -56,5 +133,39 @@ test.describe('Employee', async () => {
       timeout: 10000
     })
     await expect(page.getByText('name2')).toHaveCount(5)
+  })
+
+  test('the labels hub opens a sheet and prints the pets it picked', async () => {
+    // LabelsPage.vue:13-40 is the hub the two sheets had no page for; PetLabelsPage.vue:22-29
+    // pushes `/print/pets/<ids joined by />` (routes.ts `:ids*`). Two pets, so the joined ids and
+    // the sheet's label count are both facts and neither can be one pet by accident.
+    await page.goto('/employee/labels')
+    await page.waitForLoadState('networkidle')
+
+    await page.getByText('Choose a pet to print its labels.').click()
+    await page.waitForURL(/\/employee\/labels\/pets/)
+    await page.waitForLoadState('networkidle')
+
+    // The sheet is empty until a pet is picked, and says so.
+    await expect(
+      page.getByText('Choose a pet to print its labels.')
+    ).toBeVisible()
+
+    const picker = page.locator('.page-header input').first()
+    await expect(picker).toBeVisible({ timeout: 15000 })
+    await picker.click()
+    await picker.fill('name')
+    const menu = page.locator('.q-menu:visible')
+    await expect(menu).toBeVisible({ timeout: 15000 })
+    await menu.getByRole('option', { name: /^name2 / }).click()
+    await menu.getByRole('option', { name: /^name3 / }).click()
+    await page.keyboard.press('Escape')
+
+    // A picked pet is a rendered label, not just a chip in the field.
+    await expect(page.locator('.label')).toHaveCount(2, { timeout: 15000 })
+
+    await page.getByRole('button', { name: 'Print', exact: true }).click()
+    await page.waitForURL(/\/print\/pets\/\d+\/\d+/)
+    await expect(page.locator('.label')).toHaveCount(2, { timeout: 15000 })
   })
 })

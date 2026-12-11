@@ -19,13 +19,17 @@ test.beforeAll(async ({ browser }) => {
       await new Promise((r) => setTimeout(r, 2000))
     }
   }
-  // Signed out, the rail renders Home only; a signed-in role renders its own set.
+  // The restored shell: the rail rests expanded — its destinations are the rows of a grouped list
+  // (MainLayout.vue:69-101), not the icons of a mini rail — and the frame's second column exists
+  // (MainLayout.vue:113-130) at this desktop width.
   await expect
-    .poll(() => page.locator('.q-drawer .q-item').count(), {
-      message: 'the navigation rail renders the active role destinations',
+    .poll(() => page.locator('.raster-rail__dest').count(), {
+      message: 'the expanded rail renders the active role destinations',
       timeout: 15000
     })
     .toBeGreaterThan(1)
+  await expect(page.locator('.raster-rail__group').first()).toBeVisible()
+  await expect(page.locator('.q-drawer--right')).toHaveCount(1)
 })
 
 const openLayout = async (date: string) => {
@@ -337,6 +341,92 @@ test.describe('KennelLayout', () => {
     await openPickerFor(page.locator('#kennel2 .q-chip#pet2'))
     await pickWaitlist()
     await expect(page.locator('#waitlist .q-chip#pet2')).toBeVisible({
+      timeout: 5000
+    })
+  })
+
+  test('a boarding pet moved to another kennel is there on a fresh read', async () => {
+    // `employee/kennels.ts:97` (`setBookingPetKennelForDate`) is what a row tap in the picker
+    // writes. The other tests here move a pet *between days* or off the board; a move that the
+    // page only reflects until it is fetched again is the defect, so the placement is read back
+    // after a reload and then put back where it was found.
+    await openLayout('2024-01-02')
+
+    const chip = page
+      .locator('#waitlist .q-chip#pet2, [id^="kennel"] .q-chip#pet2')
+      .first()
+    if ((await chip.count()) === 0) {
+      test.skip(
+        true,
+        'pet2 is not on the 2024-01-02 board — fixture regression'
+      )
+      return
+    }
+
+    // Where the earlier tests left it: a cell id above it (`kennelN`), or the waitlist.
+    const from = await chip.evaluate((el) => {
+      const cell = el.closest('[id^="kennel"]')
+      return cell ? Number(cell.id.replace('kennel', '')) : null
+    })
+    const to = from === 2 ? 3 : 2
+
+    await openPickerFor(chip)
+    await pickKennel(to)
+    await expect(page.locator(`#kennel${to} .q-chip#pet2`)).toBeVisible({
+      timeout: 5000
+    })
+    await expect(page.locator(`#waitlist .q-chip#pet2`)).toHaveCount(0)
+
+    // A fresh server read: the per-day override, not the page's own state.
+    await openLayout('2024-01-02')
+    await expect(page.locator(`#kennel${to} .q-chip#pet2`)).toBeVisible({
+      timeout: 10000
+    })
+
+    // Leave the board as it was found.
+    await openPickerFor(page.locator(`#kennel${to} .q-chip#pet2`))
+    if (from === null) {
+      await pickWaitlist()
+      await expect(page.locator('#waitlist .q-chip#pet2')).toBeVisible({
+        timeout: 5000
+      })
+    } else {
+      await pickKennel(from)
+      await expect(page.locator(`#kennel${from} .q-chip#pet2`)).toBeVisible({
+        timeout: 5000
+      })
+    }
+  })
+
+  test('the picker states which kennel the pet already occupies', async () => {
+    // The picker is the only place a mis-tap is corrected, so it has to say where the pet is now:
+    // `KennelPickerDialog.vue` marks the current row (`isCurrent` → the `i-mdi-check` at
+    // `:134-136`) and marks no other. Fixture: 2024-03-01 places pet 3 in kennel 1 and pet 4 in
+    // kennel 2 (`kysely/seeds/test.ts` tint windows).
+    await openLayout('2024-03-01')
+
+    const chip = page.locator('#kennel1 .q-chip#pet3')
+    if ((await chip.count()) === 0) {
+      test.skip(
+        true,
+        'pet3 is not in kennel 1 on 2024-03-01 — fixture regression'
+      )
+      return
+    }
+
+    await openPickerFor(chip)
+    await page.locator('#pickerBuilding1').click()
+
+    await expect(page.locator('#pickerKennel1')).toBeVisible()
+    await expect(
+      page.locator('#pickerKennel1').locator('.i-mdi-check')
+    ).toHaveCount(1)
+    await expect(
+      page.locator('#pickerKennel2').locator('.i-mdi-check')
+    ).toHaveCount(0)
+
+    await page.keyboard.press('Escape')
+    await expect(page.locator('#pickerDialog')).toHaveCount(0, {
       timeout: 5000
     })
   })

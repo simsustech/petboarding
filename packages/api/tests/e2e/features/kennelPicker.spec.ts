@@ -10,13 +10,17 @@ test.describe.configure({ mode: 'serial' })
 
 test.beforeAll(async ({ browser }) => {
   page = await initializeAndLogin({ browser, email, password })
-  // Signed out, the rail renders Home only; a signed-in role renders its own set.
+  // The restored shell: the rail rests expanded — its destinations are the rows of a grouped list
+  // (MainLayout.vue:69-101), not the icons of a mini rail — and the frame's second column exists
+  // (MainLayout.vue:113-130) at this desktop width.
   await expect
-    .poll(() => page.locator('.q-drawer .q-item').count(), {
-      message: 'the navigation rail renders the active role destinations',
+    .poll(() => page.locator('.raster-rail__dest').count(), {
+      message: 'the expanded rail renders the active role destinations',
       timeout: 15000
     })
     .toBeGreaterThan(1)
+  await expect(page.locator('.raster-rail__group').first()).toBeVisible()
+  await expect(page.locator('.q-drawer--right')).toHaveCount(1)
 })
 
 test.describe('Kennel picker dialog', () => {
