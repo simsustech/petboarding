@@ -26,10 +26,13 @@
           :label="lang.kennellayout.labels.today"
           @click="setToToday"
         />
+        <!-- A phone header has room for the date, Today and print; Tomorrow stays a small-screen
+             omission rather than a wrapped row (measured 353 > 343 at 375). -->
         <q-btn
           flat
           dense
           no-caps
+          class="gt-xs"
           :label="lang.kennellayout.labels.tomorrow"
           @click="setToTomorrow"
         />
