@@ -19,9 +19,9 @@
           flat
           dense
           round
-          :aria-label="lang.navigation.rail"
+          :aria-label="lang.navigation.menu"
           icon="i-mdi-menu"
-          @click="leftDrawerOpen = !leftDrawerOpen"
+          @click="toggleLeftDrawer()"
         />
         <q-toolbar-title
           class="shell-toolbar-title"
@@ -109,8 +109,14 @@
 
     <!-- The frame's second column: what the person is being asked to decide. Always present on a
          desktop (a column that disappears is one nobody learns to read), a route that has nothing
-         to ask says so. Raster styles `q-drawer--right`, so the markup stays Quasar's. -->
+         to ask says so. Raster styles `q-drawer--right`, so the markup stays Quasar's.
+         Rendered only above its own 1024 breakpoint: `show-if-above` keeps a hidden drawer in the
+         tree below it, which left two `.q-drawer` elements on a phone — a layout the shell never
+         means to render, and the mobile shell's own guard reads a single drawer.
+         The server renders nothing here and `onMounted` adds it from the real screen, so the two
+         renders agree (see the `contextOpen` comment). -->
     <q-drawer
+      v-if="contextColumn"
       v-model="contextOpen"
       side="right"
       :width="320"
@@ -217,6 +223,11 @@ const $q = useQuasar()
 // page, below 1023px the drawer is Quasar's own overlay with a backdrop.
 const drawerRef = ref()
 const leftDrawerOpen = ref(false)
+// The rail opens collapsed to icons and expands on the bar's toggle: it is a persistent rail, and a
+// 244px column of labels past the page's first screenful is a column nobody reads. The value starts
+// `false` because that is what the server renders; `onMounted` collapses it from the real screen,
+// so the two renders agree and only the client is mini (`q-drawer` swaps its content slot on a
+// mini switch, which a hydration pass cannot diff).
 const miniState = ref(false)
 
 const toggleLeftDrawer = (value?: boolean) => {
@@ -243,6 +254,8 @@ onClickOutside(drawerRef, () => {
 // real screen. `$q.screen` at setup time has no viewport on the server, so initialising from it here
 // made the two renders disagree and the drawer hydrate into a different tree.
 const contextOpen = ref(false)
+// Whether the context drawer exists at all; `false` on both renders and flipped in `onMounted`.
+const contextColumn = ref(false)
 
 const isActive = (to: string) =>
   to === '/' ? route.path === '/' : route.path.startsWith(to)
@@ -258,11 +271,21 @@ const groupLabel = (group: NavGroup): string => {
 }
 
 onMounted(() => {
-  // The rail opens expanded. It used to open collapsed with `mini-to-overlay`, which drew a 244px
-  // rail over a page that had reserved only 64px — the first column of every page sat under it.
+  // The rail is present on a desktop from the first frame; it is collapsed, not absent, so the page
+  // reserves its 64px rather than a hidden drawer's zero. `mini-to-overlay` stays off for the same
+  // reason: an overlay rail is drawn over a page that reserved nothing.
   if ($q.screen.gt.sm) leftDrawerOpen.value = true
-  // The context column follows the screen too, and only after hydration.
-  if ($q.screen.gt.sm) contextOpen.value = true
+  // The desktop rests as the icon rail and the bar's toggle expands it (the shape
+  // `frontend/layout-polish.spec.ts` measures, and the ≤936px a 1024 screen can spare). Below the
+  // drawer's own breakpoint `q-drawer` ignores `mini`, so a phone's overlay opens with labels.
+  // `$q.screen`'s own width is 0 for the first client tick, so the collapse reads the real window.
+  if (window.innerWidth > 1024) miniState.value = true
+  // The context column follows the screen too, and only after hydration. Below 1024 it is not
+  // rendered at all, so a phone carries one drawer instead of a hidden second one.
+  if ($q.screen.gt.md) {
+    contextColumn.value = true
+    contextOpen.value = true
+  }
 })
 
 const labelOf = (destination: Destination) =>
@@ -562,19 +585,29 @@ onMounted(async () => {
 /* The shell's responsive chrome, stated as CSS so the server's render and the client's hydration
    agree: `$q.screen` has no viewport on the server, and a render that branches on it mismatches on
    every route that wears the shell.
-   gt-sm (>= 600px) shows the rail's toggle in the drawer instead of the bar;
+   The rail's toggle is in the bar at every width: above its breakpoint it expands the mini rail, and
+   below it the drawer becomes Quasar's own overlay. A toggle that only exists on a phone leaves the
+   600–1023 rail with no way to open at all. Its box is 44px because the hit-area rule is ≥44px at
+   ≤1023 (contract §4.1) and a 28px dense round button fails the phone guard on its own.
    lt-md (< 1024px) sets the route's title in the bar; at md+ a page with its own head band owns it. */
 .shell-menu-button {
-  display: none;
-}
-@media (max-width: 599.98px) {
-  .shell-menu-button {
-    display: inline-flex;
-  }
+  min-width: 44px;
+  min-height: 44px;
+  width: 44px;
+  height: 44px;
 }
 @media (min-width: 1024px) {
   .shell-toolbar-title--owned {
     display: none;
+  }
+}
+
+/* A touch screen reaches a control with a thumb: every header control is a 44px target there,
+   whatever its visual box (contract §4.1's rule, applied where the bar is the only chrome). */
+@media (max-width: 599.98px) {
+  .q-header .q-btn {
+    min-height: 44px;
+    min-width: 44px;
   }
 }
 </style>

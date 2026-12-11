@@ -2,7 +2,15 @@
   <!-- The frame's overflow: terms, privacy, the guide, support, language and dark mode. It lives in
        the rail on a desktop and in the phone's header, so it is one component rather than two copies
        of the same menu drifting apart. -->
-  <q-btn icon="i-mdi-more-vert" flat round :aria-label="lang.moreOptions">
+  <!-- The bar's second icon control, so it carries the same ≥44px hit box the menu button does
+       (contract §4.1); a dense round button is 28px and fails the phone guard on its own. -->
+  <q-btn
+    icon="i-mdi-more-vert"
+    flat
+    round
+    class="min-h-44px min-w-44px"
+    :aria-label="lang.moreOptions"
+  >
     <q-menu>
       <q-list>
         <q-item clickable href="/print/termsandconditions" target="_blank">

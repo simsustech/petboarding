@@ -115,7 +115,7 @@
       tabindex="0"
     >
       <q-calendar-agenda
-        class="col"
+        class="col agenda-canvas"
         ref="calendar"
         v-model="date"
         :view="view"
@@ -348,17 +348,22 @@ const setDate = (newDate: string) => {
 }
 
 const view = ref('week')
-// A week column has to hold one line of the row it renders — the time, the name and the badges —
-// which measured 111px of content at 10:00 and a five-character name; 120px is the smallest column
-// that does. `cell-width`, which the agenda component accepts as a prop, is not honoured in week
-// view (measured: prop 84, rendered columns 56px), so the canvas is stated as a min-width on the
-// calendar and `.agenda-scroll` does the panning. A document wider than the viewport would make the
-// phone's layout viewport pan and drag the fixed header along with the content.
+// On a phone a week column has to hold one line of the row it renders — the time, the name and the
+// badges — which measured 111px of content at 10:00 and a five-character name; 120px is the
+// smallest column that does. `cell-width`, which the agenda component accepts as a prop, is not
+// honoured in week view (measured: prop 84, rendered columns 56px), so the canvas is stated as a
+// min-width on the calendar and `.agenda-scroll` does the panning.
+//
+// The min-width is a phone rule only: below 600px the canvas cannot fit and its seven columns are
+// 120px each, but a tablet's week fits its container (768: 744 == 744), and a min-width that
+// applies everywhere made a tablet week 840px wide inside a 728px scroller — an overflow the hint
+// then announced and the layout audit measured as `scrollWidth > clientWidth`. The value reaches
+// the CSS as a custom property and the style block decides where it applies.
 const WEEK_CANVAS_MIN = 7 * 120
 const calendarStyle = computed(() => ({
   height: '100%',
-  minWidth: view.value === 'week' ? `${WEEK_CANVAS_MIN}px` : undefined,
-  minHeight: '20rem'
+  minHeight: '20rem',
+  '--agenda-week-min-width': `${WEEK_CANVAS_MIN}px`
 }))
 const calendar = ref<QCalendarAgendaInstance>()
 
@@ -577,5 +582,16 @@ defineExpose({
    the labels behind while the columns moved: keep the vertical pin, drop the horizontal one. */
 .agenda-scroll :deep(.q-calendar-agenda__head.q-calendar__sticky) {
   left: auto;
+}
+
+/* The week canvas keeps its seven 120px columns only where the container cannot hold them; from
+   600px the columns share the container, which is the tablet-fits rule the layout audit measures. */
+:deep(.agenda-canvas) {
+  min-width: 0;
+}
+@media (max-width: 599.98px) {
+  :deep(.agenda-canvas) {
+    min-width: var(--agenda-week-min-width, 0px);
+  }
 }
 </style>

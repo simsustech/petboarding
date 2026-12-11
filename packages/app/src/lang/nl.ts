@@ -788,6 +788,7 @@ const lang: Language = {
     queue: 'Wachtrij',
     more: 'Meer',
     rail: 'Onderdelen',
+    menu: 'Menu',
     switchRole: 'Kijk als',
     activeRole: 'Actieve rol',
     frontDesk: 'Balie',

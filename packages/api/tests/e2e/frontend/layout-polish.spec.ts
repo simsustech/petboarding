@@ -75,16 +75,21 @@ const headerControlHits = async (page: import('@playwright/test').Page) => {
 /** The drawer closes by translating off to the left, so its box tells the state. */
 const drawerIsOpen = (page: import('@playwright/test').Page) =>
   page.evaluate(() => {
-    const drawer = document.querySelector('.q-drawer')
+    // The shell renders two drawers: the rail (`--left`, what the menu button toggles) and the
+    // context column (`--right`). Only the rail is the subject here.
+    const drawer = document.querySelector('.q-drawer--left')
     return drawer ? drawer.getBoundingClientRect().right > 1 : false
   })
 
 const openDrawer = async (page: import('@playwright/test').Page) => {
   if (await drawerIsOpen(page)) return
-  await page.locator('button[aria-label="Menu"]').first().click()
+  // The rail's toggle, addressed by the class the shell gives it (`shell-menu-button`,
+  // MainLayout.vue:18): its accessible name is mid-rename in the shell's own work between
+  // `navigation.rail` and `navigation.menu`, so a name is not a stable anchor for this wave.
+  await page.locator('.shell-menu-button').first().click()
   await page.waitForFunction(
     () => {
-      const drawer = document.querySelector('.q-drawer')
+      const drawer = document.querySelector('.q-drawer--left')
       return !!drawer && drawer.getBoundingClientRect().right > 1
     },
     undefined,
@@ -94,10 +99,17 @@ const openDrawer = async (page: import('@playwright/test').Page) => {
 
 const closeDrawer = async (page: import('@playwright/test').Page) => {
   if (!(await drawerIsOpen(page))) return
-  await page.locator('[aria-label="Close"]').first().click()
+  // The shell renders no close control of its own — the menu button is under the overlay at this
+  // width — so the rail shuts the way `onClickOutside` in MainLayout.vue listens for it: a click
+  // outside the rail, which lands on Quasar's own scrim for the overlay drawer.
+  await page
+    .locator('.q-drawer__backdrop')
+    .first()
+    // Beyond the rail (232px wide at this viewport) but still on the scrim.
+    .click({ position: { x: 340, y: 300 } })
   await page.waitForFunction(
     () => {
-      const drawer = document.querySelector('.q-drawer')
+      const drawer = document.querySelector('.q-drawer--left')
       return !drawer || drawer.getBoundingClientRect().right <= 1
     },
     undefined,

@@ -13,13 +13,19 @@ test('daycare form jumps to the clicked adjacent month and tracks the day', asyn
   // click that lands first is a silent no-op.
   await waitForAppReady(page)
   // The FAB renders only once the pets query returns — wait for it instead of
-  // the fixed 4s sleep it replaced.
-  await page.locator('#fabAdd').waitFor({ state: 'visible', timeout: 15000 })
-  await page.locator('#fabAdd').click()
+  // the fixed 4s sleep it replaced. It is disabled until that query answers (its
+  // label then names the missing prerequisite), and a click on a disabled button
+  // opens nothing.
+  const fab = page.locator('#fabAdd')
+  await fab.waitFor({ state: 'visible', timeout: 15000 })
+  await expect(fab).toBeEnabled({ timeout: 15000 })
+  await fab.click()
 
   // Pick a pet so the calendar, the hint and the selection appear. Every click
-  // below auto-waits for its target, so the old fixed sleeps are gone.
-  const petSelect = page.locator('.q-select').first()
+  // below auto-waits for its target, so the old fixed sleeps are gone. The picker
+  // is scoped to the dialog: the rail's role switch is a `.q-select` too, and it
+  // is earlier in the document than the dialog's teleported content.
+  const petSelect = page.locator('.q-dialog .q-select').first()
   await petSelect.waitFor({ state: 'visible', timeout: 15000 })
   await petSelect.click()
   await page.getByRole('option').first().click()

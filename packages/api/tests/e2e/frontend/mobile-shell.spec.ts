@@ -63,8 +63,10 @@ test.describe('mobile shell at 375px', () => {
     await page.setViewportSize({ width: MOBILE.width, height: MOBILE.height })
     await login({ page, email: ADMIN.email, password: ADMIN.password })
 
-    // Closed: off-canvas + visibility:hidden, no scrim.
-    await expect(page.locator('.q-drawer')).toBeHidden()
+    // Closed: off-canvas + visibility:hidden, no scrim. The shell renders two drawers — the
+    // rail (`--left`, the one the menu button toggles) and the context column (`--right`) — so
+    // the assertion names the rail instead of resolving to both.
+    await expect(page.locator('.q-drawer--left')).toBeHidden()
     await expect(page.locator('.q-drawer__backdrop')).toBeHidden()
     await page.context().close()
   })

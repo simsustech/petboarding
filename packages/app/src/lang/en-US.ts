@@ -771,6 +771,7 @@ const lang: Language = {
     queue: 'Queue',
     more: 'More',
     rail: 'Sections',
+    menu: 'Menu',
     switchRole: 'View as',
     activeRole: 'Active role',
     frontDesk: 'Front desk',

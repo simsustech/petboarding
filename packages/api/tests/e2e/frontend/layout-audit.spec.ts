@@ -221,11 +221,29 @@ test('the drawer gives the longest nav label its full width at 375', async ({
   await page.goto('/admin/bookings')
   await page.waitForLoadState('networkidle').catch(() => {})
   await page.waitForTimeout(1500)
-  await page.locator('button[aria-label="Menu"]').first().click()
+  // The rail's toggle is the shell's own control and is addressed by the class the shell gives it
+  // (`shell-menu-button`, MainLayout.vue:18 + its CSS at :591): the accessible name it carries is
+  // mid-rename between `navigation.rail` and `navigation.menu` in the shell's own work, so a name is
+  // not a stable anchor for this wave. The rail is the left drawer; it is already open when the
+  // window was still at the desktop width, so it is opened on demand rather than toggled blind —
+  // measuring nothing would pass for the wrong reason.
+  const railLabels = () =>
+    page.evaluate(
+      () =>
+        Array.from(
+          document.querySelectorAll('.q-drawer--left .q-item__label')
+        ).filter((el) => (el as HTMLElement).clientWidth > 0).length
+    )
+  if ((await railLabels()) === 0) {
+    await page.locator('.shell-menu-button').first().click()
+    await expect
+      .poll(railLabels, { message: 'the rail renders its labels' })
+      .toBeGreaterThan(0)
+  }
   await page.waitForTimeout(1200)
 
   const clipped = await page.evaluate(() =>
-    Array.from(document.querySelectorAll('.q-drawer .q-item__label'))
+    Array.from(document.querySelectorAll('.q-drawer--left .q-item__label'))
       .filter((el) => {
         const box = el as HTMLElement
         return box.clientWidth > 0 && box.scrollWidth > box.clientWidth + 1
@@ -313,7 +331,7 @@ test('the 404 page stays readable in both schemes', async ({ browser }) => {
   await page.waitForLoadState('networkidle').catch(() => {})
   await page.waitForTimeout(1200)
   // Measured before the fix: white on `--q-primary` (bright teal in dark) = 1.71:1.
-  const headline = '.q-page .text-h2'
+  const headline = '.q-page .page-header__title'
   expect(await contrastOf(page, headline), 'headline in light').toBeGreaterThan(
     4.5
   )
@@ -343,7 +361,7 @@ test('the empty-state hint stays readable in dark', async ({ browser }) => {
   await page.waitForTimeout(400)
   // Measured before the fix: `text-grey-7` — 3.71:1 on the dark surface.
   expect(
-    await contrastOf(page, '.q-page .q-pa-lg.flex.flex-center'),
+    await contrastOf(page, '.q-page .page-header__context'),
     'the search hint in dark'
   ).toBeGreaterThan(4.5)
 })
@@ -423,15 +441,21 @@ test('the plain gutter class carries both axes', async ({ browser }) => {
   const page = await initializePage({ browser })
   await page.setViewportSize({ width: 1440, height: 900 })
   await login({ page, email: ADMIN.email, password: ADMIN.password })
-  // The pet grid is the reliable gutter row: `/account/contactpeople` renders an
-  // empty state for this account, so it has no `q-col-gutter-md` row to measure.
+  // The pet grid is the page's own gutter row: `/account/contactpeople` renders an
+  // empty state for this account, so it has nothing to measure.
   await page.goto('/employee/pets/1/2/3/4')
   await page.waitForLoadState('networkidle').catch(() => {})
   await page.waitForTimeout(3000)
   test.skip(await twinRulePresent(page), UPSTREAM_PRESET_SKIP)
 
+  // The conversion replaced the Quasar gutter row with a plain CSS grid
+  // (`grid grid-cols-1 gap-3 p-3 lg:grid-cols-2` on the pets-cards band), so the
+  // fact under test is now the grid's own spacing rather than the preset's plain
+  // gutter class: both axes must be carried, or wrapped rows touch vertically
+  // while sitting apart sideways (measured before that fix: column-gap 16px,
+  // row-gap `normal`).
   const gutter = await page.evaluate(() => {
-    const row = document.querySelector('.q-page [class*="q-col-gutter-md"]')
+    const row = document.querySelector('.q-page [data-testid="pets-cards"]')
     if (!row) return null
     const child = row.querySelector(':scope > *')
     const cs = getComputedStyle(row)
@@ -482,27 +506,39 @@ test('grid cards fill their column instead of capping at 300px', async ({
   await page.waitForLoadState('networkidle').catch(() => {})
   await page.waitForTimeout(3000)
 
+  // The pet cards fill their grid column instead of being capped at 300px. The
+  // band is a CSS grid now (`grid grid-cols-1 … lg:grid-cols-2`), so the measure
+  // to compare against is the column the card lands in, not a third of a Quasar row.
   const box = await page.evaluate(() => {
-    // `<pet-card class="col-12 col-md-4">` inside `.row q-col-gutter-md`, so the
-    // column class lands on the QStyledCard root.
-    const card = document.querySelector('.q-page .row [class*="col-md-4"]')
-    const row = document.querySelector('.q-page [class*="q-col-gutter-md"]')
+    const grid = document.querySelector('.q-page [data-testid="pets-cards"]')
+    const card = grid?.querySelector(':scope > *') ?? null
+    const columns = grid
+      ? getComputedStyle(grid)
+          .gridTemplateColumns.split(' ')
+          .map((track) => Math.round(parseFloat(track)))
+      : []
     return {
       card: card ? Math.round(card.getBoundingClientRect().width) : null,
-      row: row ? Math.round(row.getBoundingClientRect().width) : null
+      column: columns.length ? columns[0] : null,
+      row: grid ? Math.round(grid.getBoundingClientRect().width) : null
     }
   })
   expect(box.card, 'a grid card renders').not.toBeNull()
-  const { card, row } = box as { card: number; row: number }
-  // Measured before the fix: 300px in a 1336px row (col-md-4 = 445px) — the
-  // QStyledCard inline `max-width: 300px` beat the column. Skip (with the
-  // measurement) while that cap is still shipped.
+  expect(box.column, 'the grid states its column widths').not.toBeNull()
+  const { card, column, row } = box as {
+    card: number
+    column: number
+    row: number
+  }
+  // Measured before the fix: 300px in a 445px column — the QStyledCard inline
+  // `max-width: 300px` beat the column. Skip (with the measurement) while that
+  // cap is still shipped.
   test.skip(
     card <= 300 && row > 400,
     `needs the released @simsustech/quasar-components — card measured ${card}px in a ${row}px row`
   )
   expect(
     card,
-    `card is ${card}px in a ${row}px row (col-md-4 ≈ ${Math.round(row / 3)}px)`
-  ).toBeGreaterThan(row / 3 - 24)
+    `card is ${card}px in a ${column}px column (${row}px grid)`
+  ).toBeGreaterThan(column - 24)
 })

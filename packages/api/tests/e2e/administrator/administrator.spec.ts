@@ -42,7 +42,16 @@ test.describe('Bookings', async () => {
     await page.goto('admin/bookings')
     await page.waitForLoadState('networkidle')
 
-    await expect(page.getByText('name5 lastName5')).toBeVisible()
+    // The row states the pets first, then the owner, joined by `·` since the list became one
+    // column-per-fact line (BookingItemContent.vue:28), so the pet's name and the owner's are no
+    // longer one text node: the assertion is that a row naming both facts is listed.
+    await expect(
+      page
+        .locator('.q-expansion-item')
+        .filter({ hasText: 'name5' })
+        .filter({ hasText: 'lastName5' })
+        .first()
+    ).toBeVisible()
   })
 })
 test.describe('Occupancy', async () => {

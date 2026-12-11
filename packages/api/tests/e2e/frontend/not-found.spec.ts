@@ -38,9 +38,10 @@ for (const viewport of VIEWPORTS) {
     }))
     expect(overflow.scroll).toBeLessThanOrEqual(overflow.inner)
 
-    // Readable: the subtitle is no longer 40% opacity.
-    const subtitle = page.locator('.text-h2').first()
-    const opacity = await subtitle.evaluate(
+    // Readable: the page's heading (its page-header title) is no longer 40% opacity. The page
+    // renders Raster roles now, so the legacy Quasar type class the old subtitle carried is gone.
+    const heading = page.locator('.q-page .page-header__title').first()
+    const opacity = await heading.evaluate(
       (el: Element) => getComputedStyle(el).opacity
     )
     expect(opacity).toBe('1')

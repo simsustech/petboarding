@@ -25,19 +25,21 @@
     <!-- One row while there is room for one: below 600px the actions are wider than what is left of
          the title, so the title takes the line and the actions follow it (measured 390: "Frid…").
          Wrapping rather than truncating, because a day's date is the page's identity. -->
-    <div
-      class="row items-center q-gutter-x-md"
-      :class="{ 'no-wrap': $q.screen.gt.xs }"
-    >
+    <div class="row flex-wrap items-center gap-3">
       <h1
-        class="page-header__title q-my-none ellipsis"
+        class="page-header__title q-my-none ellipsis min-w-0"
         :class="$q.screen.gt.xs ? 'col' : 'col-12'"
       >
         {{ title }}
       </h1>
+      <!-- The actions wrap instead of overflowing their box: a page with a date field, two date
+           controls and a print control needs ~350px, and a header row that forces them onto one
+           line squeezes the row past its right edge (measured `scrollWidth 348 > clientWidth 339`
+           at 1440). `row` wraps by default, so dropping `no-wrap` is the whole rule; the actions
+           container also gives up its intrinsic width (`min-w-0`) so the wrap can happen. -->
       <div
         v-if="$slots.actions"
-        class="col-auto row no-wrap items-center q-gutter-x-sm"
+        class="col-auto row flex-wrap items-center gap-2 min-w-0"
         :class="{ 'justify-between': !$q.screen.gt.xs }"
       >
         <slot name="actions" />
@@ -48,10 +50,7 @@
       {{ context }}
     </div>
 
-    <div
-      v-if="$slots.filters"
-      class="row items-center no-wrap q-mt-md q-gutter-x-sm"
-    >
+    <div v-if="$slots.filters" class="row items-center no-wrap q-mt-md gap-2">
       <slot name="filters" />
     </div>
   </div>

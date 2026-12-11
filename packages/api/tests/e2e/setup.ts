@@ -161,7 +161,11 @@ export const registerAndLogin = async ({
   await page.locator('text=Login').first().click()
 
   await page.waitForLoadState('networkidle')
-  await page.click('text=Create account')
+  // The interaction app's register link is still rendered, but its label went missing in
+  // `@modular-api/oidc-interactions` 0.7.28: the page passes `label: <LoginForm>.variables.createAccount`
+  // (a computed, not the string), so the button has no readable name. The affordance is the link to
+  // the interaction's own `register` route, so that is what this flow selects.
+  await page.locator('a[href$="register"]').first().click()
 
   await delay(200)
   await page.locator('text="Email"').first().fill(email)

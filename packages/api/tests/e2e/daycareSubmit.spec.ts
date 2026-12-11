@@ -23,6 +23,9 @@ test('customer submits daycare dates through the form submit button', async ({
   await page.goto('/account/daycare')
   const fab = page.locator('#fabAdd')
   await fab.waitFor({ state: 'visible', timeout: 15000 })
+  // The FAB is disabled until the pets query answers — its label then names the
+  // prerequisite — and a click on a disabled button opens no dialog at all.
+  await expect(fab).toBeEnabled({ timeout: 15000 })
   // The FAB carries the "seek attention" pulse while the customer has no daycare
   // dates, which makes Playwright's stability check never settle, and the app's
   // global loading backdrop can briefly sit on top of it.
@@ -32,8 +35,10 @@ test('customer submits daycare dates through the form submit button', async ({
     .catch(() => {})
   await fab.click({ force: true })
 
-  // Pick a pet so the calendar and the submit button become usable.
-  const petSelect = page.locator('.q-select').first()
+  // Pick a pet so the calendar and the submit button become usable. The picker is
+  // scoped to the dialog: the rail's role switch is a `.q-select` too, and it is
+  // earlier in the document than the dialog's teleported content.
+  const petSelect = page.locator('.q-dialog .q-select').first()
   await petSelect.waitFor({ state: 'visible', timeout: 15000 })
   await petSelect.click()
   await page.getByRole('option').first().click()

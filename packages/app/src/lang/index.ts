@@ -732,6 +732,7 @@ export interface Language {
     settings: string
     allDestinations: string
     rail: string
+    menu: string
     switchRole: string
     activeRole: string
   }

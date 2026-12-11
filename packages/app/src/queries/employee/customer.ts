@@ -9,8 +9,16 @@ import {
 
 export const useEmployeeGetCustomerQuery = defineQuery(() => {
   const customerId = ref<number | null>(null)
-  const daycareDatesFrom = ref('')
-  const daycareDatesUntil = ref('')
+  // The band's calendar opens on the current month, so the request that fills it carries that
+  // month's bounds. The endpoint answers BAD_REQUEST for an empty range, and an empty range at
+  // mount made the whole record read "this page could not load" (the page counts every cache entry
+  // it owns as a failure source).
+  const daycareDatesFrom = ref(
+    dateUtil.formatDate(dateUtil.startOfDate(new Date(), 'month'), 'YYYY-MM-DD')
+  )
+  const daycareDatesUntil = ref(
+    dateUtil.formatDate(dateUtil.endOfDate(new Date(), 'month'), 'YYYY-MM-DD')
+  )
   const daycareDatesStatus = ref(DAYCARE_DATE_STATUS.APPROVED)
 
   const { data: customer, ...restCustomer } = useQuery({

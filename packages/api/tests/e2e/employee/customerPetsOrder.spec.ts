@@ -21,17 +21,21 @@ test.describe('Customer page pet order', () => {
     })
 
     const names = await page.evaluate(() => {
-      const aikoLabel = [...document.querySelectorAll('.q-item__label')].find(
-        (label) => label.textContent?.trim() === 'Aiko'
+      // The record's pet band is rows, not cards: the page became bands of rows
+      // (CustomersPage.vue:99) and each pet is a `pet-item` (PetItem.vue:24), so the
+      // band is the `<section>` whose `h2` names it (SectionBand.vue:31).
+      const band = Array.from(
+        document.querySelectorAll('.q-page section')
+      ).find(
+        (section) => section.querySelector('h2')?.textContent?.trim() === 'Pets'
       )
-      const card = aikoLabel?.closest('.q-card')
-      if (!card) return null
-      return [...card.querySelectorAll('.q-item__label')]
+      if (!band) return null
+      return [...band.querySelectorAll('.q-item__label')]
         .map((label) => label.textContent?.trim() ?? '')
         .filter((text) => ['Alfa', 'name1', 'Aiko'].includes(text))
     })
 
-    expect(names, 'pet card not found').not.toBeNull()
+    expect(names, 'pet band not found').not.toBeNull()
     expect(names).toEqual(['Alfa', 'name1', 'Aiko'])
   })
 })
