@@ -142,7 +142,12 @@ export const login = async ({
 
   await page.locator('button >> text=Login').first().click()
 
-  await page.waitForURL(/.*user/)
+  // The landing depends on the account: a complete customer lands on `/user`, a staff role on its
+  // own hub, and an account without roles on the landing page. Waiting only for `/user` timed out
+  // for a manager, which is a wait about the wrong fact.
+  await page.waitForURL(/.*(user|account|employee|admin|availability)/, {
+    timeout: 60_000
+  })
 
   return
 }

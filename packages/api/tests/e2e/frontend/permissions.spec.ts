@@ -10,7 +10,9 @@ import { initializePage, login } from '../setup'
  */
 
 const MANAGER = { email: 'manager@petboarding.app', password: 'qjiNWdT8L' }
-const CUSTOMER = { email: 'test1@petboarding.app', password: 'qjiNWdT8L' }
+// `test1` holds administrator+employee in the seed, so it is staff: the customer this spec needs
+// is the account with no roles at all.
+const CUSTOMER = { email: 'test2@petboarding.app', password: 'qjiNWdT8L' }
 
 /** Every `/trpc/employee.*` response the page draws, split by outcome. */
 const trackEmployeeTraffic = (page: Page) => {

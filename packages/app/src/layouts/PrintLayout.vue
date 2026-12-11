@@ -76,6 +76,26 @@ onMounted(async () => {
     router.push({ path: '/' })
   }
 
+  // The print tree is staff-only and this layout is shell-less, so the shell's gate does not see it:
+  // a customer who deep-links a sheet arrives here before the router knows who they are. The layout
+  // is therefore the gate for its own tree — the same role set the `/print` record declares.
+  const roles = (user.value?.roles ?? []) as string[]
+  const isStaff =
+    roles.includes('employee') ||
+    roles.includes('manager') ||
+    roles.includes('intern')
+  if (user.value && !isStaff) {
+    router.replace({
+      path: '/no-access',
+      query: {
+        role: 'employee',
+        lang: String(route.meta?.lang ?? ''),
+        next: route.path
+      }
+    })
+    return
+  }
+
   ready.value = true
 })
 </script>

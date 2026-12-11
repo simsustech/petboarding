@@ -970,6 +970,17 @@ kan annuleringskosten factureren in de gevallen die de klant publiceert.`
     .where('id', '=', 1)
     .execute()
 
+  // A role-less account that can actually sign in: the role-gate specs need a caller the gate must
+  // refuse, and every other seeded account is staff. `test2` carries a customer profile and no role.
+  await db
+    .insertInto('authenticationMethods')
+    .values({
+      accountId: 2,
+      provider: 'native',
+      password: await hashPassword('qjiNWdT8L')
+    })
+    .execute()
+
   // A profileless administrator for the empty-state specs. admin@petboarding.app
   // now always ships with a customer profile, contact people and pets, so those
   // specs need an account that genuinely has none.
