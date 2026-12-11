@@ -39,7 +39,7 @@
            container also gives up its intrinsic width (`min-w-0`) so the wrap can happen. -->
       <div
         v-if="$slots.actions"
-        class="col-auto row flex-wrap items-center gap-2 min-w-0"
+        class="col row flex-wrap items-center gap-2 min-w-0"
         :class="{ 'justify-between': !$q.screen.gt.xs }"
       >
         <slot name="actions" />
