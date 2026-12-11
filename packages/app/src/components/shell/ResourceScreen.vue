@@ -31,7 +31,12 @@
       :error="error"
       @retry="emit('retry')"
     />
-    <page-state v-else-if="loading" state="loading" :rows="rows" />
+    <page-state
+      v-else-if="loading"
+      state="loading"
+      :rows="rows"
+      :line-height="36"
+    />
 
     <section-band v-else :title="title" :count="count">
       <slot />
@@ -61,6 +66,9 @@ export default {
 import PageHeader from './PageHeader.vue'
 import SectionBand from './SectionBand.vue'
 import PageState from '../States/PageState.vue'
+import { watch } from 'vue'
+import { announce } from '../../announce.js'
+import { useLang } from '../../lang/index.js'
 
 export interface Props {
   /** The page's h1 — the entity's plural name, from the page's own i18n namespace. */
@@ -78,11 +86,22 @@ export interface Props {
   rows?: number
 }
 
-withDefaults(defineProps<Props>(), { rows: 5 })
+const props = withDefaults(defineProps<Props>(), { rows: 5 })
+
+const lang = useLang()
 
 const emit = defineEmits<{
   create: []
   retry: []
   'update:page': [page: number]
 }>()
+
+// The list's own count is a result: say it when it changes, not only when it loads.
+watch(
+  () => [props.loading, props.count] as const,
+  ([loading, count], [, previousCount]) => {
+    if (loading || typeof count !== 'number' || count === previousCount) return
+    announce(lang.value.announce.results(count))
+  }
+)
 </script>

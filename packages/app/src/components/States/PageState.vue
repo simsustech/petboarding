@@ -10,7 +10,7 @@
         v-for="row in rows"
         :key="row"
         type="rect"
-        height="44px"
+        :height="`${lineHeight}px`"
         class="q-mb-sm page-state__row"
       />
     </div>
@@ -97,9 +97,14 @@ interface Props {
   error?: string
   createLabel?: string
   rows?: number
+  // The loaded geometry, so a table and a one-line list do not share one 44px box.
+  lineHeight?: number
 }
 
-const props = withDefaults(defineProps<Props>(), { rows: 4 })
+const props = withDefaults(defineProps<Props>(), {
+  rows: 4,
+  lineHeight: 44
+})
 const emit = defineEmits<{ retry: []; create: []; 'clear-filters': [] }>()
 
 const lang = useLang()

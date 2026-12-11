@@ -11,7 +11,12 @@
       :error="errorMessage"
       @retry="retry"
     />
-    <page-state v-else-if="pending" state="loading" :rows="3" />
+    <page-state
+      v-else-if="pending"
+      state="loading"
+      :rows="3"
+      :line-height="30"
+    />
 
     <!-- Pets hang off the contact people the customer registered; without them the band says where
          the prerequisite is instead of counting zero. -->
@@ -95,6 +100,7 @@ import PageHeader from '../../../components/shell/PageHeader.vue'
 import SectionBand from '../../../components/shell/SectionBand.vue'
 import PageState from '../../../components/States/PageState.vue'
 import { useLang } from '../../../lang/index.js'
+import { announce } from '../../../announce.js'
 import { extend } from 'quasar'
 import { useQuasar } from 'quasar'
 
@@ -221,6 +227,7 @@ const updatePet: InstanceType<typeof PetForm>['$props']['onSubmit'] = async ({
 
     done()
     await execute()
+    announce(lang.value.listPages.savedPet)
     $q.notify({
       type: 'positive',
       message: lang.value.listPages.savedPet
@@ -244,6 +251,7 @@ const createPet: InstanceType<typeof PetForm>['$props']['onSubmit'] = async ({
 
     done()
     await execute()
+    announce(lang.value.listPages.savedPet)
     $q.notify({
       type: 'positive',
       message: lang.value.listPages.savedPet

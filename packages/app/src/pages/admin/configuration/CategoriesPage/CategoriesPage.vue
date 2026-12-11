@@ -74,6 +74,7 @@ export default {
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
 import { useLang } from '../../../../lang/index.js'
+import { announce } from '../../../../announce.js'
 import { ResponsiveDialog } from '@simsustech/quasar-components'
 import ResourceScreen from '../../../../components/shell/ResourceScreen.vue'
 import type { Category, CategoryPrice } from '@petboarding/api/zod'
@@ -157,6 +158,7 @@ const createCategory: InstanceType<
     await createCategoryMutation(data)
     done(true)
     await execute()
+    announce(lang.value.announce.saved)
   } catch (e) {
     done(false)
   }
@@ -189,6 +191,7 @@ const updateCategory: InstanceType<
     await updateCategoryMutation(data)
     done(true)
     await execute()
+    announce(lang.value.announce.saved)
   } catch (e) {
     done(false)
   }
@@ -205,6 +208,7 @@ const openDeleteCategoryDialog = ({ data }: { data: Category }) => {
     try {
       await deleteCategoryMutation({ id: data.id })
       await execute()
+      announce(lang.value.announce.deleted)
     } catch (e) {
       $q.notify({
         type: 'negative',
@@ -225,6 +229,7 @@ const openDeleteCategoryPriceDialog = ({ data }: { data: CategoryPrice }) => {
     try {
       await deleteCategoryPriceMutation({ id: data.id })
       await execute()
+      announce(lang.value.announce.deleted)
     } catch (e) {
       $q.notify({
         type: 'negative',
@@ -267,6 +272,7 @@ const createCategoryPrice: InstanceType<
     await createCategoryPriceMutation(data)
     done(true)
     await execute()
+    announce(lang.value.announce.saved)
   } catch (e) {
     done(false)
   }

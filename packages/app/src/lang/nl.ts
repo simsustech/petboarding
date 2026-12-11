@@ -40,6 +40,18 @@ const lang: Language = {
   language: 'Taal',
   termsAndConditions: 'Algemene voorwaarden',
   redirecting: 'Omleiden',
+  announce: {
+    saved: 'Opgeslagen',
+    created: 'Aangemaakt',
+    deleted: 'Verwijderd',
+    cancelled: 'Geannuleerd',
+    results: (count: number) => `${count} resultaten`,
+    discardTitle: 'Wijzigingen weggooien?',
+    discardBody:
+      'Dit formulier heeft niet-opgeslagen wijzigingen. Sluiten betekent ze verliezen.',
+    discard: 'Weggooien',
+    keepEditing: 'Verder bewerken'
+  },
   account: {
     pets: 'Huisdieren',
     bookings: 'Boekingen',

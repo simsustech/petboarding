@@ -66,6 +66,7 @@ export default {
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
 import { useLang } from '../../../../lang/index.js'
+import { announce } from '../../../../announce.js'
 import { ResponsiveDialog } from '@simsustech/quasar-components'
 import ResourceScreen from '../../../../components/shell/ResourceScreen.vue'
 import type { Kennel } from '@petboarding/api/zod'
@@ -143,6 +144,7 @@ const createKennel: InstanceType<
     await createKennelMutation(data)
     done(true)
     await execute()
+    announce(lang.value.announce.saved)
   } catch (e) {
     done(false)
   }
@@ -175,6 +177,7 @@ const updateKennel: InstanceType<
     await updateKennelMutation(data)
     done(true)
     await execute()
+    announce(lang.value.announce.saved)
   } catch (e) {
     done(false)
   }
@@ -192,6 +195,7 @@ const openDeleteKennelDialog = ({ data }: { data: Kennel }) => {
     try {
       await deleteKennelMutation({ id: data.id })
       await execute()
+      announce(lang.value.announce.deleted)
     } catch (e) {
       $q.notify({
         type: 'negative',

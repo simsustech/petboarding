@@ -130,6 +130,7 @@ export default {
 import { ref, computed } from 'vue'
 import { QForm, QFormProps, QInputProps, extend } from 'quasar'
 import { useLang } from '../../lang/index.js'
+import { useDirtyGuard } from '../../dirty-guard.js'
 import { ResponsiveDialog } from '@simsustech/quasar-components'
 import {
   GenderSelect,
@@ -197,8 +198,10 @@ const modelValue = ref<Customer>(initialValue)
 const lang = useLang()
 const formRef = ref<QForm>()
 
+const { markClean: markFormClean } = useDirtyGuard(modelValue, formRef)
 const setValue = (newValue: Customer) => {
   modelValue.value = extend({}, initialValue, newValue)
+  markFormClean()
 }
 
 const submit: InstanceType<typeof ResponsiveDialog>['$props']['onSubmit'] = ({

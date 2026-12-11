@@ -78,6 +78,7 @@ export default {
 import { ref } from 'vue'
 import { extend, QForm } from 'quasar'
 import { useLang } from '../../lang/index.js'
+import { useDirtyGuard } from '../../dirty-guard.js'
 import { ResponsiveDialog } from '@simsustech/quasar-components'
 import { FormInput } from '@simsustech/quasar-components/form'
 import type { DaycareSubscription } from '@petboarding/api/zod'
@@ -130,9 +131,11 @@ const initialValue = {
   listPrice: 0
 }
 const modelValue = ref<DaycareSubscription>(initialValue)
+const { markClean: markFormClean } = useDirtyGuard(modelValue, formRef)
 
 const setValue = (newValue: DaycareSubscription) => {
   modelValue.value = extend(true, {}, initialValue, newValue)
+  markFormClean()
 }
 
 const submit: InstanceType<typeof ResponsiveDialog>['$props']['onSubmit'] = ({

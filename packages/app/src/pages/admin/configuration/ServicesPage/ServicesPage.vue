@@ -58,6 +58,7 @@ export default {
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
 import { useLang } from '../../../../lang/index.js'
+import { announce } from '../../../../announce.js'
 import { ResponsiveDialog } from '@simsustech/quasar-components'
 import ResourceScreen from '../../../../components/shell/ResourceScreen.vue'
 import type { Service } from '@petboarding/api/zod'
@@ -133,6 +134,7 @@ const createService: InstanceType<
     await createServiceMutation(data)
     done(true)
     await execute()
+    announce(lang.value.announce.saved)
   } catch (e) {
     done(false)
   }
@@ -165,6 +167,7 @@ const updateService: InstanceType<
     await updateServiceMutation(data)
     done(true)
     await execute()
+    announce(lang.value.announce.saved)
   } catch (e) {
     done(false)
   }
@@ -181,6 +184,7 @@ const openDeleteServiceDialog = ({ data }: { data: Service }) => {
     try {
       await deleteServiceMutation({ id: data.id })
       await execute()
+      announce(lang.value.announce.deleted)
     } catch (e) {
       $q.notify({
         type: 'negative',

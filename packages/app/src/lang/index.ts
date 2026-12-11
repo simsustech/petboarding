@@ -38,6 +38,17 @@ export interface Language {
   language: string
   termsAndConditions: string
   redirecting: string
+  announce: {
+    saved: string
+    created: string
+    deleted: string
+    cancelled: string
+    results: (count: number) => string
+    discardTitle: string
+    discardBody: string
+    discard: string
+    keepEditing: string
+  }
   account: {
     pets: string
     bookings: string

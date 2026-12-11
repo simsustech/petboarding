@@ -51,6 +51,7 @@
           <q-btn
             icon="i-mdi-edit"
             flat
+            :aria-label="lang.booking.messages.editBooking"
             @click.stop
             data-testid="booking-dates-edit-button"
           >

@@ -69,6 +69,7 @@ export default {
 import { ref } from 'vue'
 import { extend, QForm } from 'quasar'
 import { useLang } from '../../lang/index.js'
+import { useDirtyGuard } from '../../dirty-guard.js'
 import { ResponsiveDialog } from '@simsustech/quasar-components'
 import { BooleanSelect, FormInput } from '@simsustech/quasar-components/form'
 import type { Service } from '@petboarding/api/zod'
@@ -121,9 +122,11 @@ const initialValue = {
   disabled: false
 }
 const modelValue = ref<Service>(initialValue)
+const { markClean: markFormClean } = useDirtyGuard(modelValue, formRef)
 
 const setValue = (newValue: Service) => {
   modelValue.value = extend({}, initialValue, newValue)
+  markFormClean()
 }
 
 const submit: InstanceType<typeof ResponsiveDialog>['$props']['onSubmit'] = ({

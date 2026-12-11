@@ -12,7 +12,12 @@
       :error="errorMessage"
       @retry="retry"
     />
-    <page-state v-else-if="pending" state="loading" :rows="4" />
+    <page-state
+      v-else-if="pending"
+      state="loading"
+      :rows="4"
+      :line-height="30"
+    />
 
     <template v-else>
       <div class="px-6 pt-4">
@@ -222,6 +227,7 @@ import PageHeader from '../../../components/shell/PageHeader.vue'
 import SectionBand from '../../../components/shell/SectionBand.vue'
 import PageState from '../../../components/States/PageState.vue'
 import { useLang } from '../../../lang/index.js'
+import { announce } from '../../../announce.js'
 import { useQuasar } from 'quasar'
 import DaycareLegend from '../../../components/daycare/DaycareLegend.vue'
 import {
@@ -454,6 +460,7 @@ const confirmCancel = (ids: number[]) => {
 
       await execute()
       selectedEvents.value = []
+      announce(lang.value.listPages.cancelledDaycare)
       $q.notify({
         type: 'positive',
         message: lang.value.listPages.cancelledDaycare
@@ -516,6 +523,7 @@ const onPurchaseCustomerDaycareSubscription = async ({
   try {
     const result = await createCustomerDaycareSubscriptionMutation(data)
 
+    announce(lang.value.listPages.purchaseStarted)
     $q.notify({
       type: 'positive',
       message: lang.value.listPages.purchaseStarted

@@ -36,6 +36,7 @@ export default {
 import { ref } from 'vue'
 import { QForm, QFormProps, QInputProps, useQuasar } from 'quasar'
 import { useLang } from '../../lang/index.js'
+import { useDirtyGuard } from '../../dirty-guard.js'
 import { ResponsiveDialog } from '@simsustech/quasar-components'
 import { useConfiguration, currencySymbols } from '../../configuration.js'
 import type { BookingService } from '@petboarding/api/zod'
@@ -85,6 +86,7 @@ const lang = useLang()
 
 const formRef = ref<QForm>()
 
+const { markClean: markFormClean } = useDirtyGuard(modelValue, formRef)
 const setValue = (newValue: BookingService) => {
   modelValue.value = {
     id: newValue.id,
@@ -93,6 +95,7 @@ const setValue = (newValue: BookingService) => {
     comments: newValue.comments || '',
     price: newValue.price || 0
   }
+  markFormClean()
 }
 
 const submit: InstanceType<typeof ResponsiveDialog>['$props']['onSubmit'] = ({

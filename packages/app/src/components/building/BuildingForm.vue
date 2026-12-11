@@ -62,6 +62,7 @@ export default {
 import { ref } from 'vue'
 import { extend, QForm } from 'quasar'
 import { useLang } from '../../lang/index.js'
+import { useDirtyGuard } from '../../dirty-guard.js'
 import { ResponsiveDialog } from '@simsustech/quasar-components'
 import { FormInput } from '@simsustech/quasar-components/form'
 import type { Building } from '@petboarding/api/zod'
@@ -108,9 +109,11 @@ const initialValue = {
   order: null
 }
 const modelValue = ref<Building>(initialValue)
+const { markClean: markFormClean } = useDirtyGuard(modelValue, formRef)
 
 const setValue = (newValue: Building) => {
   modelValue.value = extend({}, initialValue, newValue)
+  markFormClean()
 }
 
 const submit: InstanceType<typeof ResponsiveDialog>['$props']['onSubmit'] = ({

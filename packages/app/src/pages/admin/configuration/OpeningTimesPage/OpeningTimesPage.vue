@@ -67,6 +67,7 @@ export default {
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
 import { useQuasar } from 'quasar'
 import { useLang } from '../../../../lang/index.js'
+import { announce } from '../../../../announce.js'
 import { ResponsiveDialog } from '@simsustech/quasar-components'
 import ResourceScreen from '../../../../components/shell/ResourceScreen.vue'
 import type { OpeningTime } from '@petboarding/api/zod'
@@ -157,6 +158,7 @@ const createOpeningTime: InstanceType<
     await createOpeningTimeMutation(data)
     done(true)
     await execute()
+    announce(lang.value.announce.saved)
   } catch (e) {
     done(false)
   }
@@ -189,6 +191,7 @@ const updateOpeningTime: InstanceType<
     await updateOpeningTimeMutation(data)
     done(true)
     await execute()
+    announce(lang.value.announce.saved)
   } catch (e) {
     done(false)
   }
@@ -206,6 +209,7 @@ const openDeleteOpeningTimeDialog = ({ data }: { data: OpeningTime }) => {
     try {
       await deleteOpeningTimeMutation({ id: data.id })
       await execute()
+      announce(lang.value.announce.deleted)
     } catch (e) {
       $q.notify({
         type: 'negative',

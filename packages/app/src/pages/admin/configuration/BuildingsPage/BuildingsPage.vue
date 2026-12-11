@@ -63,6 +63,7 @@ export default {
 <script setup lang="ts">
 import { computed, inject, nextTick, onMounted, onUnmounted, ref } from 'vue'
 import { useLang } from '../../../../lang/index.js'
+import { announce } from '../../../../announce.js'
 import { ResponsiveDialog } from '@simsustech/quasar-components'
 import type { Building } from '@petboarding/api/zod'
 import BuildingForm from '../../../../components/building/BuildingForm.vue'
@@ -135,6 +136,7 @@ const createBuilding: InstanceType<
     await createBuildingMutation(data)
     done(true)
     await execute()
+    announce(lang.value.announce.saved)
   } catch (e) {
     done(false)
   }
@@ -167,6 +169,7 @@ const updateBuilding: InstanceType<
     await updateBuildingMutation(data)
     done(true)
     await execute()
+    announce(lang.value.announce.saved)
   } catch (e) {
     done(false)
   }
@@ -184,6 +187,7 @@ const openDeleteBuildingDialog = ({ data }: { data: Building }) => {
     try {
       await deleteBuildingMutation({ id: data.id })
       await execute()
+      announce(lang.value.announce.deleted)
     } catch (e) {
       console.error(e)
     }

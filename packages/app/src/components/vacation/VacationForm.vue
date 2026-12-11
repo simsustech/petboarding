@@ -51,6 +51,7 @@ export default {
 import { ref } from 'vue'
 import { extend, QDate, QForm, date as dateUtil } from 'quasar'
 import { useLang } from '../../lang/index.js'
+import { useDirtyGuard } from '../../dirty-guard.js'
 import { ResponsiveDialog } from '@simsustech/quasar-components'
 import { FormInput } from '@simsustech/quasar-components/form'
 import { configuration, currencySymbols } from '../../configuration.js'
@@ -103,6 +104,7 @@ const initialValue: VacationData = {
   surchargePerDay: 0
 }
 const modelValue = ref<VacationData>(extend({}, initialValue))
+const { markClean: markFormClean } = useDirtyGuard(modelValue, formRef)
 
 const setValue = (newValue: VacationData) => {
   modelValue.value = extend({}, initialValue, newValue)
@@ -110,6 +112,7 @@ const setValue = (newValue: VacationData) => {
     from: newValue.startDate.replaceAll('-', '/'),
     to: newValue.endDate.replaceAll('-', '/')
   }
+  markFormClean()
 }
 
 const dateRange = ref({

@@ -12,7 +12,12 @@
       :error="errorMessage"
       @retry="retry"
     />
-    <page-state v-else-if="pending" state="loading" :rows="4" />
+    <page-state
+      v-else-if="pending"
+      state="loading"
+      :rows="4"
+      :line-height="30"
+    />
 
     <template v-else>
       <div class="px-6 pt-4">
@@ -151,6 +156,7 @@ import PageHeader from '../../../components/shell/PageHeader.vue'
 import SectionBand from '../../../components/shell/SectionBand.vue'
 import PageState from '../../../components/States/PageState.vue'
 import { useLang } from '../../../lang/index.js'
+import { announce } from '../../../announce.js'
 import { extend } from 'quasar'
 import { useConfiguration } from '../../../configuration.js'
 import { BOOKING_STATUS } from '@petboarding/tools/constants'
@@ -310,6 +316,7 @@ const updateBooking: InstanceType<
 
     done()
     await execute()
+    announce(lang.value.listPages.savedBooking)
     $q.notify({
       type: 'positive',
       message: lang.value.listPages.savedBooking
@@ -334,6 +341,7 @@ const cancelBooking: InstanceType<
 
       done()
       await execute()
+      announce(lang.value.listPages.cancelledBooking)
       $q.notify({
         type: 'positive',
         message: lang.value.listPages.cancelledBooking

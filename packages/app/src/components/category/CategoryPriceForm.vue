@@ -43,6 +43,7 @@ export default {
 import { ref } from 'vue'
 import { extend, QForm, useQuasar } from 'quasar'
 import { useLang } from '../../lang/index.js'
+import { useDirtyGuard } from '../../dirty-guard.js'
 import { ResponsiveDialog } from '@simsustech/quasar-components'
 import { DateInput } from '@simsustech/quasar-components/form'
 import type { CategoryPrice } from '@petboarding/api/zod'
@@ -91,9 +92,11 @@ const initialValue = {
   listPrice: 0
 }
 const modelValue = ref<CategoryPrice>(initialValue)
+const { markClean: markFormClean } = useDirtyGuard(modelValue, formRef)
 
 const setValue = (newValue: CategoryPrice) => {
   modelValue.value = extend({}, initialValue, newValue)
+  markFormClean()
 }
 
 const submit: InstanceType<typeof ResponsiveDialog>['$props']['onSubmit'] = ({

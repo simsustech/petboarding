@@ -60,6 +60,7 @@ export default {
 import { ref } from 'vue'
 import { extend, QDate, QForm, date as dateUtil } from 'quasar'
 import { useLang } from '../../lang/index.js'
+import { useDirtyGuard } from '../../dirty-guard.js'
 import { ResponsiveDialog } from '@simsustech/quasar-components'
 import { FormInput } from '@simsustech/quasar-components/form'
 import type { Period } from '@petboarding/api/zod'
@@ -110,6 +111,7 @@ const initialValue = {
   minimumRatingForException: null
 }
 const modelValue = ref<Period>(initialValue)
+const { markClean: markFormClean } = useDirtyGuard(modelValue, formRef)
 
 const setValue = (newValue: Period) => {
   modelValue.value = extend({}, initialValue, newValue)
@@ -117,6 +119,7 @@ const setValue = (newValue: Period) => {
     from: newValue.startDate.replaceAll('-', '/'),
     to: newValue.endDate.replaceAll('-', '/')
   }
+  markFormClean()
 }
 
 const dateRange = ref({

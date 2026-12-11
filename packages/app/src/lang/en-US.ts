@@ -40,6 +40,17 @@ const lang: Language = {
   language: 'Language',
   termsAndConditions: 'Terms and conditions',
   redirecting: 'Redirecting',
+  announce: {
+    saved: 'Saved',
+    created: 'Created',
+    deleted: 'Deleted',
+    cancelled: 'Cancelled',
+    results: (count: number) => `${count} results`,
+    discardTitle: 'Discard changes?',
+    discardBody: 'This form has unsaved changes. Closing it loses them.',
+    discard: 'Discard',
+    keepEditing: 'Keep editing'
+  },
   account: {
     pets: 'Pets',
     bookings: 'Bookings',

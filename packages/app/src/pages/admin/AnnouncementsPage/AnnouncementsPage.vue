@@ -64,6 +64,7 @@ export default {
 <script setup lang="ts">
 import { computed, inject, nextTick, onMounted, onUnmounted, ref } from 'vue'
 import { useLang } from '../../../lang/index.js'
+import { announce } from '../../../announce.js'
 import { ResponsiveDialog } from '@simsustech/quasar-components'
 import ResourceScreen from '../../../components/shell/ResourceScreen.vue'
 import type { Announcement } from '@petboarding/api/zod'
@@ -80,10 +81,16 @@ import {
 
 const bus = inject<EventBus>('bus')!
 const openFromBus = () => openCreateDialog()
-bus.on('administrator-open-announcements-create-dialog', openFromBus)
+bus.on(
+  'administrator-configuration-open-announcements-create-dialog',
+  openFromBus
+)
 // A listener that outlives its page answers a second page's FAB with this page's dialog.
 onUnmounted(() =>
-  bus.off('administrator-open-announcements-create-dialog', openFromBus)
+  bus.off(
+    'administrator-configuration-open-announcements-create-dialog',
+    openFromBus
+  )
 )
 
 const {
@@ -135,6 +142,7 @@ const createAnnouncement: InstanceType<
     await createAnnouncementMutation(data)
     done(true)
     await execute()
+    announce(lang.value.announce.saved)
   } catch (e) {
     done(false)
   }
@@ -167,6 +175,7 @@ const updateAnnouncement: InstanceType<
     await updateAnnouncementMutation(data)
     done(true)
     await execute()
+    announce(lang.value.announce.saved)
   } catch (e) {
     done(false)
   }
@@ -184,6 +193,7 @@ const openDeleteAnnouncementDialog = ({ data }: { data: Announcement }) => {
     try {
       await deleteAnnouncementMutation({ id: data.id })
       await execute()
+      announce(lang.value.announce.deleted)
     } catch (e) {
       $q.notify({
         type: 'negative',

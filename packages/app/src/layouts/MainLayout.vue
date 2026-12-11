@@ -152,6 +152,8 @@
       </h1>
       <router-view />
       <router-view name="fabs" :show-sticky="true" />
+      <!-- One polite live region for the shell; pages feed it with `announce()` after a write. -->
+      <status-region :message="announcement" />
     </q-page-container>
   </q-layout>
 </template>
@@ -176,6 +178,8 @@ import {
   quasarLanguageMap
 } from '../configuration.js'
 import PetboardingIcon from '../components/PetboardingIcon.vue'
+import StatusRegion from '../components/States/StatusRegion.vue'
+import { announcement } from '../announce.js'
 import {
   loadLang as loadComponentsFormLang,
   type Locales

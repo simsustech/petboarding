@@ -48,6 +48,7 @@
 <script setup lang="ts">
 import AnnouncementsList from '../components/announcement/AnnouncementsList.vue'
 import { useConfiguration } from '../configuration.js'
+import { user } from '../oauth.js'
 import { computed, onMounted, ref } from 'vue'
 import petboardingLogo from '../assets/logo.svg'
 import { useQuasar } from 'quasar'
@@ -70,20 +71,55 @@ const { announcements, refetch: execute } = usePublicGetAnnouncementsQuery()
 const { urgentAnnouncements, refetch: executeUrgentAnnouncements } =
   usePublicGetUrgentAnnouncementsQuery()
 
+/**
+ * An urgent announcement interrupts the person once, not on every visit. The ids that were already
+ * read are kept per account, in the same storage the shell keeps the active role in, so a second
+ * visit finds no new id and opens nothing.
+ */
+const seenKey = computed(() => {
+  const account = user.value as { sub?: string; id?: string } | undefined
+  return `seenAnnouncements:v1:${account?.sub ?? account?.id ?? 'anonymous'}`
+})
+const seen = () =>
+  new Set<string>(
+    ($q.localStorage.getItem(seenKey.value) as string[] | null) ?? []
+  )
+
+const recordSeen = (id: string) => {
+  const ids = seen()
+  ids.add(id)
+  $q.localStorage.set(seenKey.value, [...ids])
+}
+
+/** One at a time: the next unseen announcement opens when the current one is acknowledged. */
+const showNextUrgent = () => {
+  const next = urgentAnnouncements.value?.find(
+    (urgentAnnouncement) => !seen().has(String(urgentAnnouncement.id))
+  )
+  if (!next) return
+  const id = String(next.id)
+  let recorded = false
+  const record = () => {
+    if (recorded) return
+    recorded = true
+    recordSeen(id)
+    showNextUrgent()
+  }
+  $q.dialog({
+    title: next.title,
+    message: next.message,
+    persistent: true
+  })
+    .onOk(record)
+    .onDismiss(record)
+}
+
 onMounted(async () => {
   await fetch('./logo.svg').then(() => {
     logo.value = './logo.svg'
   })
   await execute()
   await executeUrgentAnnouncements()
-  if (urgentAnnouncements.value) {
-    for (const urgentAnnouncement of urgentAnnouncements.value) {
-      $q.dialog({
-        title: urgentAnnouncement.title,
-        message: urgentAnnouncement.message,
-        persistent: true
-      })
-    }
-  }
+  showNextUrgent()
 })
 </script>

@@ -127,6 +127,7 @@ export default {
 import { ref } from 'vue'
 import { useQuasar, extend, QForm } from 'quasar'
 import { useLang } from '../../lang/index.js'
+import { useDirtyGuard } from '../../dirty-guard.js'
 import { ResponsiveDialog } from '@simsustech/quasar-components'
 import type { OpeningTime } from '@petboarding/api/zod'
 import { OPENING_TIME_TYPE } from '@petboarding/tools/constants'
@@ -185,9 +186,11 @@ const initialValue = {
   type: OPENING_TIME_TYPE.ALL
 }
 const modelValue = ref<OpeningTime>(initialValue)
+const { markClean: markFormClean } = useDirtyGuard(modelValue, formRef)
 
 const setValue = (newValue: OpeningTime) => {
   modelValue.value = extend({}, initialValue, newValue)
+  markFormClean()
 }
 
 const submit: InstanceType<typeof ResponsiveDialog>['$props']['onSubmit'] = ({

@@ -58,6 +58,7 @@ export default {
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
 import { useLang } from '../../../../lang/index.js'
+import { announce } from '../../../../announce.js'
 import { ResponsiveDialog } from '@simsustech/quasar-components'
 import ResourceScreen from '../../../../components/shell/ResourceScreen.vue'
 import VacationForm from '../../../../components/vacation/VacationForm.vue'
@@ -75,10 +76,13 @@ import {
 
 const bus = inject<EventBus>('bus')!
 const openFromBus = () => openCreateDialog()
-bus.on('administrator-open-vacations-create-dialog', openFromBus)
+bus.on('administrator-configuration-open-vacations-create-dialog', openFromBus)
 // A listener that outlives its page answers a second page's FAB with this page's dialog.
 onUnmounted(() =>
-  bus.off('administrator-open-vacations-create-dialog', openFromBus)
+  bus.off(
+    'administrator-configuration-open-vacations-create-dialog',
+    openFromBus
+  )
 )
 
 const {
@@ -135,6 +139,7 @@ const createVacation: InstanceType<
     await createVacationMutation(data)
     done(true)
     await execute()
+    announce(lang.value.announce.saved)
   } catch (e) {
     done(false)
   }
@@ -167,6 +172,7 @@ const updateVacation: InstanceType<
     await updateVacationMutation(data)
     done(true)
     await execute()
+    announce(lang.value.announce.saved)
   } catch (e) {
     done(false)
   }
@@ -182,6 +188,7 @@ const openDeleteVacationDialog = ({ data }: { data: VacationData }) => {
     try {
       await deleteVacationMutation({ id: data.id! })
       await execute()
+      announce(lang.value.announce.deleted)
     } catch (e) {
       $q.notify({
         type: 'negative',

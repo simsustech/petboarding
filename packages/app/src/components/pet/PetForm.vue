@@ -218,6 +218,7 @@ import {
   date as dateUtil
 } from 'quasar'
 import { useLang } from '../../lang/index.js'
+import { useDirtyGuard } from '../../dirty-guard.js'
 import { ResponsiveDialog } from '@simsustech/quasar-components'
 import {
   GenderSelect,
@@ -300,8 +301,10 @@ const $q = useQuasar()
 const lang = useLang()
 const formRef = ref<QForm>()
 
+const { markClean: markFormClean } = useDirtyGuard(modelValue, formRef)
 const setValue = (newValue: Pet) => {
   modelValue.value = extend(true, {}, initialValue, newValue)
+  markFormClean()
 }
 
 const submit: InstanceType<typeof ResponsiveDialog>['$props']['onSubmit'] = ({

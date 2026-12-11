@@ -42,6 +42,7 @@ export default {
 import { ref } from 'vue'
 import { QForm, extend, date as dateUtil } from 'quasar'
 import { useLang } from '../../lang/index.js'
+import { useDirtyGuard } from '../../dirty-guard.js'
 import { ResponsiveDialog } from '@simsustech/quasar-components'
 import { DateInput } from '@simsustech/quasar-components/form'
 import type { Vaccination as VaccinationType } from '@petboarding/api/zod'
@@ -77,9 +78,11 @@ const initialValue: Vaccination = {
 const modelValue = ref<Vaccination>(initialValue)
 const setValue = (newValue: Vaccination) => {
   modelValue.value = extend({}, initialValue, newValue)
+  markFormClean()
 }
 
 const formRef = ref<QForm>()
+const { markClean: markFormClean } = useDirtyGuard(modelValue, formRef)
 const submit: InstanceType<typeof ResponsiveDialog>['$props']['onSubmit'] = ({
   done
 }) => {

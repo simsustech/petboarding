@@ -95,6 +95,7 @@ import {
   QDate
 } from 'quasar'
 import { useLang } from '../../lang/index.js'
+import { useDirtyGuard } from '../../dirty-guard.js'
 import { ResponsiveDialog } from '@simsustech/quasar-components'
 import BookingServicesSelect from './BookingServicesSelect.vue'
 import TermsAndConditionsCheckbox from '../TermsAndConditionsCheckbox.vue'
@@ -164,6 +165,7 @@ const lang = useLang()
 
 const formRef = ref<QForm>()
 const initialStartDate = ref<string | null>('')
+const { markClean: markFormClean } = useDirtyGuard(modelValue, formRef)
 const setValue = (newValue: Booking) => {
   modelValue.value = extend({}, initialValue, {
     ...newValue,
@@ -183,6 +185,7 @@ const setValue = (newValue: Booking) => {
     to: newValue.endDate.replaceAll('-', '/')
   }
   initialStartDate.value = newValue.startDate
+  markFormClean()
 }
 
 const submit: InstanceType<typeof ResponsiveDialog>['$props']['onSubmit'] = ({

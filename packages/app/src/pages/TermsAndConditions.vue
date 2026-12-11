@@ -14,7 +14,21 @@
       class="px-6 pt-5 pb-3 border-b border-[var(--q-outline-variant)]"
     />
 
-    <div class="px-6 pt-4 pb-8">
+    <!-- A document that failed to load is not an empty document: say so and offer the fetch again. -->
+    <page-state
+      v-if="error"
+      state="error"
+      :error="errorMessage"
+      @retry="execute"
+    />
+    <page-state
+      v-else-if="isLoading"
+      state="loading"
+      :rows="8"
+      :line-height="20"
+    />
+
+    <div v-else class="px-6 pt-4 pb-8">
       <article class="public-doc max-w-[68ch]">
         <q-markdown :src="body" />
       </article>
@@ -26,13 +40,22 @@
 import { computed, onMounted } from 'vue'
 import { QMarkdown } from '@quasar/quasar-ui-qmarkdown'
 import PageHeader from '../components/shell/PageHeader.vue'
+import PageState from '../components/States/PageState.vue'
 import { useLang } from '../lang/index.js'
 import { usePublicGetTermsAndConditionsQuery } from 'src/queries/public'
 
 const lang = useLang()
 
-const { termsAndConditions, refetch: execute } =
-  usePublicGetTermsAndConditionsQuery()
+const {
+  termsAndConditions,
+  refetch: execute,
+  isLoading,
+  error
+} = usePublicGetTermsAndConditionsQuery()
+
+const errorMessage = computed(
+  () => (error.value as Error | null)?.message ?? undefined
+)
 
 const body = computed(() => {
   const source = (termsAndConditions.value ?? '').replace(
@@ -54,7 +77,7 @@ const body = computed(() => {
 })
 
 onMounted(async () => {
-  execute()
+  await execute()
 })
 </script>
 

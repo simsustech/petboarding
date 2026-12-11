@@ -11,7 +11,12 @@
       :error="errorMessage"
       @retry="executeCustomer"
     />
-    <page-state v-else-if="pending" state="loading" :rows="3" />
+    <page-state
+      v-else-if="pending"
+      state="loading"
+      :rows="3"
+      :line-height="30"
+    />
 
     <section-band v-else :title="lang.customer.customer">
       <div v-if="customerData" class="p-3">
@@ -72,6 +77,7 @@ import { inject } from 'vue'
 import { EventBus } from 'quasar'
 import { useQuasar } from 'quasar'
 import { useLang } from '../../../lang/index.js'
+import { announce } from '../../../announce.js'
 import { useAccountGetCustomerQuery } from '../../../queries/account/customer.js'
 import {
   useAccountCreateCustomerMutation,
@@ -166,6 +172,7 @@ const updateCustomer: InstanceType<
 
     done()
     await executeCustomer()
+    announce(lang.value.listPages.savedCustomer)
     $q.notify({
       type: 'positive',
       message: lang.value.listPages.savedCustomer
@@ -190,6 +197,7 @@ const createCustomer: InstanceType<
 
     done()
     await executeCustomer()
+    announce(lang.value.listPages.savedCustomer)
     $q.notify({
       type: 'positive',
       message: lang.value.listPages.savedCustomer

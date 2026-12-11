@@ -18,6 +18,11 @@
         <q-item-label class="announcements-list__item-title">
           {{ announcement.title }}
         </q-item-label>
+        <!-- The four types say which one they are in words: priority and urgent share a red, so
+             the colour alone cannot tell a person which announcement interrupts them. -->
+        <q-item-label class="announcement-type">
+          {{ lang.announcement.type[announcement.type] }}
+        </q-item-label>
         <q-item-label class="announcement-message">
           {{ announcement.message }}
         </q-item-label>
@@ -77,6 +82,13 @@ export default {
   color: var(--q-on-surface);
 }
 
+.announcement-type {
+  font: var(--q-label-small, 500 11px/1.4 inherit);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--q-on-surface-variant, currentColor);
+}
+
 .announcements-list__item-title {
   font: var(--q-title-medium, 500 15px/1.3 inherit);
   color: var(--q-on-surface);
@@ -98,7 +110,7 @@ import { useLang } from '../../lang/index.js'
 export interface Announcement {
   title: string
   message: string
-  type: 'general' | 'important' | 'priority'
+  type: 'general' | 'important' | 'priority' | 'urgent'
 }
 
 export interface Props {

@@ -58,6 +58,7 @@ export default {
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
 import { useLang } from '../../../lang/index.js'
+import { announce } from '../../../announce.js'
 import { ResponsiveDialog } from '@simsustech/quasar-components'
 import ResourceScreen from '../../../components/shell/ResourceScreen.vue'
 import type { Period } from '@petboarding/api/zod'
@@ -76,10 +77,10 @@ import {
 
 const bus = inject<EventBus>('bus')!
 const openFromBus = () => openCreateDialog()
-bus.on('administrator-open-periods-create-dialog', openFromBus)
+bus.on('administrator-configuration-open-periods-create-dialog', openFromBus)
 // A listener that outlives its page answers a second page's FAB with this page's dialog.
 onUnmounted(() =>
-  bus.off('administrator-open-periods-create-dialog', openFromBus)
+  bus.off('administrator-configuration-open-periods-create-dialog', openFromBus)
 )
 
 const {
@@ -129,6 +130,7 @@ const createPeriod: InstanceType<
     await createPeriodMutation(data)
     done(true)
     await execute()
+    announce(lang.value.announce.saved)
   } catch (e) {
     done(false)
   }
@@ -161,6 +163,7 @@ const updatePeriod: InstanceType<
     await updatePeriodMutation(data)
     done(true)
     await execute()
+    announce(lang.value.announce.saved)
   } catch (e) {
     done(false)
   }
@@ -178,6 +181,7 @@ const openDeletePeriodDialog = ({ data }: { data: Period }) => {
     try {
       await deletePeriodMutation({ id: data.id })
       await execute()
+      announce(lang.value.announce.deleted)
     } catch (e) {
       $q.notify({
         type: 'negative',

@@ -7,7 +7,7 @@ import { NavigationRailFabs } from '@simsustech/quasar-components/md3'
 import { ref } from 'vue'
 
 const busEmits = ref({
-  add: 'administrator-open-vacations-create-dialog'
+  add: 'administrator-configuration-open-vacations-create-dialog'
 })
 
 const icons = ref({

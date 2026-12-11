@@ -11,7 +11,12 @@
       :error="errorMessage"
       @retry="retry"
     />
-    <page-state v-else-if="pending" state="loading" :rows="3" />
+    <page-state
+      v-else-if="pending"
+      state="loading"
+      :rows="3"
+      :line-height="30"
+    />
 
     <!-- No customer profile yet: the contact people band has nothing to belong to, so it says where
          the prerequisite is instead of counting zero. -->
@@ -89,6 +94,7 @@ import PageHeader from '../../../components/shell/PageHeader.vue'
 import SectionBand from '../../../components/shell/SectionBand.vue'
 import PageState from '../../../components/States/PageState.vue'
 import { useLang } from '../../../lang/index.js'
+import { announce } from '../../../announce.js'
 import { extend } from 'quasar'
 import { useQuasar } from 'quasar'
 import { EventBus } from 'quasar'
@@ -208,6 +214,7 @@ const updateContactPerson: InstanceType<
 
     done()
     await execute()
+    announce(lang.value.listPages.savedContactPerson)
     $q.notify({
       type: 'positive',
       message: lang.value.listPages.savedContactPerson
@@ -230,6 +237,7 @@ const createContactPerson: InstanceType<
 
     done()
     await execute()
+    announce(lang.value.listPages.savedContactPerson)
     $q.notify({
       type: 'positive',
       message: lang.value.listPages.savedContactPerson
