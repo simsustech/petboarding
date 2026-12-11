@@ -1,5 +1,16 @@
 <template>
   <div class="p-1em print:p-0">
+    <!-- The screen gets a title and a way back; the label stack is the sheet and starts exactly
+         where it always did, because everything above it is `print:hidden`. -->
+    <h1 class="print:hidden text-[19px] font-600 mb-1">
+      {{ `${lang.labelsPage.title} — ${lang.pet.title}` }}
+    </h1>
+    <a
+      data-print-back
+      class="print:hidden inline-block mb-3 text-[12.5px] underline"
+      href="/employee/labels/pets"
+      >{{ lang.pageState.back }}</a
+    >
     <div ref="labelsRef" class="">
       <pet-label v-for="pet in data" :key="pet.id" :model-value="pet" />
     </div>
@@ -15,12 +26,14 @@ export default {
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
 import PetLabel from '../../components/pet/PetLabel.vue'
+import { useLang } from '../../lang/index.js'
 import { onBeforeRouteUpdate, useRoute } from 'vue-router'
 import { useEmployeeGetPetLabelsQuery } from 'src/queries/employee/labels/pet'
 
 const LABEL_WIDTH = (import.meta.env.VITE_LABEL_WIDTH || 62) - 1
 const LABEL_HEIGHT = (import.meta.env.VITE_LABEL_HEIGHT || 100) - 1
 
+const lang = useLang()
 const route = useRoute()
 const labelsRef = ref()
 // const selectedPetIds = ref<number[]>([])

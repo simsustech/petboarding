@@ -726,6 +726,7 @@ export interface Language {
     errorTitle: string
     retry: string
     noAccessTitle: string
+    back: string
     noAccessBody: string
     goHere: string
   }

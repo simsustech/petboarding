@@ -1,13 +1,26 @@
 <template>
   <div class="p-1em print:p-0 inline-block">
-    <div class="row justify-center text-h6">
+    <!-- The screen gets a title and a way back; the sheet is the line below it, unchanged. -->
+    <h1 class="print:hidden text-[19px] font-600 mb-1">
+      {{ lang.overview.title }} —
+      {{ formatDate(selectedDate, { dateStyle: 'medium' }) }}
+    </h1>
+    <a
+      data-print-back
+      class="print:hidden inline-block mb-3 text-[12.5px] underline"
+      :href="`/employee/overview/${selectedDate}`"
+      >{{ lang.pageState.back }}</a
+    >
+    <div class="row justify-center text-[15px] font-500">
       {{ formatDate(selectedDate, { dateStyle: 'medium' }) }}
     </div>
     <div class="grid grid-cols-24 gap-3">
-      <q-card class="col-span-24 sm:col-span-12">
-        <q-card-section class="text-h6">
+      <section
+        class="col-span-24 sm:col-span-12 border border-solid border-black p-2"
+      >
+        <div class="text-[15px] font-500">
           {{ lang.booking.arrivals }}
-        </q-card-section>
+        </div>
         <q-list>
           <div v-for="openingTime in sortedOpeningTimes" :key="openingTime.id">
             <q-item-label header>
@@ -31,12 +44,14 @@
             ></booking-item>
           </div>
         </q-list>
-      </q-card>
+      </section>
 
-      <q-card class="col-span-24 sm:col-span-12">
-        <q-card-section class="text-h6">
+      <section
+        class="col-span-24 sm:col-span-12 border border-solid border-black p-2"
+      >
+        <div class="text-[15px] font-500">
           {{ lang.booking.departures }}
-        </q-card-section>
+        </div>
         <q-list>
           <div v-for="openingTime in sortedOpeningTimes" :key="openingTime.id">
             <q-item-label header>
@@ -57,12 +72,14 @@
             ></booking-item>
           </div>
         </q-list>
-      </q-card>
+      </section>
 
-      <q-card class="col-span-24 sm:col-span-12">
-        <q-card-section class="text-h6">
+      <section
+        class="col-span-24 sm:col-span-12 border border-solid border-black p-2"
+      >
+        <div class="text-[15px] font-500">
           {{ lang.daycare.title }}
-        </q-card-section>
+        </div>
         <q-list>
           <q-item v-for="daycareDate in daycareDatesData" :key="daycareDate.id">
             <q-item-section avatar>
@@ -72,14 +89,16 @@
                   CUSTOMER_DAYCARE_SUBSCRIPTION_STATUS.PAID
                 "
                 name="i-mdi-dollar"
-                color="green"
+                class="text-[var(--q-icon-approved)]"
               />
             </q-item-section>
             <q-item-section>
               <q-item-label>
                 {{ getPetsFromDaycareDate(daycareDate.pets) }}
               </q-item-label>
-              <q-item-label caption>
+              <q-item-label
+                class="text-[12px] text-[var(--q-on-surface-variant)]"
+              >
                 {{ daycareDate.customer.lastName }}
               </q-item-label>
             </q-item-section>
@@ -101,7 +120,7 @@
             </q-menu>
           </q-item>
         </q-list>
-      </q-card>
+      </section>
     </div>
   </div>
 </template>
@@ -145,16 +164,6 @@ onBeforeRouteUpdate((to) => {
 selectedDate.value = !Array.isArray(route.params.date)
   ? (route.params.date as string)
   : dateUtil.formatDate(new Date(), 'YYYY-MM-DD')
-// const parsedDate = computed(() => selectedDate.value.replaceAll('/', '-'))
-// const dateInputRef = ref<QInput>()
-// const dateError = computed(() => dateInputRef.value?.hasError)
-
-// watch(selectedDate, async () => {
-//   await dateInputRef.value?.validate()
-//   if (!dateError.value) {
-//     await refetch()
-//   }
-// })
 
 const sortedOpeningTimes = computed(() => {
   if (openingTimesData.value) {
@@ -170,10 +179,7 @@ const getPetsFromDaycareDate = (pets: Pet[]) =>
 
 onMounted(async () => {
   await executeOpeningTimes()
-  // await dateInputRef.value?.validate()
-  // if (!dateError.value) {
   await refetch()
-  // }
 })
 </script>
 
@@ -190,8 +196,5 @@ onMounted(async () => {
 body {
   -webkit-print-color-adjust: exact;
   print-color-adjust: exact; /* For Firefox */
-}
-.q-card {
-  --at-apply: bg-transparent outline-solid outline-black outline-1px;
 }
 </style>

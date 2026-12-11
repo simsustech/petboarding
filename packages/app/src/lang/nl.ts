@@ -784,7 +784,8 @@ const lang: Language = {
     retry: 'Opnieuw',
     noAccessTitle: 'Niet beschikbaar voor deze rol',
     noAccessBody: 'Deze pagina vereist een rol die dit account niet heeft.',
-    goHere: 'Naar het overzicht'
+    goHere: 'Naar het overzicht',
+    back: 'Terug'
   },
   document: { title: 'Documenten' }
 }

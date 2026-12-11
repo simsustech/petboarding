@@ -769,7 +769,8 @@ const lang: Language = {
     retry: 'Retry',
     noAccessTitle: 'Not available for this role',
     noAccessBody: 'This page needs a role your account does not have.',
-    goHere: 'Go to the overview'
+    goHere: 'Go to the overview',
+    back: 'Back'
   },
   document: { title: 'Documents' }
 }

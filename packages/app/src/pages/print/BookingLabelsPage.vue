@@ -1,5 +1,16 @@
 <template>
   <div class="p-1em print:p-0">
+    <!-- The screen gets a title and a way back; the label stack is the sheet and starts exactly
+         where it always did, because everything above it is `print:hidden`. -->
+    <h1 class="print:hidden text-[19px] font-600 mb-1">
+      {{ `${lang.labelsPage.title} — ${lang.booking.title}` }}
+    </h1>
+    <a
+      data-print-back
+      class="print:hidden inline-block mb-3 text-[12.5px] underline"
+      href="/employee/labels/bookings"
+      >{{ lang.pageState.back }}</a
+    >
     <booking-label
       v-for="booking in data"
       :key="booking.id"
@@ -19,12 +30,14 @@ export default {
 <script setup lang="ts">
 import { onMounted } from 'vue'
 import BookingLabel from '../../components/booking/BookingLabel.vue'
+import { useLang } from '../../lang/index.js'
 import { onBeforeRouteUpdate, useRoute } from 'vue-router'
 import { useEmployeeGetBookingLabelsQuery } from 'src/queries/employee/labels/booking'
 
 const LABEL_WIDTH = (import.meta.env.VITE_LABEL_WIDTH || 62) - 4
 const LABEL_HEIGHT = (import.meta.env.VITE_LABEL_HEIGHT || 62) - 4
 
+const lang = useLang()
 const route = useRoute()
 
 // const selectedBookings = ref<number[]>([])
