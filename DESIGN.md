@@ -1,24 +1,34 @@
 ---
 name: Petboarding
-description: Easy, fast and reliable pet boarding software — calm operational clarity in Material Design 3.
+description: Easy, fast and reliable pet boarding software — dense operational clarity in Raster.
 colors:
+  # The seed. One colour, resolved into a full light/dark scheme at runtime by
+  # `generateTheme`/`setThemeColors` (unocss-preset-quasar/theme); every value below is
+  # that generator's output for `#4EBDC2`, not a hand-picked hex.
   source-teal: "#4EBDC2"
   primary: "#00696d"
   on-primary: "#ffffff"
   primary-container: "#6ff6fc"
   on-primary-container: "#002021"
   secondary: "#4a6364"
+  on-secondary: "#ffffff"
   secondary-container: "#cce8e9"
   on-secondary-container: "#041f20"
   tertiary: "#4d5f7c"
   tertiary-container: "#d5e3ff"
   error: "#ba1a1a"
-  interactive-blue: "#005faf"
+  # The Quasar aliases the preset derives from the same seed: a status the app does
+  # not carry as its own token, and the two directions a figure can move.
+  positive: "#006c45"
+  negative: "#a73a00"
+  info: "#24cee1"
+  warning: "#dac940"
   background: "#fafdfc"
   on-surface: "#191c1c"
   on-surface-variant: "#3f4949"
   outline: "#6f7979"
   outline-variant: "#bec8c9"
+  surface-container-lowest: "#ffffff"
   surface-container-low: "#f2f4f4"
   surface-container: "#eceeee"
   surface-container-high: "#e6e9e8"
@@ -26,14 +36,13 @@ colors:
   dark-primary: "#4cd9df"
   dark-surface: "#191c1c"
   dark-on-surface: "#e0e3e2"
-  positive: "#21BA45"
-  negative: "#C10015"
-  warning: "#F2C037"
-  info: "#31CCEC"
-  # A status is a light/dark *pair* (ADR 005). The light half is what shipped; the
-  # dark half is what makes the ink readable on a dark screen. `setThemeColors`
-  # writes them as one `--q-status-*` variable per scheme (`:root` for light,
-  # `body.body--dark` for dark), so a component names the token, never the scheme.
+  dark-outline: "#899393"
+  dark-outline-variant: "#3f4949"
+  dark-surface-container-low: "#191c1c"
+  dark-surface-container-high: "#272b2b"
+  dark-surface-container-highest: "#323535"
+  # A status is a light/dark *pair* (ADR 005). `setThemeColors` writes them as one
+  # `--q-status-*` variable per scheme, so a component names the token, never the scheme.
   status-approved: "#4ade80"
   dark-status-approved: "#14532d"
   status-rejected: "#f87171"
@@ -44,16 +53,17 @@ colors:
   dark-status-pending: "#424242"
   status-standby: "#facc15"
   dark-status-standby: "#713f12"
-  # The ink that sits on a status fill. It is the scheme's own `on-surface`, so a
-  # deployment's source colour keeps driving it instead of a frozen pair.
-  on-status-approved: "{colors.on-surface}"
-  on-status-rejected: "{colors.on-surface}"
-  on-status-canceled: "{colors.on-surface}"
-  on-status-pending: "{colors.on-surface}"
-  on-status-standby: "{colors.on-surface}"
-  # The four pet-alert conditions, same shape. `needs-rest` is amber, not the
-  # yellow it shipped as: that yellow was byte-identical to `status-standby`, and
-  # yellow means "reserve" here.
+  # The ink on a fill is the scheme's own `on-surface`, so the deployment's source
+  # colour keeps driving it instead of a frozen pair.
+  ink: &ink "{colors.on-surface}"
+  on-status-approved: *ink
+  on-status-rejected: *ink
+  on-status-canceled: *ink
+  on-status-pending: *ink
+  on-status-standby: *ink
+  # The four pet-alert conditions, same shape. `needs-rest` is amber, not the yellow it
+  # shipped as: that yellow was byte-identical to `status-standby`, and yellow means
+  # "reserve" here.
   alert-in-heat: "#f472b6"
   dark-alert-in-heat: "#9d174d"
   alert-needs-rest: "#f59e0b"
@@ -62,13 +72,12 @@ colors:
   dark-alert-aggressive: "#991b1b"
   alert-diabetic: "#60a5fa"
   dark-alert-diabetic: "#1e40af"
-  on-alert-in-heat: "{colors.on-surface}"
-  on-alert-needs-rest: "{colors.on-surface}"
-  on-alert-aggressive: "{colors.on-surface}"
-  on-alert-diabetic: "{colors.on-surface}"
-  # The category hues — food, medicines, vaccinations, an appointment, a double
-  # booking. Not statuses, but they are fills that carry an icon, so they need the
-  # same light/dark pair for the same reason.
+  on-alert-in-heat: *ink
+  on-alert-needs-rest: *ink
+  on-alert-aggressive: *ink
+  on-alert-diabetic: *ink
+  # The category hues — food, medicines, vaccinations, an appointment, a double booking.
+  # Not statuses, but fills that carry an icon, so they need the same light/dark pair.
   badge-food: "#2dd4bf"
   dark-badge-food: "#115e59"
   badge-medicines: "#fb923c"
@@ -79,14 +88,13 @@ colors:
   dark-badge-appointment: "#075985"
   badge-double-booked: "#ff5722"
   dark-badge-double-booked: "#9a2c08"
-  on-badge-food: "{colors.on-surface}"
-  on-badge-medicines: "{colors.on-surface}"
-  on-badge-vaccinations: "{colors.on-surface}"
-  on-badge-appointment: "{colors.on-surface}"
-  on-badge-double-booked: "{colors.on-surface}"
-  # Foreground accents — the booking-status glyphs. The opposite case: the colour
-  # sits *on* the surface, so each one is dark-in-light and bright-in-dark, like
-  # the preset's own positive/negative family.
+  on-badge-food: *ink
+  on-badge-medicines: *ink
+  on-badge-vaccinations: *ink
+  on-badge-appointment: *ink
+  on-badge-double-booked: *ink
+  # Foreground accents — the booking-status glyphs. The opposite case: the colour sits
+  # *on* the surface, so each one is dark-in-light and bright-in-dark.
   icon-approved: "#006c45"
   dark-icon-approved: "#00a56c"
   icon-rejected: "#bd0048"
@@ -97,6 +105,8 @@ colors:
   dark-icon-pending: "#c4c7c5"
   icon-standby: "#7a5900"
   dark-icon-standby: "#ffd54f"
+  # The compatibility scale (`KennelPickerDialog.tintForRating`): ten Tailwind steps,
+  # unchanged in both schemes — a rating's hue must not shift with the theme.
   rating-1: "#dc2626"
   rating-2: "#ef4444"
   rating-3: "#f97316"
@@ -107,377 +117,334 @@ colors:
   rating-8: "#4ade80"
   rating-9: "#22c55e"
   rating-10: "#059669"
+# The type roles, verbatim from `rasterStyle.tokens.typography` (theme/index.ts) and the
+# two rules the sheet states for a page's own heading (`styles/raster/page.ts`).
 typography:
-  display:
-    fontFamily: "Roboto, -apple-system, \"Helvetica Neue\", Helvetica, Arial, sans-serif"
-    fontSize: "57px"
-    fontWeight: 400
-    lineHeight: "64px"
-  title:
-    fontFamily: "Roboto, -apple-system, \"Helvetica Neue\", Helvetica, Arial, sans-serif"
-    fontSize: "16px"
-    fontWeight: 500
-    lineHeight: "28px"
-  body:
-    fontFamily: "Roboto, -apple-system, \"Helvetica Neue\", Helvetica, Arial, sans-serif"
-    fontSize: "14px"
-    fontWeight: 400
-    lineHeight: "21px"
-  label:
-    fontFamily: "Roboto, -apple-system, \"Helvetica Neue\", Helvetica, Arial, sans-serif"
-    fontSize: "14px"
-    fontWeight: 500
-    lineHeight: "20px"
-  overline:
-    fontFamily: "Roboto, -apple-system, \"Helvetica Neue\", Helvetica, Arial, sans-serif"
-    fontSize: "12px"
-    fontWeight: 500
-    lineHeight: "16px"
-    letterSpacing: "2px"
+  page-title: { fontFamily: "Geist, system-ui, sans-serif", fontSize: "26px", fontWeight: 600, lineHeight: "1.15", letterSpacing: "-0.018em" }
+  section: { fontFamily: "Geist, system-ui, sans-serif", fontSize: "13px", fontWeight: 600, lineHeight: "1.2", letterSpacing: "0.005em" }
+  title: { fontFamily: "Geist, system-ui, sans-serif", fontSize: "15px", fontWeight: 500, lineHeight: "1.3" }
+  body: { fontFamily: "Geist, system-ui, sans-serif", fontSize: "13px", fontWeight: 400, lineHeight: "1.5" }
+  label: { fontFamily: "Geist, system-ui, sans-serif", fontSize: "13px", fontWeight: 500, lineHeight: "1.4" }
+  compact: { fontFamily: "Geist, system-ui, sans-serif", fontSize: "12px", fontWeight: 500, lineHeight: "1.4" }
+  overline: { fontFamily: "Geist Mono, monospace", fontSize: "10px", fontWeight: 500, lineHeight: "1.6", letterSpacing: "0.12em" }
 rounded:
-  xs: "4px"
-  sm: "8px"
-  md: "12px"
-  lg: "16px"
-  xl: "28px"
-  full: "9999px"
+  xs: "2px"
+  sm: "3px"
+  md: "4px"
+  lg: "6px"
+  xl: "8px"
+  full: "calc(infinity * 1px)"
 spacing:
-  xs: "4px"
-  sm: "8px"
-  md: "12px"
-  lg: "16px"
-  xl: "24px"
+  xs: "2px"
+  sm: "4px"
+  md: "8px"
+  lg: "12px"
+  xl: "16px"
 components:
-  button-primary:
-    backgroundColor: "{colors.primary}"
-    textColor: "{colors.on-primary}"
-    rounded: "{rounded.xl}"
-    padding: "4px 24px"
-    typography: "{typography.label}"
-  button-outline:
-    backgroundColor: "transparent"
-    textColor: "{colors.interactive-blue}"
-    rounded: "{rounded.xl}"
-    padding: "4px 24px"
-    typography: "{typography.label}"
-  card:
-    backgroundColor: "{colors.surface-container-low}"
-    textColor: "{colors.on-surface}"
-    rounded: "{rounded.lg}"
-    padding: "16px"
-    typography: "{typography.body}"
-  field:
-    backgroundColor: "{colors.surface-container-highest}"
-    textColor: "{colors.on-surface}"
-    rounded: "{rounded.sm}"
-    typography: "{typography.body}"
-  chip-status:
-    backgroundColor: "{colors.status-approved}"
-    textColor: "{colors.on-status-approved}"
-    rounded: "{rounded.md}"
-    padding: "0 8px"
-    typography: "{typography.label}"
-  nav-tab-active:
-    backgroundColor: "{colors.secondary-container}"
-    textColor: "{colors.on-surface}"
-    rounded: "{rounded.lg}"
-    typography: "{typography.label}"
+  button-primary: { backgroundColor: "{colors.primary}", textColor: "{colors.on-primary}", rounded: "{rounded.sm}", padding: "5px 10px", height: "28px", target: "44px", typography: "{typography.label}" }
+  button-outline: { backgroundColor: "transparent", textColor: "{colors.on-surface}", border: "1px solid {colors.outline-variant}", rounded: "{rounded.sm}", padding: "5px 10px", typography: "{typography.label}" }
+  band: { backgroundColor: "{colors.surface-container-low}", textColor: "{colors.on-surface}", border: "1px solid {colors.outline-variant}", rounded: "{rounded.sm}", headHeight: "34px", typography: "{typography.section}" }
+  field: { backgroundColor: "transparent", textColor: "{colors.on-surface}", border: "1px solid {colors.outline-variant}", rounded: "{rounded.xs}", height: "28px", height-labeled: "48px", target: "44px", typography: "{typography.body}" }
+  chip-status: { backgroundColor: "{colors.status-approved}", textColor: "{colors.on-status-approved}", rounded: "{rounded.md}", minHeight: "20px", typography: "{typography.compact}" }
+  rail-row: { backgroundColor: "{colors.surface-container-low}", textColor: "{colors.on-surface}", height: "30px", activeBackground: "{colors.secondary-container}", activeTextColor: "{colors.on-secondary-container}", typography: "{typography.label}" }
 ---
 
 # Design System: Petboarding
 
 ## Overview
 
-**Creative North Star: "The Calm Control Room"**
+**Creative North Star: "The Quiet Control Room"**
 
-Petboarding's interface is a facility's quiet command surface: dense, scannable,
-unhurried. The whole system is Material Design 3, delivered entirely through
-`unocss-preset-quasar` with its `MaterialDesign3` style selected — every theming
-value (color, type, shape, elevation, motion, component metrics) is a token the
-preset emits, and the identity is applied at **runtime**: the source color `#4EBDC2`
-generates the MD3 light/dark scheme, and `setThemeColors(THEME_COLORS)` (fetched
-from `/configuration`) writes it onto the running app. Deployments can carry their
-own source color without a rebuild; the generator behind the runtime theme and the
-CSS the preset emits are the same generator, so both stay numerically identical.
+Petboarding's interface is a facility's working surface, built for people who keep it open all day: a **dense measure** for screens read in
+a scanning rhythm, hierarchy drawn as a **contour** rather than a blur (a resting surface casts no shadow; the boundary is a hairline plus
+one surface step), **one accent** generated from one source colour, and **colour spent only where it carries meaning** — a status, an alert,
+a category, a rating. That thesis is the whole visual language; everything below is it, made numeric.
 
-The aesthetic philosophy is operational clarity: the tool disappears and the data
-leads. Calm, precise, quietly confident — a well-run back office where everything
-is findable and nothing shouts. Surfaces are near-neutral with a faint teal cast,
-structure comes from the surface-container ramp and hairline outlines rather than
-boxes-inside-boxes, and color is spent almost entirely on meaning: status, alerts,
-and the few actions that matter. Density suits a staff member scanning a week of
-bookings between phone calls; the customer-facing portal inherits the same calm
-so the two experiences read as one product.
+The language is **Raster**, a style of `unocss-preset-quasar`, selected in `packages/app/vitrify.config.ts` (`style: Raster`). It shares the
+preset's one rule tree and one palette authority and changes measure, contour and the two type voices; the sheet emits its tokens as
+`--q-*`, so a page reads the token, never a pixel. Identity is applied at **runtime**: `#4EBDC2` generates both schemes and
+`setThemeColors(THEME_COLORS)` — `/configuration` plus this app's status pairs — writes it onto the running app. A deployment carries its
+own source colour without a rebuild, and the runtime generator is the one that emits the stylesheet.
 
-Confirmed visual rejections: playful pet-shop whimsy (paws, bones, cartoon
-mascots) and cutesy marketing warmth. The product speaks to adults running a
-business.
-
-**Key Characteristics:**
-
-- Material Design 3 token architecture, selected style `MaterialDesign3` in
-  `unocss-preset-quasar`, seeded from source color `#4EBDC2`, applied at runtime.
-- Near-neutral teal-cast surfaces; color reserved for status and action.
-- Roboto throughout, with the MD3 type scale and a signature wide-tracked
-  overline for dates, ids, and status lines.
-- Pill buttons (28px), soft 16px cards, 12px chips — confident and approachable.
-- Soft-static elevation: surfaces rest one quiet level up, never stacked deep.
-- Staff density with customer-facing calm; en/NL copy parity on every string.
+Confirmed rejections: pet-shop whimsy (paws, bones, mascots), cutesy marketing warmth, neutral grey enterprise defaults, and Material-era
+elevation — a resting card that floats is not this system.
 
 ## Colors
 
-The palette is one source color — `#4EBDC2` — resolved into a full Material 3
-light and dark scheme at runtime; neutrals stay near-neutral (chroma ~1–2) so
-every card, bar, and menu is a tint of the *neutral* family, never a wash of the
-brand hue.
+One source colour — `#4EBDC2` — resolved at runtime into a full light and dark scheme; a page names a role (`primary`,
+`surface-container-low`, `on-surface`), never a hex.
 
-### Primary
-
-- **Deep Teal** (`#00696d`): the MD3 primary derived from the source color.
-  Filled actions, active indicators, the brand's anchor in both themes.
-- **Primary Container** (`#6ff6fc`): bright teal used sparingly for emphasized
-  containers and inverse accents (dark-mode primary is `#4cd9df`).
-- **Source Teal** (`#4EBDC2`): the seed itself — the identity reference every
-  deployment's theme is generated from.
-
-### Secondary
-
-- **Slate Teal** (`#4a6364`) with container `#cce8e9`: supporting role — the
-  active navigation pill (`secondaryContainer`) and secondary chips/badges.
-
-### Tertiary
-
-- **Dusty Indigo** (`#4d5f7c`) with container `#d5e3ff`: third-role accents
-  (illustrative/optional states); never competes with primary.
-
-### Interactive Blue
-
-- **Signal Blue** (`#005faf`): Quasar's component alias (`--q-primary`) — field
-  focus borders, outline-button text, and links resolve here. It is the live
-  component-variable layer; do not hand-apply it where a semantic token exists.
-
-### Neutral
-
-- **Ink** (`#191c1c`): on-surface text — titles, body, icons.
-- **Slate Ink** (`#3f4949`): on-surface-variant — secondary text, overlines.
-- **Paper** (`#fafdfc`): background/surface — the app canvas and dialog surface.
-- **Surface ramp**: low `#f2f4f4` → container `#eceeee` → high `#e6e9e8` →
-  highest `#e0e3e2` (cards sit at *low*, menus/dialogs and inputs climb the
-  ramp); drawer and cards render in this family.
-- **Outline** (`#6f7979`) / **Outline Variant** (`#bec8c9`): hairlines, field
-  borders, dividers (`#c3c6cf` rendered).
-- **Error** (`#ba1a1a`): destructive states; Quasar status aliases
-  positive `#21BA45`, negative `#C10015`, warning `#F2C037`, info `#31CCEC`.
+- **Deep Teal** (`primary`, `#00696d`; dark `#4cd9df`): the filled action, the focus mark, the selected state. `primary-container`
+  (`#6ff6fc`) is an emphasised container and the inverse accent, used sparingly; `#4EBDC2` is the seed itself — the identity reference, not a
+  surface colour.
+- **Slate Teal** (`secondary` `#4a6364`, container `#cce8e9`): the active rail row (`itemActiveBg`) and secondary chips;
+  `on-secondary-container` (`#041f20`) states the active row's ink. **Dusty Indigo** (`tertiary` `#4d5f7c`, container `#d5e3ff`) is a
+  third-role accent that never competes.
+- **Ink** `on-surface` (`#191c1c`, dark `#e0e3e2`); **Slate Ink** `on-surface-variant` (`#3f4949`) for secondary text, overlines and counts;
+  **Paper** `background`/`surface` (`#fafdfc`) as the canvas.
+- **Surface ramp** `surface-container-lowest` `#ffffff` → low `#f2f4f4` → container `#eceeee` → high `#e6e9e8` → highest `#e0e3e2` (dark
+  `#191c1c` → `#323535`): the hierarchy. A band's head sits on *low*, a canvas field on *highest*, a disabled or deceased row on *high* with
+  `on-surface-variant` ink.
+- **Outline** (`#6f7979`, dark `#899393`) / **Outline Variant** (`#bec8c9`, dark `#3f4949`): the hairline family; `separatorColor` is
+  `--q-outline-variant`. **Error** (`#ba1a1a`, dark `#ffb4ab`) for a failed field or a destructive confirm; its generated aliases —
+  `positive` `#006c45`, `negative` `#a73a00`, `info` `#24cee1`, `warning` `#dac940` — are the only legitimate source for a figure that moved.
 
 ### Status (fixed operational vocabulary)
 
-- **Approved Green** (`#4ade80`): approved bookings/days — always this green.
-- **Rejected Red** (`#f87171`): rejected.
-- **Canceled Orange** (`#ff5722`): canceled (also double-booking badges).
-- **Pending Grey** (`#9e9e9e`): pending/awaiting.
-- **Standby Yellow** (`#facc15`): standby/reserve list.
-- Each status is a **pair**: a fill and the ink that sits on it (`on-status-*`,
-  which resolves to the scheme's `on-surface`). One fixed fill under an ink that
-  flips with the scheme measures 1.04–2.45:1 in a dark theme — ADR 005 fixes that,
-  and it is why a status is never a lone hex with the text colour left to inherit.
-- Supporting badge hues are tokens too, for the same reason: food `badge-food`, medicines
-  `badge-medicines`, vaccinations `badge-vaccinations`, an appointment `badge-appointment`,
-  a double booking `badge-double-booked` — each with its own `on-badge-*` ink.
-- **Disabled and deceased are not statuses.** They are a surface step plus reduced
-  emphasis: `bg-surface-container-high` with `text-on-surface-variant`. Inventing a sixth
-  status for them would break the Status Meanings Rule, and a grey *palette* step cannot
-  follow a colour scheme (it read as a bright block on a dark page).
-- Booking-status glyphs are foregrounds, not fills: `icon-*`, one value per scheme.
-- Pet alerts carry their own tokens (`alert-in-heat`, `alert-needs-rest`, `alert-aggressive`,
-  `alert-diabetic`) — amber for needs-rest, since yellow means "reserve" here.
+Five statuses, one meaning each, everywhere: calendar, agenda, list, legend, chip.
+
+| Status | Fill (light) | Fill (dark) | Meaning |
+|---|---|---|---|
+| `approved` | `#4ade80` | `#14532d` | approved booking or daycare day |
+| `rejected` | `#f87171` | `#991b1b` | rejected |
+| `canceled` | `#ff5722` | `#9a2c08` | canceled (also a double booking) |
+| `pending` | `#9e9e9e` | `#424242` | awaiting a decision |
+| `standby` | `#facc15` | `#713f12` | reserve list — yellow always means "reserve" |
+
+Each fill carries its own ink: `on-status-<name>` resolves to the scheme's `--q-on-surface`. One fixed light fill under an ink that flips
+with the scheme measures 1.04–2.45:1 in a dark theme across the fills this app shipped, which is why ADR 005 makes a status a pair and not a
+hex.
+
+- **Disabled and deceased are not statuses**: a surface step plus reduced emphasis (`surface-container-high` with `on-surface-variant`). A
+  sixth status breaks the vocabulary, and a grey *palette* step cannot follow a colour scheme — it read as a bright block on a dark page.
+- **Badge hues are tokens too** (`badge-food`, `badge-medicines`, `badge-vaccinations`, `badge-appointment`, `badge-double-booked`), each
+  with its own `on-badge-*` ink; **booking-status glyphs are foregrounds, not fills** (`icon-*`, one value per scheme, no ink). **Pet alerts
+  carry their own tokens** (`alert-in-heat`, `alert-needs-rest`, `alert-aggressive`, `alert-diabetic`), keyed off the `PET_ALERT_CONDITIONS`
+  enum; amber, not yellow, for needs-rest.
+- **Announcement types are a word, not a hue**: `priority` and `urgent` share one red already, and a third red would be a sixth hue doing a
+  word's job.
 
 ### Named Rules
 
-**The Source Rule.** Identity flows from `#4EBDC2` through the runtime theme —
-`setThemeColors` + the preset tokens — never from hand-picked hexes. A new surface
-reads `primary`, `surface-container-*`, `on-surface`; it does not paste a color.
+**The Source Rule.** Identity flows from `#4EBDC2` through the runtime theme, never from a hand-picked hex: a new surface reads `primary`,
+`surface-container-*`, `on-surface`.
 
-**The Status Meanings Rule.** The five status colors mean exactly one thing each
-across calendar, agenda, list, and legend. Green never decorates; grey never
-means success; yellow always means "reserve".
+**The Status Meanings Rule.** The five status colours mean exactly one thing each. Green never decorates, grey never means success, yellow
+always means "reserve".
 
-**The Status Ink Rule.** A status fill always carries its own ink
-(`text-on-status-*`), rather than leaving the text colour to inherit: the fill has
-a value per scheme, so an inherited ink can only be right in one of them.
+**The Status Ink Rule.** A status fill always carries its own ink (`text-on-status-*`), and a colour that sits *on* the surface — a glyph,
+an indicator that is not a fill — needs a value that reads in both schemes (`icon-*`), never a mid-shade that washes out on a dark surface.
 
-**The Foreground Rule.** A colour that sits *on* the surface — an icon, a glyph, a
-status indicator that is not a fill — is not a fill token. It needs a value that
-reads in both schemes (`icon-*`: dark-in-light, bright-in-dark), never a 400 shade,
-which washes out on a dark surface.
-**The Compatibility Scale Rule.** Pet-to-pet compatibility is a ten-step scale
-(`rating-1` … `rating-10`, red → emerald) and it is the one place a red-to-green
-ramp is legitimate: it encodes a rating, not a status. It appears only where the
-rating is shown — the picker's occupant chips and their legend — and always
-paired with the number and a band word (Poor / Fair / OK / Good / Great), never
-as colour alone. The steps are the Tailwind values below (the chip carries
-`bg-red-600` … `bg-emerald-600`); dark mode keeps them unchanged by design,
-because a rating's hue must not shift with the theme, and these tokens are the
-single source any re-theming updates.
+**The Compatibility Scale Rule.** Pet-to-pet compatibility is a ten-step scale, red → emerald, the one place a red-to-green ramp is
+legitimate: it encodes a rating, not a status. It appears only where the rating is shown (the kennel picker's chips and legend), paired with
+the number and a band word (Poor / Fair / OK / Good / Great), never as colour alone, and it keeps its hue in both schemes.
 
 ## Typography
 
-**Display Font:** Roboto (with `-apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif`)
-**Body Font:** Roboto (same stack)
-**Label/Mono Font:** none distinct — metadata uses Roboto overline treatment
+**Text Font:** Geist (`Geist, system-ui, sans-serif`), variable `wght 100..900`, shipped by the style (`rasterFonts: 'asset'` →
+`public/fonts/geist-latin-wght.woff2`, SIL OFL 1.1). **Mono Font:** Geist Mono for figures, ids, dates and the overline voice. **Numerals:**
+`font-variant-numeric: tabular-nums` on the body — Geist's digits are proportional by default, so a money column is ragged without it. The
+shipped subset has no `zero` feature, so a slashed zero is not claimed.
 
-**Character:** one workhorse grotesque doing everything through weight and
-tracking. The MD3 scale carries the voice: regular-weight titles that don't
-compete with data, 500-weight labels that anchor controls.
+**Character:** two voices and the roles below. Text is Geist in the 13px body voice; a figure is tabular, in a column that lines up. Hierarchy
+comes from weight and one larger page title, not from a ladder of sizes.
 
-### Hierarchy
+| Role | Token | Measure | Used for |
+|---|---|---|---|
+| Page title (`h1`) | `headlineLarge` + `.q-page h1` | 600 26px/1.15, −0.018em | the route's one visible heading |
+| Section (`h2`) | `.q-page h2` (label voice) | 600 13px/1.2, 0.005em | a section inside a page, never a second title |
+| Title | `titleMedium` | 500 15px/1.3 | band emphasis, a state message's title |
+| Body | `bodyMedium` | 400 13px/1.5 | default copy, list rows, table cells |
+| Quiet body | `bodySmall` | 400 12px/1.45 | a sentence under a state title |
+| Label / control text | `labelLarge` | 500 13px/1.4 | buttons, field labels, rail rows |
+| Compact / meta | `labelMedium` | 500 12px/1.4 | secondary metadata, chips |
+| Overline / figure | `labelSmall` | 500 10px/1.6 Geist Mono, 0.12em caps | ids, dates, counts, rail group labels |
 
-- **Display** (400, 57px/64px): MD3 `displayLarge` — reserved; marketing-scale
-  moments, essentially unused in the operational app.
-- **Headline** (400, 24px/32px `headlineSmall`; toolbar title renders 21px/31.5px
-  with 0.21px tracking): page identity in the header toolbar.
-- **Title** (500, 16px/28px): section labels, the agenda period label, card
-  headings.
-- **Body** (400, 14px/21px): default copy, list rows, table cells; input text
-  steps up to 16px (MD3 `bodyLarge`); measure stays short — operational screens
-  are lists, not prose.
-- **Label** (500, 14px/20px): buttons, tabs (tab labels 12px/500), field labels.
-- **Overline** (500, 12px, +2px tracking): dates, ids, and status lines on
-  `q-item-label overline`.
-
-### Named Rules
-
-**The Overline Rule.** Dates, ids, and status lines render as MD3 overline —
-12px, weight 500, 2px letter-spacing (`#3f4949`). This is a deliberate design
-token, not a missing font; never "fix" it to a body face.
-
-## Layout
-
-The spatial model is a 12-column grid on a `q-page` with 12px padding and 12px
-gutters (`col-span-12` stacking to `md:col-span-*` splits at 768px). Desktop
-runs a compact icon rail (≈80px drawer: icon + 12px label per destination) plus
-a fixed header toolbar; tablet collapses the drawer behind a menu button; mobile
-switches to a header + bottom tab bar (Home / Account / Employee / Administrator)
-so the primary destinations are always thumb-reachable.
-
-Density is staff-first: cards group a task (16px padding), dialogs breathe
-(24px padding), and list rows stay tight. Wide data surfaces (the month calendar,
-the agenda) keep a `min-width: 600px` canvas inside horizontal scroll rather than
-shrinking below legibility. Dialogs become full-width sheets on mobile with an
-icon-close / text-action header (✕ … Submit). Spacing rhythm follows the 4/8/12/16/24
-scale; nothing invents a fifth gap.
-
-## Elevation & Depth
-
-Depth is Material 3 elevation: a six-rung scale where shadows are tinted by
-`--q-shadow-color` in light mode and `--q-dark-shadow-color` in dark mode (dark
-elevation stays light-toned instead of black-on-black). The system is
-soft-static — surfaces rest one level up from the canvas, and deeper levels are
-earned by state (menus, dialogs, drag), never stacked decoratively.
-
-### Shadow Vocabulary
-
-- **Level 0** (`none`): the page canvas itself.
-- **Level 1** (`0 1px 3px 0 color-mix(in srgb, var(--q-shadow-color) 20%, transparent)`):
-  resting cards, list surfaces — the everyday lift (live cards render exactly this).
-- **Level 2** (`0 2px 6px 0 … 20%`): raised surfaces, popovers.
-- **Level 3** (`0 4px 10px 0 … 30%`): menus, dialogs.
-- **Level 4** (`0 6px 14px 0 … 30%`): transient higher surfaces (snackbars).
-- **Level 5** (`0 8px 20px 0 … 30%`): dragged/elevated transient material only.
+The page title is a measure of its own (`styles/raster/page.ts`): the preset's `.text-h*` are rem literals no route declares, so an `h1`
+written by a page rendered at the browser default before this rule existed. `26px/−0.018em` lives where the style's other measures live and
+reads `--q-font-family`, so a deployment that re-tunes type keeps its title in step.
 
 ### Named Rules
 
-**The One Quiet Level Rule.** Static content sits at level 1. If a shadow is
-deeper than level 3, something is transient or in motion.
+**The Overline Rule.** Ids, dates, counts and rail group labels use the mono overline: 10px, weight 500, uppercase, `0.12em` tracking,
+`on-surface-variant` ink — a deliberate token, not a missing font.
+
+**The Tabular Rule.** A number in a column renders with `tabular-nums`, and in Geist Mono where the eye compares it down a list.
+
+**The One Title Rule.** One `h1` per page, drawn by the sheet; a section gets an `h2` in the label voice. No `.text-h*` utility, no second
+display size, no page heading in the app bar.
+
+## Measure and layout
+
+The spatial model is a page frame: a `q-page` that owns its insets (`.q-page--flush` drops the padding when a page carries its own head band
+and rhythm), one head band under the title, and rows that are counted. Wide data surfaces keep a `min-width: 600px` canvas inside horizontal
+scroll rather than shrinking below legibility.
+
+| Role | Value | Used for |
+|---|---|---|
+| Control box, no label | 28px (`controlHeight`) | button, dense field, chip row, toggle host |
+| Control target | 44px (`controlTarget`) | the hit area every control grows to, never the painted box |
+| Control box, labelled | 48px (`fieldControlHeightLabeled`), 44px dense and auto | a field that stacks label over value |
+| Field clearance | 24px (`fieldLabeledPaddingTop`), floated label 8px (7px dense) | the label's clearance above the value |
+| One-line row | 30px (`itemMinHeight`), 26px dense (`itemDenseMinHeight`) | rail rows, list rows, context-column rows |
+| Two-line row | 36px (`item/rules.ts`) | a row carrying a name and a metadata line |
+| Band head | 34px (`bannerMinHeight`) | the ruled head of a section band |
+| Toolbar | 40px (`toolbarMinHeight`) | the app bar and the drawer's head |
+| Chip | 20px (`chipMinHeight`) | the densest status carrier |
+| FAB | 40px (`fabSize`), 28px mini | the create affordance |
+| Drawer insets | 8 / 24 / 40px | a drawer's first, second and third level |
+| Spacing ladder | 2 / 4 / 8 / 12 / 16px (`spaceXs…spaceXl`) | every gap a page states; 2px is optical alignment |
+| Radii | 2 / 3 / 4 / 6 / 8 / full (`radiusXs…radiusFull`) | `radiusFull` is `calc(infinity * 1px)`, so "rounded" is a pill |
+| State layers | 0.04 hover / 0.08 focus / 0.10 press / 0.12 dragged (`hoverOpacity`…) | a tint, not a wash |
+| Motion | 80 / 120 / 200ms | `durationShort/Medium/Long` on `cubic-bezier(.2,0,0,1)` |
+
+**The Role Rule.** A page names a role, never a pixel value; a pixel value in a `.vue` file is a ratchet defect.
+
+**The Target Rule.** 28px is the painted box, 44px is the target (`--q-control-target`, an `::after` inset on `q-btn`, `q-toggle`,
+`q-checkbox`, `q-radio` and every field's native input). `.q-item::after` carries the box but stays non-interactive, so a row's overshoot
+cannot steal its neighbour's click. A labelled field beside a label-less one aligns because 48px and 28px share one row height.
+
+**The Reduced-Motion Rule.** `prefers-reduced-motion: reduce` zeroes the duration tokens; nothing may depend on `transitionend` — no
+listener exists in either repo, and one that appears is the bug.
+
+## Contour and depth
+
+Depth is a contour. A resting surface casts **no** shadow (`elevationLevel0` and `elevationLevel1` are both `none`; `btnShadow` is `none`).
+Hierarchy is drawn in three moves only: an outline, a surface step, and space.
+
+- **The boundary is a hairline**: `separatorColor`, a band's border, a rail's edge and a field's rest border are `--q-outline-variant` at
+  1px. Bands, lists and drawers are ruled, not framed — never boxes inside boxes.
+- **The step is the ramp**: a band's head on `surface-container-low`, a canvas field on `surface-container-highest`, a disabled row on
+  `surface-container-high` with `on-surface-variant` ink. A second step is earned by state.
+- **The elevation scale is for transient layers only**: `elevationLevel2` `0 4px 10px -6px rgba(0,0,0,.22)` for a popover, 3 for a menu or
+  dialog, 4–5 for a snackbar and material in motion. Nothing that rests uses one.
+
+**The No Resting Shadow Rule.** A card, a band, a table, a row draw no shadow — a shadow on a surface that is not floating is the same defect as
+a border added on top of one. **The One Step Rule.** A surface moves one step on the ramp for one reason; two tints plus a shadow is a third,
+unstated elevation system.
 
 ## Shapes
 
-The corner language is the MD3 corner scale and nothing else: extra-small 4px
-(banners), small 8px (fields, inner surfaces), medium 12px (chips), large 16px
-(cards, tab pills), extra-large 28px (buttons and dialogs — the pill silhouette
-that defines the system), full 9999px (round buttons/badges). Borders are
-hairline `outlineVariant` dividers, not frames; clipping is rare — the calendar's
-rounded day buttons and pill chips are the recurring silhouettes.
+Six radii and nothing else: **2px** (`radiusXs`, a field, a push button), **3px** (`radiusSm`, what `btnRadius` resolves to — an outline button and a band), **4px** (`radiusMd`, what `cardRadius` resolves to — a chip and a card), **6px** (`radiusLg`), **8px** (`radiusXl`), **full** (`calc(infinity * 1px)`, a pill). `cornerCircle` is for a round icon button only. Nothing is softly rounded for comfort: a control reads as a ruled box with a corner, and radius is never a per-page variable.
 
 ## Components
 
-### Buttons
+- **Buttons:** 3px corner (`btnRadius` → `radiusSm`), `btnPaddingY 5px` / `btnPaddingX 10px`, 28px box, 500 12.5px/1.2 label
+  (`btnFontSize`), `text-transform: none`. Primary is filled `primary` on `on-primary`, `unelevated`; outline is transparent `on-surface` on a
+  1px `outline-variant` border (the "Add" pattern); flat is a quiet `on-surface` action. Focus is a 2px `primary` ring offset 2px
+  (`rasterFocusRingRules`).
+- **Chips and badges:** `chipMinHeight 20px`, 4px corner, compact type, a status or badge fill with its own ink. A removable selection chip
+  carries `primary`; dark mode uses the token pair, so no chip relies on a light 400 shade under a flipping ink.
+- **Bands and containers:** 3px corner, 1px `outline-variant` border (`border-solid` is stated because Quasar ships no preflight), head row
+  at 34px on `surface-container-low` with its own bottom rule, no shadow, and the band's inset stated once (`SectionBand`) rather than by each
+  page.
+- **Inputs and fields:** outlined — 2px corner (`cornerExtraSmall`), 1px rest border, 28px control, 13px value, floated label with its
+  clearance above. Focus marks the box in `--q-primary` at 2px plus an inner state layer; the `:focus-visible` ring sits on
+  `q-field__control`, the box the person sees. Error colour on label and border; disabled drops the container's contrast instead of greying
+  text alone.
+## Navigation
 
-- **Shape:** fully pilled (radius 28px), padding 4px 24px, 14px/500 label,
-  text-transform none.
-- **Primary:** filled `primary` on `on-primary`; hover/focus/pressed use MD3
-  state overlays (0.08 / 0.12 / 0.12) rather than color shifts.
-- **Outline:** transparent fill, `interactive-blue` label — the "Add" pattern.
-- **Flat / text:** quiet actions (nav arrows, Today, dialog actions) in
-  `interactive-blue` or default ink, no fill at rest.
+The rail is grouped and persistent: `FRONT_DESK`, `BACK_OFFICE` and `SETTINGS` (`navigation.destinations.ts`), rendered as the rail's rows at
+30px, the active row on `secondary-container` with `on-secondary-container` ink, collapsible to icons. ≥1024 shows it in full; 600–1023 shows
+the same rail collapsed to icons with labels on focus; <600 replaces it with a footer bar carrying the active role's first three destinations
+plus **More**. An account holding two roles states its switch above the rail (`View as`), stored per account, and the rail and bar re-render for
+it. No destination is hidden in an expansion tree, and no navigation lives in the app bar.
 
-### Chips
+### Signature components
 
-- **Style:** 12px radius pill, label type, status background with ink text.
-- **State:** removable selection chips (calendar picks) carry `primary`;
-  status chips (arrival/departure, food/medicines/vaccinations) carry the fixed
-  status vocabulary; badges are fully rounded.
+- **Section band** (`SectionBand`): a ruled band whose head states the section's `h2`, an optional mono count and the section's own
+  controls; rows below are unbordered. It is the box a page's section sits in.
+- **Context column** (`ContextColumn`, `q-drawer--right`): the frame's right column, a step below the page surface with the rail's own
+  hairline, rows at 30px, header labels in the overline voice. It holds what the person is being asked to decide.
+- **Resource screen** (`ResourceScreen`): the frame every configuration list shares — the `h1`, the create affordance, the states, the band,
+  the pager; a page keeps its rows, dialogs and forms.
+- **Kennel picker:** rating-tinted occupant chips, the compatibility legend (the one legitimate red-to-green ramp) and a status legend row
+  (badge plus overline label) that makes the colour dictionary visible.
+- **Month calendar:** day buttons on the 3px corner, today's ring in `primary`, booked days filled by status, adjacent-month days dimmed, a
+  period title between `‹`/`›` month destinations.
 
-### Cards / Containers
+## Page grammar
 
-- **Corner Style:** 16px.
-- **Background:** `surface-container-low` on the Paper canvas.
-- **Shadow Strategy:** elevation level 1 at rest.
-- **Border:** none; hairlines appear only inside dense lists.
-- **Internal Padding:** 16px (card sections).
+Six archetypes cover every route, and each list is **ordered**: it is the reading order and the tab order, so it is the accessibility
+contract as much as the visual one. Every archetype begins with `PageHeader`, the only thing that renders the `h1`: (1) a back control or
+breadcrumb when the page is a record reached from a list, (2) the `h1`, (3) one line of context (count, period, identifier) in the meta
+voice, (4) page actions end-aligned on the title row (one primary, the rest behind overflow; below 600px the title takes the line and the
+actions follow), (5) a filter/search row as a second row when the page is a list. The app bar carries orientation only.
 
-### Inputs / Fields
+| Archetype | Ordered content |
+|---|---|
+| **List** | header → actions → filter/search → a `role="status"` count → the records (a table for comparison, a row list for one-at-a-time; never a card grid) → a per-row action where the list *is* the workflow → a summary row when numbers matter |
+| **Record** | back → `h1` = the identifying name, identifier in the overline voice → record actions (Edit primary, destructive behind a confirm) → **state as a word**, never icon-plus-tooltip → related sections, each its own `h2`, ordered by what the operator acts on first → a read-only label/value grid → print/export last, behind overflow |
+| **Form** | `h1` naming the *task* → one sentence of context when reached from a record → `h2` groups past ~8 fields → fields in the operator's order, `lazy-rules` on every one → inline error in **text** under the field, a summary only after a failed submit with more than one → `Cancel | Save` at the end, Save last → a dirty guard on navigate-away → on success, back to the record with the changed value visible and one status message |
+| **Hub** | `h1` → the three or four numbers that answer "how is today" first → one primary action for the moment → destinations as rows with a word for state and a count where it applies → a "needs attention" region last, with a link |
+| **Public content** | a visible `h1` → one measure-limited prose column (`max-w-[75ch]` inside the grid, not instead of it) → exactly one action → the shared document renderer → all four states |
+| **Print** | a visible `h1` plus the sheet's date in words → the sheet body, no chrome, light tokens → a screen-only back control → count/summary where the design of record asks → no dark variant (print is light by definition) |
 
-- **Style:** MD3 filled — container `surface-container-highest` with bottom
-  corners rounded (8px), 16px input text, floating label.
-- **Focus:** `interactive-blue` border treatment; state overlay on hover.
-- **Error / Disabled:** error color on label/border; disabled drops the container
-  contrast rather than greying text alone.
+### The four states
 
-### Navigation
+One component owns them: `PageState`, with `StatusRegion` and `announce()` for the words.
 
-- **Desktop:** compact icon rail — vertical tabs (icon + 12px/500 label), active
-  destination marked by a `secondary-container` pill (16px radius).
-- **Mobile:** header toolbar (21px title, 400) + bottom tab bar, same four
-  destinations.
-- **Secondary navigation:** `q-btn-toggle` pill groups (Day/Week), pushed
-  two-state control with active fill.
+- **Loading** — a skeleton whose box geometry equals the loaded geometry (zero CLS), shown after 150ms and held ≥300ms, so a fast response
+  never flashes and the swap never reads as a flicker.
+- **Empty** — two states, two sentences, two actions: *first-use* ("No customers yet" → create) and *no-results* ("Nothing matched" → clear
+  the filter).
+- **Error** — a page-level region with a sentence and Retry; an inline error when one field failed; a toast only for a transient result the
+  page already reflects. **Success** — the page itself, plus a status message.
 
-### Signature Components
+**The One `h1` Rule.** Exactly one visible `h1` per route, owned by the page. A route that renders `PageHeader` declares `meta.pageHeader`;
+every other route keeps the shell's `sr-only` heading (`MainLayout`), so the count stays one while the migration completes. Zero or two
+`h1`s fails the frame spec.
 
-- **Month calendar day-button grid** (`DaycareCalendarMonth`): each day is a
-  rounded button; today outlined in a bright blue ring, selected/booked days
-  filled with status colors, adjacent-month days dimmed, and the header carries
-  the period title flanked by `‹ June` / `July ›` destination-labeled month
-  buttons.
-- **Status legend row**: a fully-rounded status badge + overline label pair
-  repeated across agenda, daycare, and pet legends — the system's color
-  dictionary made visible.
-- **Agenda period bar**: `‹` chevrons around a 16px/500 range label
-  (`1 Jan – 7 Jan 2024`) with a Today action — quiet, centered, one row.
+**The Announced State Rule.** A change the eye would miss is announced: `announce()` writes the shell's one `role="status"` /
+`aria-live="polite"` region, clearing the text first so the same sentence twice is still spoken. A silent save is a defect, and
+`console.error` as the only error handling is not an error state.
+
+## Petboarding specifics
+
+- `packages/app/vitrify.config.ts` selects `style: Raster` and passes `sourceColor: env.VITE_SOURCE_COLOR` (`#4EBDC2` by default; a
+  deployment may override). `presetWebFonts` is an empty map — no build-time font fetch.
+- `src/theme-tokens.ts` is the app's extra colour layer (ADR 005): the five status pairs, the four alert conditions, the five badge hues and
+  the five foreground glyphs, merged over `/configuration`'s `THEME_COLORS` in `App.vue` and written by `setThemeColors`. The ink is
+  `--q-on-surface` and is not stored there.
+- `src/navigation/destinations.ts` is the single source for the rail and the phone bar: group, order and roles per destination, with `manager` and `intern` mapped onto the employee set for navigation only.
+- The compatibility scale lives in `KennelPickerDialog.tintForRating`; `PET_ALERT_CONDITIONS` in `packages/tools` is the closed enum behind every alert token. English and Dutch ship equally: every string, date format and flow exists in both.
 
 ## Do's and Don'ts
 
 ### Do:
 
-- **Do** derive every color from the runtime theme tokens (source `#4EBDC2` →
-  MD3 roles); read `primary`, `surface-container-*`, `on-surface` semantics.
-- **Do** use the MD3 type roles and keep the overline treatment (12px/500/2px)
-  for dates, ids, and status lines.
-- **Do** keep buttons pilled (28px) and cards at 16px with the level-1 shadow.
-- **Do** place surfaces on the container ramp (card = low, menu/dialog/input
-  climbs) instead of adding borders to create hierarchy.
-- **Do** assign the five status colors their single fixed meanings everywhere.
-- **Do** ship every string, date format, and flow equally in English and Dutch.
+- **Do** read a role token (`--q-body-medium`, `--q-surface-container-low`, `--q-on-surface`); a new surface names the role and inherits
+  both schemes for free.
+- **Do** keep the measure: 13px body, 28px control, 30px row, 48px labelled field — a role, not a pixel.
+- **Do** draw hierarchy with the hairline and one step on the surface ramp; `SectionBand` is the shape a section takes.
+- **Do** give a status its fill *and* its ink (`on-status-*`), with the five meanings fixed, and render all four states through `PageState`
+  and say what changed through `announce()`.
+- **Do** own exactly one visible `h1` per route in `PageHeader`, declare `meta.pageHeader` when a route does, and give every state a word: a status is "Standby", not a yellow dot with a tooltip.
+- **Do** ship every string, date format and flow equally in English and Dutch.
 
 ### Don't:
 
-- **Don't** introduce pet-shop whimsy — paws, bones, cartoon mascots, or cutesy
-  marketing warmth — anywhere in the product surface.
-- **Don't** hardcode hex values in components; if a color isn't in the token
-  set, it isn't a color of this system.
-- **Don't** invent radii outside the 4/8/12/16/28/full scale or stack shadows
-  deeper than level 3 on static content.
-- **Don't** reach for neutral grey enterprise defaults — the neutrals carry a
-  faint teal cast from the source family.
-- **Don't** override Quasar or preset styling locally; the style's tokens are
-  the system (fix shared defects upstream with a changeset).
+- **Don't** use `text-h*`, `text-caption`, `text-subtitle*`, `text-overline` or `text-body*`: the roles are `headlineLarge` (page title),
+  `titleMedium`, `bodyMedium`, `labelLarge`, `labelMedium`, `labelSmall`.
+- **Don't** spend palette steps (`bg-green-2`, `color="warning"`): a status, an alert, a badge or a rating has a token; anything else has no
+  colour.
+- **Don't** put a shadow on a resting surface, or stack a border on top of one — and don't invent a sixth status, a fourth announcement hue,
+  or a radius outside 2 / 3 / 4 / 6 / 8 / full.
+- **Don't** wrap body copy in a card, or a record list in a card grid — a list is rows or a table.
+- **Don't** leave an interactive control with only its painted 28px box: the target is 44px.
+- **Don't** hardcode a hex, radius or spacing value in a `.vue` file, and don't patch Quasar or the preset inside the app: a shared defect
+  is fixed upstream in `unocss-preset-quasar` with a changeset, then linked (ADR 002).
+
+## How this is verified
+
+**The ratchets** (`raster-v2-contract.md` §10) — each reports a number, and a page wave reports it: palette steps
+(`bg-(green|red|yellow|blue|orange)[-0-9]*`, `color="(red|green|yellow|warning)"`) 0; legacy type utilities (`text-h[1-6]`, `text-caption`,
+`text-subtitle[12]`, `text-overline`, `text-body[12]`) 0; one visible `h1` per route with no heading-level jump; unnamed icon-only controls
+0; `console.error` as the only error handling 0; every list page rendering all four states; no pixel value in a `.vue` file for a role the
+ladder names; the preset's own suite, `tsc`, oxlint, `oxfmt --check` and MD3/MD2 parity green.
+
+**The specs that guard the frame.** `frontend/page-frame.spec.ts` walks every public, employee, admin, account and print route and fails on
+a route that is not on the frame: one `h1`, visible, inside `.page-header`, with `q-page--flush` and no page padding.
+`frontend/configuration-crud.spec.ts` asserts every configuration screen owns one visible `h1`, creates through its band, and renders the
+error state with a retry on a failed request. `frontend/controls.spec.ts` asserts accessible names on header and row controls;
+`frontend/header-titles.spec.ts` keeps the count at one; `frontend/mobile-shell.spec.ts` asserts every visible primary control is ≥44px tall
+at 375px and that the drawer does not cover the content.
+
+**The preset's parity gate.** `unocss-preset-quasar`'s `test/_parity-snapshot.test.ts` and `test/parity-coverage.test.ts` render a consumer
+that keeps MD3/MD2 byte-identically, so a Raster change cannot leak out of the style — the condition every token edit above is made under.
+
+**Where the sheet and this document still differ** (recorded, not hidden):
+
+- `fieldControlHeightLabeled` / `…Dense` / `…Auto` are still literals 48 / 44 / 44px; the contract's form is one `calc()` over the label role's line box.
+- `radiusSm` is 3px where the contract's ladder lists 2 / 4 / 6 / 8 / 12 / full; this document states the emitted scale. The mono overline is `labelSmall` at 10px, not the 12px the contract names, and a band's count is stated as `10.5px` in `SectionBand.vue` — ratchet 7's business.
+- A band's border, `separatorColor` and the outline button's border are `outline-variant` (1.67:1); the contract (§4.2) makes an *identifying* boundary `--q-outline` (4.38:1). That is a preset change, not a page one.

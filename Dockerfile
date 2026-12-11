@@ -27,6 +27,7 @@ COPY --from=linked-vitrify ./ /build/packages/vitrify/
 COPY --from=linked-unocss-preset-quasar ./ /build/packages/unocss-preset-quasar/
 COPY --from=linked-modular-api-api ./ /build/packages/modular-api-api/
 COPY --from=linked-modular-api-fastify-oidc ./ /build/packages/modular-api-fastify-oidc/
+COPY --from=linked-modular-api-oidc-interactions ./ /build/packages/modular-api-oidc-interactions/
 COPY --from=linked-modular-api-fastify-checkout ./ /build/packages/modular-api-fastify-checkout/
 COPY --from=linked-modular-api-quasar-components ./ /build/packages/modular-api-quasar-components/
 

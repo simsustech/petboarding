@@ -63,6 +63,7 @@ services:
         linked-modular-api: .docker/empty
         linked-modular-api-api: .docker/empty
         linked-modular-api-fastify-oidc: .docker/empty
+        linked-modular-api-oidc-interactions: .docker/empty
         linked-modular-api-fastify-checkout: .docker/empty
         linked-modular-api-quasar-components: .docker/empty
     depends_on:

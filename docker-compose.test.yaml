@@ -74,6 +74,8 @@ services:
         linked-modular-api-api: ${LINKED_MODULAR_API_API_PATH:-.docker/empty}
         linked-modular-api-fastify-oidc: >-
           ${LINKED_MODULAR_API_FASTIFY_OIDC_PATH:-.docker/empty}
+        linked-modular-api-oidc-interactions: >-
+          ${LINKED_MODULAR_API_OIDC_INTERACTIONS_PATH:-.docker/empty}
         linked-modular-api-fastify-checkout: >-
           ${LINKED_MODULAR_API_FASTIFY_CHECKOUT_PATH:-.docker/empty}
         linked-modular-api-quasar-components: >-
