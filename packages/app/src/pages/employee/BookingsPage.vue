@@ -110,9 +110,6 @@
       />
     </section-band>
 
-    <!-- The two dialogs the row's controls open. They were dropped when this page moved onto the
-         section band (`7a36062`), which left `updateDialogRef` and `updateBookingServiceDialogRef`
-         undefined: the desk's edit-booking and edit-service controls reported nothing at all. -->
     <responsive-dialog
       ref="updateDialogRef"
       padding

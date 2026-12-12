@@ -5,7 +5,13 @@
 
 // The reviewer's words, not mine: "Decide" told a person what to do, and "Operate"
 // described a mode rather than an area. These name who the work belongs to.
-export const NAV_GROUPS = ['FRONT_DESK', 'BACK_OFFICE', 'SETTINGS'] as const
+export const NAV_GROUPS = [
+  'FRONT_DESK',
+  'BACK_OFFICE',
+  'SETTINGS',
+  // A customer is not staff: their rail groups under their own words, never "Front desk".
+  'MY_ACCOUNT'
+] as const
 export type NavGroup = (typeof NAV_GROUPS)[number]
 
 export const ROLES = [
@@ -21,7 +27,8 @@ export type Role = (typeof ROLES)[number]
 export const GROUP_LABEL_KEY: Record<NavGroup, string> = {
   FRONT_DESK: 'navigation.frontDesk',
   BACK_OFFICE: 'navigation.backOffice',
-  SETTINGS: 'navigation.settings'
+  SETTINGS: 'navigation.settings',
+  MY_ACCOUNT: 'navigation.myAccount'
 }
 
 export interface Destination {
@@ -149,7 +156,7 @@ export const DESTINATIONS: Destination[] = [
     labelKey: 'account.title',
     icon: 'i-mdi-account-circle-outline',
     roles: CUSTOMER,
-    group: 'FRONT_DESK',
+    group: 'MY_ACCOUNT',
     order: 1
   },
   {
@@ -157,7 +164,7 @@ export const DESTINATIONS: Destination[] = [
     labelKey: 'account.pets',
     icon: 'i-mdi-paw',
     roles: CUSTOMER,
-    group: 'FRONT_DESK',
+    group: 'MY_ACCOUNT',
     order: 2
   },
   {
@@ -165,7 +172,7 @@ export const DESTINATIONS: Destination[] = [
     labelKey: 'account.bookings',
     icon: 'i-mdi-calendar-check-outline',
     roles: CUSTOMER,
-    group: 'FRONT_DESK',
+    group: 'MY_ACCOUNT',
     order: 3
   },
   {
@@ -173,7 +180,7 @@ export const DESTINATIONS: Destination[] = [
     labelKey: 'customer.title',
     icon: 'i-mdi-account-outline',
     roles: CUSTOMER,
-    group: 'FRONT_DESK',
+    group: 'MY_ACCOUNT',
     order: 4
   },
   {
@@ -181,7 +188,7 @@ export const DESTINATIONS: Destination[] = [
     labelKey: 'contactPerson.title',
     icon: 'i-mdi-account-supervisor-outline',
     roles: CUSTOMER,
-    group: 'FRONT_DESK',
+    group: 'MY_ACCOUNT',
     order: 5
   },
   {
@@ -189,7 +196,7 @@ export const DESTINATIONS: Destination[] = [
     labelKey: 'daycare.title',
     icon: 'i-mdi-dog-side',
     roles: CUSTOMER,
-    group: 'FRONT_DESK',
+    group: 'MY_ACCOUNT',
     order: 6
   }
 ]

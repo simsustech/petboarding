@@ -71,6 +71,34 @@ const lang: Language = {
       addRole: 'Add role',
       removeRole: 'Remove role',
       changeEmailAddress: 'Change email address'
+    },
+    // The customer's own landing (`/account`): four bands that answer "where do I stand" instead of
+    // a list of the same five links the rail already carries.
+    overview: {
+      details: 'Your details',
+      detailsEmpty: 'We do not have your details yet.',
+      addDetails: 'Add your details',
+      editDetails: 'Edit details',
+      pets: 'Your pets',
+      petsEmpty: 'You have not told us about a pet yet.',
+      addPet: 'Add a pet',
+      managePets: 'Manage pets',
+      nextStay: 'Next stay',
+      noStay: 'Nothing booked yet.',
+      bookStay: 'Book a stay',
+      allBookings: 'All bookings',
+      daycare: 'Daycare',
+      nextDaycare: 'Next daycare date',
+      noDaycare: 'No daycare dates booked.',
+      manageDaycare: 'Manage daycare',
+      contactPeople: 'Contact people',
+      contactPeopleEmpty: 'We have nobody to call in an emergency.',
+      manageContactPeople: 'Manage contact people',
+      staysFrom: 'from',
+      staysUntil: 'until',
+      waitingForApproval: 'Waiting for approval',
+      addDaycare: 'Add daycare dates',
+      telephone: 'Telephone'
     }
   },
   agenda: {
@@ -782,13 +810,16 @@ const lang: Language = {
     frontDesk: 'Front desk',
     backOffice: 'Back office',
     settings: 'Settings',
+    myAccount: 'My account',
     allDestinations: 'Everything else'
   },
   context: {
     needsYou: 'Needs you',
     nothingNeedsYou: 'Nothing needs you.',
     approvals: 'Bookings to approve',
-    daycareConfirmations: 'Daycare to confirm'
+    daycareConfirmations: 'Daycare to confirm',
+    customerWaiting: 'Bookings to approve',
+    customerVaccinations: 'Vaccinations to check'
   },
   pageState: {
     loading: 'Loading',

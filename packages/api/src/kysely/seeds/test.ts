@@ -970,8 +970,15 @@ kan annuleringskosten factureren in de gevallen die de klant publiceert.`
     .where('id', '=', 1)
     .execute()
 
-  // A role-less account that can actually sign in: the role-gate specs need a caller the gate must
-  // refuse, and every other seeded account is staff. `test2` carries a customer profile and no role.
+  // test2..test5 are the customers the app actually has: a customer profile and the `customer`
+  // role, so the customer rail and the customer journeys are what a spec signs in to. They are
+  // still a caller the staff gates must refuse, which is what the gate specs need.
+  await db
+    .updateTable('accounts')
+    .set({ roles: '["customer"]' })
+    .where('id', 'in', [2, 3, 4, 5])
+    .execute()
+
   await db
     .insertInto('authenticationMethods')
     .values({

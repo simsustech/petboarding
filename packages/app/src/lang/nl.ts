@@ -72,6 +72,32 @@ const lang: Language = {
       addRole: 'Rol toevoegen',
       removeRole: 'Rol verwijderen',
       changeEmailAddress: 'Wijzig email adres'
+    },
+    overview: {
+      details: 'Uw gegevens',
+      detailsEmpty: 'We hebben uw gegevens nog niet.',
+      addDetails: 'Gegevens toevoegen',
+      editDetails: 'Gegevens wijzigen',
+      pets: 'Uw huisdieren',
+      petsEmpty: 'U heeft ons nog geen huisdier gegeven.',
+      addPet: 'Huisdier toevoegen',
+      managePets: 'Huisdieren beheren',
+      nextStay: 'Volgend verblijf',
+      noStay: 'Nog niets geboekt.',
+      bookStay: 'Verblijf boeken',
+      allBookings: 'Alle boekingen',
+      daycare: 'Dagopvang',
+      nextDaycare: 'Volgende dagopvang',
+      noDaycare: 'Geen dagopvang geboekt.',
+      manageDaycare: 'Dagopvang beheren',
+      contactPeople: 'Contactpersonen',
+      contactPeopleEmpty: 'We hebben niemand om te bellen in een noodgeval.',
+      manageContactPeople: 'Contactpersonen beheren',
+      staysFrom: 'van',
+      staysUntil: 'tot',
+      waitingForApproval: 'Wacht op goedkeuring',
+      addDaycare: 'Dagopvang toevoegen',
+      telephone: 'Telefoon'
     }
   },
   agenda: {
@@ -799,13 +825,16 @@ const lang: Language = {
     frontDesk: 'Balie',
     backOffice: 'Kantoor',
     settings: 'Instellingen',
+    myAccount: 'Mijn account',
     allDestinations: 'Overige'
   },
   context: {
     needsYou: 'Wacht op jou',
     nothingNeedsYou: 'Er wacht niets op je.',
     approvals: 'Reserveringen om goed te keuren',
-    daycareConfirmations: 'Dagopvang om te bevestigen'
+    daycareConfirmations: 'Dagopvang om te bevestigen',
+    customerWaiting: 'Goed te keuren boekingen',
+    customerVaccinations: 'Te controleren vaccinaties'
   },
   pageState: {
     loading: 'Laden',

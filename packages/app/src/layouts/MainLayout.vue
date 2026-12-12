@@ -124,7 +124,13 @@
         :title="lang.context.needsYou"
         :empty="lang.context.nothingNeedsYou"
         :items="needsYou"
-      />
+        :own-body="activeRole === 'customer'"
+      >
+        <customer-context-items
+          v-if="activeRole === 'customer'"
+          :empty="lang.context.nothingNeedsYou"
+        />
+      </context-column>
     </q-drawer>
 
     <!-- The phone projection of the rail: the active role's first three destinations plus More.
@@ -194,6 +200,7 @@ import ContextColumn, {
   type ContextItem
 } from '../components/shell/ContextColumn.vue'
 import ShellMoreMenu from '../components/shell/ShellMoreMenu.vue'
+import CustomerContextItems from '../components/shell/CustomerContextItems.vue'
 import {
   GROUP_LABEL_KEY,
   groupedDestinations,
@@ -308,7 +315,10 @@ const initActiveRole = () => {
       ? 'administrator'
       : roles.includes('customer')
         ? 'customer'
-        : 'employee'
+        : // No staff role at all: a plain customer must never be handed the front-desk rail.
+          // The old fallback was 'employee', which put Agenda, Kennel layout and the whole desk
+          // in front of a person who can only read their own account (`test2` showed exactly that).
+          'customer'
   activeRole.value = normalizeRole(
     stored && roles.includes(stored) ? stored : preferred
   )

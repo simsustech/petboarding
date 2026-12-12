@@ -745,6 +745,8 @@ export interface Language {
     needsYou: string
     nothingNeedsYou: string
     approvals: string
+    customerWaiting: string
+    customerVaccinations: string
     daycareConfirmations: string
   }
   pageState: {

@@ -7,7 +7,8 @@
     <q-item-label header tag="div" class="q-px-md q-pt-sm q-pb-xs">
       {{ title }}
     </q-item-label>
-    <q-list v-if="items.length > 0" separator>
+    <slot v-if="ownBody" />
+    <q-list v-if="!ownBody && items.length > 0" separator>
       <q-item v-for="item in items" :key="item.to" clickable :to="item.to">
         <q-item-section>
           <q-item-label>{{ item.label }}</q-item-label>
@@ -20,7 +21,7 @@
         </q-item-section>
       </q-item>
     </q-list>
-    <div v-else class="q-px-md q-py-md">
+    <div v-else-if="!ownBody" class="q-px-md q-py-md">
       <q-item-label class="text-[12px] text-[var(--q-on-surface-variant)]">{{
         empty
       }}</q-item-label>
@@ -39,5 +40,7 @@ defineProps<{
   title: string
   empty: string
   items: ContextItem[]
+  /** The slot renders the whole body, so no list and no empty line of the column's own. */
+  ownBody?: boolean
 }>()
 </script>
