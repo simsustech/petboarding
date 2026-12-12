@@ -10,6 +10,7 @@
           no-caps
           icon="i-mdi-add"
           data-testid="create-booking"
+          :disable="petsStatus === 'pending'"
           :label="lang.account.overview.bookStay"
           @click="openCreate"
         />
@@ -190,7 +191,10 @@ const router = useRouter()
 
 const openCreate = () => {
   // A booking is made of a pet: without one the click is the way to create the prerequisite, not a
-  // dialog whose pet picker would be empty.
+  // dialog whose pet picker would be empty. While the pets query is still in flight the answer is
+  // unknown, so the click is ignored rather than answered with a redirect the customer did not ask
+  // for — the header button is disabled for exactly that window.
+  if (petsStatus.value === 'pending') return
   if (!pets.value?.length) {
     router.push('/account/pets')
     return

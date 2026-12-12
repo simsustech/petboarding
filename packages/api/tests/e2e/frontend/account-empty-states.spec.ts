@@ -98,9 +98,19 @@ test.describe('profileless account pages', () => {
     // The customer page guides instead of rendering blank.
     await page.goto('/account/customer')
     await page.waitForLoadState('networkidle')
+    // The band states the missing record in the customer's own words now (`AccountPage`'s empty
+    // state), and the header action says what it needs; the old sentence lived in the Wants list
+    // that the landing replaced.
+    // This page states it in its own words (`account/CustomerPage.vue`'s empty state); the landing
+    // says "We do not have your details yet." in its band.
     await expect(
       page.getByText('Please enter your customer details first.')
     ).toBeVisible({ timeout: 10000 })
+    // The header action names the act for this page (`create-customer-details`); the landing's
+    // first-run button (`first-run-details`) is a different control on a different route.
+    await expect(page.getByTestId('create-customer-details')).toBeVisible({
+      timeout: 10000
+    })
     // Let the async response bodies above settle before reading the collector.
     await page.waitForTimeout(500)
 

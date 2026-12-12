@@ -293,7 +293,7 @@ test.describe('Account', async () => {
     const profileless = await initializePage({ browser })
     await login({
       page: profileless,
-      email: 'admin-profileless@petboarding.app',
+      email: 'first-run-b@petboarding.app',
       password: 'qjiNWdT8L'
     })
     await profileless.goto('/account/customer')
@@ -396,6 +396,9 @@ test.describe('Account', async () => {
 
   test('Add pet', async () => {
     await page.goto('/account/pets')
+    // A click before hydration lands on the server-rendered button and nothing opens: the handler
+    // is attached after the client chunk, and `getByTestId` only waits for the element.
+    await page.waitForLoadState('networkidle')
 
     await page.getByTestId('create-pet').click()
     await page.getByLabel('Name').fill(pet.name)
@@ -489,8 +492,21 @@ test.describe('Account', async () => {
 
     await page.locator('text=Submit').click()
 
-    await page.getByRole('button', { name: 'OK' }).click()
-    await expect(page.getByTestId('booking-item-icon-pending')).toBeVisible()
+    // A submitted request either lands the row directly or is confirmed in a dialog first ("Your
+    // booking has been submitted…"); which one depends on whether a down payment applies. Wait for
+    // either, then dismiss the dialog when that is what appeared — a modal left open blocks every
+    // click underneath and reads as a hang.
+    // `exact` matters: Playwright matches a name by substring, so "OK" also matches this page's
+    // "Book a stay" button.
+    const confirm = page.getByRole('button', { name: 'OK', exact: true })
+    const pendingIcon = page.getByTestId('booking-item-icon-pending')
+    await expect
+      .poll(async () => (await confirm.count()) + (await pendingIcon.count()), {
+        message: 'the submit answered with a row or a confirmation'
+      })
+      .toBeGreaterThan(0)
+    if (await confirm.count()) await confirm.click()
+    await expect(pendingIcon).toBeVisible({ timeout: 20000 })
 
     await page.getByRole('button', { name: 'Expand' }).first().click()
     await page.getByTestId('booking-dates-edit-button').first().click()

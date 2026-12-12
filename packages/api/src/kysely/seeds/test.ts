@@ -1051,6 +1051,27 @@ kan annuleringskosten factureren in de gevallen die de klant publiceert.`
       password: await hashPassword('qjiNWdT8L')
     })
     .execute()
+
+  // A second first-run customer: two specs need an account that has never filled its details (the
+  // landing's first-run legs and the account spec's "add the details" round-trip), and one account
+  // shared between them is a fixture conflict — whichever runs first furnishes it for the other.
+  const [secondNewCustomer] = await db
+    .insertInto('accounts')
+    .values({
+      email: 'first-run-b@petboarding.app',
+      roles: `["customer"]`
+    })
+    .returning('id')
+    .execute()
+
+  await db
+    .insertInto('authenticationMethods')
+    .values({
+      accountId: secondNewCustomer.id,
+      provider: 'native',
+      password: await hashPassword('qjiNWdT8L')
+    })
+    .execute()
 }
 
 seed()

@@ -33,7 +33,8 @@ export const E2E_ROLES = [
   // A customer with a profile, pets and bookings (the account pages' journeys) and one who has
   // just registered and owns nothing (the first-run journey).
   'test2@petboarding.app',
-  'new-customer@petboarding.app'
+  'new-customer@petboarding.app',
+  'first-run-b@petboarding.app'
 ]
 
 interface AuthCookie {

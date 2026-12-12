@@ -130,22 +130,26 @@ test.describe('mobile shell at 375px', () => {
     await page.context().close()
   })
 
-  test('the sticky FAB passes a trial click', async ({ browser }) => {
+  test('the account create action is reachable on a phone', async ({
+    browser
+  }) => {
     const page = await initializePage({ browser })
     await page.setViewportSize({ width: MOBILE.width, height: MOBILE.height })
     await login({ page, email: CUSTOMER.email, password: CUSTOMER.password })
     await page.goto('/account/pets')
     await page.waitForLoadState('networkidle')
 
-    // The mobile create button is the id-less sticky FAB (the rail's #fabAdd is desktop-only).
-    const fab = page.locator('.q-page-sticky .q-btn').first()
-    expect(
-      await fab.count(),
-      'E-stop: the sticky FAB is missing — ask, do not assert a negative'
-    ).toBeGreaterThan(0)
+    // The account pages carry their create action in the page header (`create-pet`), not in a
+    // floating button: the old FAB rendered below 600px only, so a laptop had no add control at
+    // all. A phone keeps the same labelled header action.
+    const add = page.getByTestId('create-pet')
+    await expect(
+      add,
+      'the account create action must exist at 375px'
+    ).toBeVisible({ timeout: 15000 })
 
-    // Actionability check: fails if anything intercepts the pointer at the FAB's centre.
-    await fab.click({ trial: true })
+    // Actionability check: fails if anything intercepts the pointer at the control's centre.
+    await add.click({ trial: true })
     await page.context().close()
   })
 
@@ -216,7 +220,12 @@ test.describe('sign out from the phone shell', () => {
       .getByRole('button', { name: 'Account', exact: true })
     await expect(userMenu).toBeVisible({ timeout: 15000 })
     await userMenu.click()
-    await page.getByText('Sign out', { exact: true }).click()
+    // The menu's own sign-out row: `/user` carries a second one (`[data-testid="sign-out"]`),
+    // so the query names the menu rather than the string (`#q-portal--menu--*`).
+    await page
+      .locator('#q-portal--menu--1')
+      .getByText('Sign out', { exact: true })
+      .click()
 
     // The outcome: the shell is signed out — the menu is gone and the Login entry is back. The
     // sign-out goes through the provider's end-session endpoint, so the shell is re-entered
