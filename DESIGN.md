@@ -334,7 +334,7 @@ Six radii and nothing else: **2px** (`radiusXs`, a field, a push button), **3px*
   text alone.
 ## Navigation
 
-The rail is grouped and persistent: `FRONT_DESK`, `BACK_OFFICE` and `SETTINGS` (`navigation.destinations.ts`), rendered as the rail's rows at
+The rail is grouped and persistent: `FRONT_DESK`, `BACK_OFFICE`, `SETTINGS` and — for a customer — `MY_ACCOUNT` (`navigation.destinations.ts`), rendered as the rail's rows at
 30px, the active row on `secondary-container` with `on-secondary-container` ink, and a bar toggle that collapses it to icons and
 expands it back. ≥1024 rests it **expanded**: the grouped rows are the navigation, and an icon-only rail that must be opened to recall
 what a glyph meant is a rail of guesses. 600–1023 offers the same rail as an overlay;
@@ -342,12 +342,21 @@ what a glyph meant is a rail of guesses. 600–1023 offers the same rail as an o
 in `aria-label` and a tooltip. An account holding two roles states its switch above the rail (`View as`), stored per account, and the rail and bar re-render for
 it. No destination is hidden in an expansion tree, and no navigation lives in the app bar.
 
+A customer is not staff. An account whose roles hold no staff role renders the customer set — never the front desk — and a customer's
+destinations group under `My account`, in the customer's own words. The customer surface is `/account` and its five children; the landing
+summarises them as five bands (details, pets, next stay, contact people, daycare) rather than repeating the rail as a list of links, and an
+empty band carries the first action for that record instead of a bare link. A record a customer reads states its values in full:
+`FieldList` wraps rather than ellipsizing, because a truncated birth date is not a birth date and a tooltip does not exist on a phone.
+Every account page owns its create action in the page header; there is no floating button on any account route. `/user` is the sign-in page
+(email, change e-mail, change password, sign out) with one band that opens `/account`.
+
 ### Signature components
 
 - **Section band** (`SectionBand`): a ruled band whose head states the section's `h2`, an optional mono count and the section's own
   controls; rows below are unbordered. It is the box a page's section sits in.
 - **Context column** (`ContextColumn`, `q-drawer--right`): the frame's right column, a step below the page surface with the rail's own
-  hairline, rows at 30px, header labels in the overline voice. It holds what the person is being asked to decide.
+  hairline, rows at 30px, header labels in the overline voice. It holds what the person is being asked to decide, and it renders one body
+  per role: the back-office queues for staff, `CustomerContextItems` — a booking to approve, a vaccination to check — for a customer.
 - **Resource screen** (`ResourceScreen`): the frame every configuration list shares — the `h1`, the create affordance, the states, the band,
   the pager; a page keeps its rows, dialogs and forms.
 - **Kennel picker:** rating-tinted occupant chips, the compatibility legend (the one legitimate red-to-green ramp) and a status legend row
