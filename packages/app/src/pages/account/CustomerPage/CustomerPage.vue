@@ -33,7 +33,7 @@
       :line-height="30"
     />
 
-    <section-band v-else :title="lang.customer.customer">
+    <section-band v-else :title="lang.account.overview.details">
       <div v-if="customerData" class="p-3">
         <customer-card class="max-w-[520px]" :model-value="customerData" />
       </div>

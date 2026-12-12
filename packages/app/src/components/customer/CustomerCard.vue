@@ -10,7 +10,7 @@
       :model-value="modelValue.rating"
       class="mb-1"
     />
-    <field-list :fields="fields" wide />
+    <field-list :fields="fields" wide wrap />
     <div
       v-if="useComments && modelValue.comments"
       class="mt-2 pt-2 border-t border-[var(--q-outline-variant)] text-[13px]"

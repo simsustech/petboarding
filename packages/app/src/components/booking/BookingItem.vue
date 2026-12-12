@@ -5,6 +5,7 @@
       :show-icon="showIcon"
       :show-approval-buttons="showApprovalButtons"
       :show-edit-button="showEditButton"
+      :stack-notes="stackNotes"
       :status="status"
       @update="($event) => emit('update', $event)"
       @cancel="($event) => emit('cancel', $event)"
@@ -78,6 +79,7 @@ export interface Props {
   modelValue: Booking
   showIcon?: boolean
   showApprovalButtons?: boolean
+  stackNotes?: boolean
   showEditButton?: boolean
   status?: 'arriving' | 'departing' | 'staying'
   onOpenCustomer?: OpenCustomerHandler

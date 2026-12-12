@@ -1,29 +1,16 @@
 <template>
-  <div class="row">
-    <div class="col-12 col-sm">
-      <q-badge rounded :color="DAYCARE_DATE_COLORS.approved" /><a>{{
-        lang.daycare.status.approved
-      }}</a>
-    </div>
-    <div class="col-12 col-sm">
-      <q-badge rounded :color="DAYCARE_DATE_COLORS.canceled" /><a>{{
-        lang.daycare.status.canceled
-      }}</a>
-    </div>
-    <div class="col-12 col-sm">
-      <q-badge rounded :color="DAYCARE_DATE_COLORS.pending" /><a>{{
-        lang.daycare.status.pending
-      }}</a>
-    </div>
-    <div class="col-12 col-sm">
-      <q-badge rounded :color="DAYCARE_DATE_COLORS.rejected" /><a>{{
-        lang.daycare.status.rejected
-      }}</a>
-    </div>
-    <div class="col-12 col-sm">
-      <q-badge rounded :color="DAYCARE_DATE_COLORS.standby" /><a>{{
-        lang.daycare.status.standby
-      }}</a>
+  <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px]">
+    <div
+      v-for="entry in entries"
+      :key="entry.status"
+      class="flex items-center gap-2"
+    >
+      <span
+        class="inline-block h-2.5 w-2.5 rounded-[1px]"
+        :class="[entry.fill, entry.ink]"
+        aria-hidden="true"
+      />
+      <span>{{ entry.label }}</span>
     </div>
   </div>
 </template>
@@ -37,10 +24,29 @@ export default {
 <script setup lang="ts">
 import { ref } from 'vue'
 
+import { computed } from 'vue'
 import { useLang } from '../../lang/index.js'
-import { DAYCARE_DATE_COLORS } from '../../configuration.js'
 
 const lang = useLang()
+
+// The same five status tokens the calendar cells paint: a legend that used a second palette
+// taught the customer two colour languages for one state.
+const entries = computed(() =>
+  (
+    [
+      ['approved', 'approved'],
+      ['canceled', 'canceled'],
+      ['pending', 'pending'],
+      ['rejected', 'rejected'],
+      ['standby', 'standby']
+    ] as const
+  ).map(([status, label]) => ({
+    status,
+    label: lang.value.daycare.status[label],
+    fill: `bg-status-${status}`,
+    ink: `text-on-${status}`
+  }))
+)
 
 const variables = ref({
   // header: lang.value.some.nested.prop

@@ -13,6 +13,17 @@
           :label="lang.account.overview.addDaycare"
           @click="openCreateDialog()"
         />
+        <q-btn
+          v-if="allowPurchase && !customerDaycareSubscriptions?.length"
+          outline
+          no-caps
+          icon="i-mdi-shopping-cart-outline"
+          data-testid="purchase-subscription"
+          :label="lang.customerDaycareSubscription.labels.purchaseSubscription"
+          @click="
+            purchaseCustomerDaycareSubscriptionDialogRef?.functions.open()
+          "
+        />
       </template>
     </page-header>
 
@@ -99,7 +110,7 @@
             }}
           </div>
           <div
-            v-if="allowPurchase"
+            v-if="allowPurchase && customerDaycareSubscriptions?.length"
             class="flex flex-wrap items-center gap-3 px-3 py-3 border-t border-solid border-[var(--q-outline-variant)]"
           >
             <q-btn
@@ -121,13 +132,15 @@
           <!-- One instruction row, always rendered. It deliberately does not read `data`: keying it on
                the fetched window let the row vanish and claim there were no dates while the customer's
                dates sat outside the window the calendar had just asked for. -->
-          <div
-            class="flex items-center gap-3 px-3 py-3 border-b border-solid border-[var(--q-outline-variant)] bg-[var(--q-primary-container)] text-[var(--q-on-primary-container)]"
-          >
-            <q-icon name="i-mdi-calendar-plus" size="20px" class="shrink-0" />
-            <span class="min-w-0">{{
-              lang.daycare.messages.selectPlusToAdd
-            }}</span>
+          <div class="px-3 pt-3">
+            <div
+              class="flex items-start gap-3 px-4 py-3 border border-solid border-[var(--q-outline-variant)] rounded-[3px]"
+            >
+              <q-icon name="i-mdi-calendar-plus" size="20px" class="shrink-0" />
+              <span class="notice__text">{{
+                lang.daycare.messages.selectPlusToAdd
+              }}</span>
+            </div>
           </div>
 
           <div class="p-3">

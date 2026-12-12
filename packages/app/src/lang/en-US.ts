@@ -643,7 +643,9 @@ const lang: Language = {
         'You need to purchase a daycare subscription before you can add daycare dates.',
       remainingDays: 'Remaining days',
       noRemainingDays:
-        'You have used all days. Submit the selected dates and then purchase a new daycare subscription to fill in the remaining days.'
+        'You have used all days. Submit the selected dates and then purchase a new daycare subscription to fill in the remaining days.',
+      noActiveSubscriptions:
+        'No daycare subscription yet. Buy one above, then pick the days in the calendar.'
     }
   },
   errors: {

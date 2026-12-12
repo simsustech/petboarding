@@ -84,6 +84,8 @@
             :key="booking.id"
             :model-value="booking"
             show-icon
+            stack-notes
+            show-stay-dates
             @update="openUpdateDialog"
             @cancel="cancelBooking"
           />
@@ -105,6 +107,8 @@
             :key="booking.id"
             :model-value="booking"
             show-icon
+            stack-notes
+            show-stay-dates
             @update="openUpdateDialog"
             @cancel="cancelBooking"
           />

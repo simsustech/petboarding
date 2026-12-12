@@ -655,7 +655,9 @@ const lang: Language = {
         'U dient een dagopvang abonnement af te nemen voordat u dagopvang datums kunt invullen.',
       remainingDays: 'Resterende dagen',
       noRemainingDays:
-        'U heeft alle dagen gebruikt. Verzend de geselecteerde datums en koop vervolgens een nieuw dagopvang abonnement om de resterende datums in te vullen.'
+        'U heeft alle dagen gebruikt. Verzend de geselecteerde datums en koop vervolgens een nieuw dagopvang abonnement om de resterende datums in te vullen.',
+      noActiveSubscriptions:
+        'Nog geen dagopvang abonnement. Koop er hierboven een en kies daarna de dagen in de kalender.'
     }
   },
   errors: {

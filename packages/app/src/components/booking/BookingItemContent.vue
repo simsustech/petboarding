@@ -29,7 +29,13 @@
         >
       </span>
 
-      <span class="font-mono text-[12px] whitespace-nowrap">{{
+      <span
+        v-if="showStayDates"
+        class="font-mono text-[12px] whitespace-nowrap"
+      >
+        {{ stayDates }}
+      </span>
+      <span v-else class="font-mono text-[12px] whitespace-nowrap">{{
         startTimeName
       }}</span>
       <span
@@ -47,15 +53,6 @@
       >
 
       <span
-        v-if="noteText"
-        class="flex-1 min-w-48 md:min-w-0 truncate text-[12px]"
-        :class="noteMuted"
-      >
-        <q-icon v-if="noteIcon" :name="noteIcon" size="14px" class="mr-1" />
-        {{ noteText }}
-      </span>
-
-      <span
         v-if="modelValue.costs?.totalIncludingTax"
         class="ml-auto font-mono text-[12px] whitespace-nowrap"
       >
@@ -63,6 +60,18 @@
           :model-value="modelValue.costs.totalIncludingTax"
           :currency="configuration.CURRENCY"
         />
+      </span>
+
+      <span
+        v-if="noteText"
+        class="min-w-48 md:min-w-0 text-[12px]"
+        :class="[
+          noteMuted,
+          stackNotes ? 'basis-full w-full' : 'flex-1 truncate'
+        ]"
+      >
+        <q-icon v-if="noteIcon" :name="noteIcon" size="14px" class="mr-1" />
+        {{ noteText }}
       </span>
     </div>
   </q-item-section>
@@ -252,6 +261,18 @@ export interface Props {
   showHandleCancelationButton?: boolean
   status?: 'arriving' | 'departing' | 'staying'
   showHistory?: boolean
+  /**
+   * A customer's row leads with when the stay is. The desk reads the service and its length ("Morning,
+   * 32 days"); the person paying needs "Sat 12 Dec until Sun 20 Dec", which was only in the expanded
+   * body.
+   */
+  showStayDates?: boolean
+  /**
+   * The note gets its own line instead of competing with the price for the row's tail. A customer
+   * reads what the desk wrote about their stay ("Wash pet(s)", an allergy), so it may not be the
+   * thing that truncates first.
+   */
+  stackNotes?: boolean
 }
 
 const props = defineProps<Props>()
@@ -370,6 +391,20 @@ const petNames = computed(() =>
   (props.modelValue.pets || []).map((pet) => pet.name).join(', ')
 )
 const startTimeName = computed(() => props.modelValue.startTime?.name ?? '')
+
+/** Short and unambiguous: "Dec 12, 2026 until Dec 20, 2026", dates only. */
+const stayDates = computed(() => {
+  const short = (value: string | undefined) =>
+    value
+      ? new Intl.DateTimeFormat($q.lang.isoName, {
+          day: 'numeric',
+          month: 'short',
+          year: 'numeric',
+          timeZone: 'UTC'
+        }).format(new Date(value))
+      : '-'
+  return `${short(props.modelValue.startDate)} ${lang.value.booking.until} ${short(props.modelValue.endDate)}`
+})
 
 /**
  * What the desk must know, in one line: a blocking problem first, then the alerts, then what

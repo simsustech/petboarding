@@ -41,7 +41,7 @@
 
     <section-band
       v-else
-      :title="lang.contactPerson.title"
+      :title="lang.account.overview.contactPeople"
       :count="data?.length ?? 0"
     >
       <div

@@ -1,31 +1,27 @@
 <template>
   <q-styled-card>
     <template #title>
-      <div class="row justify-between">
-        <div class="col text-right">
-          <q-btn
-            outline
-            rounded
-            icon="i-mdi-edit"
-            data-testid="edit-button"
-            :aria-label="lang.update"
-            @click="update"
-          >
-            <q-tooltip>
-              {{ lang.update }}
-            </q-tooltip>
-          </q-btn>
-        </div>
+      <div class="flex items-center justify-between gap-3 min-w-0">
+        <span class="min-w-0 truncate text-[15px] font-500">
+          {{ modelValue.firstName }} {{ modelValue.lastName }}
+        </span>
+        <q-btn
+          outline
+          rounded
+          icon="i-mdi-edit"
+          data-testid="edit-button"
+          :aria-label="lang.update"
+          @click="update"
+        >
+          <q-tooltip>
+            {{ lang.update }}
+          </q-tooltip>
+        </q-btn>
       </div>
     </template>
-    <q-list>
-      <form-item field="firstName" :model-value="modelValue.firstName" />
-      <form-item field="lastName" :model-value="modelValue.lastName" />
-      <form-item
-        :label="lang.contactPerson.fields.telephoneNumber"
-        :model-value="modelValue.telephoneNumber"
-      />
-    </q-list>
+    <div class="px-3 py-2">
+      <field-list :fields="fields" wrap />
+    </div>
   </q-styled-card>
 </template>
 
@@ -35,11 +31,11 @@ export default {
 }
 </script>
 <script setup lang="ts">
-import { ref, toRefs } from 'vue'
+import { ref, toRefs, computed } from 'vue'
 import { QStyledCard } from '@simsustech/quasar-components'
 import type { ContactPerson } from '@petboarding/api/zod'
+import FieldList from 'src/components/shell/FieldList.vue'
 import { useLang } from '../../lang/index.js'
-import { FormItem } from '@simsustech/quasar-components/form'
 
 export interface Props {
   modelValue: ContactPerson
@@ -64,6 +60,23 @@ const lang = useLang()
 const loading = ref(false)
 
 const { modelValue } = toRefs(props)
+
+// The card opens with who this person is, so the name is the title and the record reads as
+// labels beside values — the same grammar the customer and pet cards use.
+const fields = computed(() => [
+  {
+    label: lang.value.contactPerson.fields.firstName,
+    value: props.modelValue.firstName
+  },
+  {
+    label: lang.value.contactPerson.fields.lastName,
+    value: props.modelValue.lastName
+  },
+  {
+    label: lang.value.contactPerson.fields.telephoneNumber,
+    value: props.modelValue.telephoneNumber
+  }
+])
 
 const update = () => {
   loading.value = true

@@ -18,12 +18,17 @@
     <template v-else>
       <section-band :title="lang.account.overview.details">
         <template #actions>
-          <router-link class="q-link" to="/account/customer">
-            {{
-              customer
-                ? lang.account.overview.editDetails
-                : lang.account.overview.addDetails
-            }}
+          <q-btn
+            v-if="!customer"
+            outline
+            no-caps
+            icon="i-mdi-add"
+            data-testid="first-run-details"
+            :label="lang.account.overview.addDetails"
+            to="/account/customer"
+          />
+          <router-link v-else class="q-link" to="/account/customer">
+            {{ lang.account.overview.editDetails }}
           </router-link>
         </template>
         <div v-if="customer" class="p-3">
@@ -39,12 +44,17 @@
         :count="pets?.length ?? 0"
       >
         <template #actions>
-          <router-link class="q-link" to="/account/pets">
-            {{
-              pets?.length
-                ? lang.account.overview.managePets
-                : lang.account.overview.addPet
-            }}
+          <q-btn
+            v-if="!pets?.length"
+            outline
+            no-caps
+            icon="i-mdi-add"
+            data-testid="first-run-pets"
+            :label="lang.account.overview.addPet"
+            to="/account/pets"
+          />
+          <router-link v-else class="q-link" to="/account/pets">
+            {{ lang.account.overview.managePets }}
           </router-link>
         </template>
         <ul
@@ -75,12 +85,17 @@
         :count="upcoming?.length ?? 0"
       >
         <template #actions>
-          <router-link class="q-link" to="/account/bookings">
-            {{
-              upcoming?.length
-                ? lang.account.overview.allBookings
-                : lang.account.overview.bookStay
-            }}
+          <q-btn
+            v-if="!upcoming?.length"
+            outline
+            no-caps
+            icon="i-mdi-add"
+            data-testid="first-run-bookings"
+            :label="lang.account.overview.bookStay"
+            to="/account/bookings"
+          />
+          <router-link v-else class="q-link" to="/account/bookings">
+            {{ lang.account.overview.allBookings }}
           </router-link>
         </template>
         <template v-if="nextStay">
@@ -111,7 +126,16 @@
         :count="contactPeople?.length ?? 0"
       >
         <template #actions>
-          <router-link class="q-link" to="/account/contactpeople">
+          <q-btn
+            v-if="!contactPeople?.length"
+            outline
+            no-caps
+            icon="i-mdi-add"
+            data-testid="first-run-contact-people"
+            :label="lang.contactPerson.addTitle"
+            to="/account/contactpeople"
+          />
+          <router-link v-else class="q-link" to="/account/contactpeople">
             {{ lang.account.overview.manageContactPeople }}
           </router-link>
         </template>
@@ -149,12 +173,17 @@
         :count="daycareDates?.length ?? 0"
       >
         <template #actions>
-          <router-link class="q-link" to="/account/daycare">
-            {{
-              daycareDates?.length
-                ? lang.account.overview.manageDaycare
-                : lang.account.overview.addDaycare
-            }}
+          <q-btn
+            v-if="!daycareDates?.length"
+            outline
+            no-caps
+            icon="i-mdi-add"
+            data-testid="first-run-daycare"
+            :label="lang.account.overview.addDaycare"
+            to="/account/daycare"
+          />
+          <router-link v-else class="q-link" to="/account/daycare">
+            {{ lang.account.overview.manageDaycare }}
           </router-link>
         </template>
         <div
