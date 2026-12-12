@@ -97,8 +97,8 @@ test.describe('The employee is not sent the address block', () => {
     await expect(band, 'no address block on the desk record').not.toContainText(
       'ADDRESS'
     )
-    await expect(band).not.toContainText('POSTAL CODE')
-    await expect(band).not.toContainText('CITY')
+    await expect(band).not.toContainText('Postal code')
+    await expect(band).not.toContainText('City')
   })
 
   test('the desk edit form has no address block', async () => {
@@ -107,8 +107,9 @@ test.describe('The employee is not sent the address block', () => {
     await employeePage.goto('/employee/customers/2')
     await employeePage.waitForLoadState('networkidle')
 
-    const edit = employeePage.locator('[data-testid="edit-button"]').first()
-    await edit.click()
+    // The desk record is edited through the page header's own action (`CustomerCard` has no edit
+    // button of its own — the page owns the dialog).
+    await employeePage.getByTestId('edit-customer').click()
     const dialog = employeePage.locator('.q-dialog:visible')
     await expect(dialog).toBeVisible({ timeout: 15000 })
     await expect(dialog.getByLabel('Address')).toHaveCount(0)
@@ -137,9 +138,9 @@ test.describe('The administrator holds the complete record', () => {
 
     const band = adminPage.locator('section').first()
     await expect(band).toBeVisible({ timeout: 15000 })
-    await expect(band).toContainText('ADDRESS')
-    await expect(band).toContainText('POSTAL CODE')
-    await expect(band).toContainText('CITY')
+    await expect(band).toContainText('Address')
+    await expect(band).toContainText('Postal code')
+    await expect(band).toContainText('City')
   })
 
   test('the admin edit form carries the address block', async () => {
