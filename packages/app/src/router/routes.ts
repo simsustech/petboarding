@@ -94,15 +94,13 @@ const routes: RouteRecordRaw[] = [
             path: 'customers',
             component: () =>
               import('../pages/admin/CustomersPage/CustomersPage.vue'),
-            meta: { lang: 'customers', pageHeader: true },
-            children: [
-              {
-                path: ':id',
-                component: () =>
-                  import('../pages/admin/CustomersPage/CustomerPage.vue'),
-                meta: { lang: 'customer', pageHeader: true }
-              }
-            ]
+            meta: { lang: 'customers', pageHeader: true }
+          },
+          {
+            path: 'customers/:id',
+            component: () =>
+              import('../pages/admin/CustomersPage/CustomerPage.vue'),
+            meta: { lang: 'customer', pageHeader: true }
           },
           {
             path: 'accounts',

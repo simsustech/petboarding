@@ -158,6 +158,7 @@ const lang: Language = {
       fieldRequired: 'Veld is vereist'
     },
     messages: {
+      addressAdminOnly: 'Adres en plaats zijn alleen voor de administrator.',
       selectCustomer: 'Selecteer eerst een klant.'
     }
   },

@@ -1,6 +1,9 @@
 <template>
   <q-page class="q-page--flush">
-    <page-header :title="customerName || lang.customer.title">
+    <page-header
+      :title="customerName || lang.customer.title"
+      :breadcrumb="breadcrumb"
+    >
       <template #actions>
         <q-btn
           outline
@@ -11,12 +14,6 @@
           :disable="!customer"
           @click="openUpdate"
         />
-      </template>
-      <template #breadcrumb>
-        <q-breadcrumbs active-color="primary">
-          <q-breadcrumbs-el :label="lang.customers" to="/admin/customers" />
-          <q-breadcrumbs-el :label="customerName || '—'" />
-        </q-breadcrumbs>
       </template>
     </page-header>
 
@@ -94,6 +91,14 @@ const pending = computed(() => status.value === 'pending')
 const errorMessage = computed(() =>
   error.value instanceof Error ? error.value.message : undefined
 )
+const breadcrumb = computed(() => [
+  { label: lang.value.customers, to: '/admin/customers' },
+  {
+    label: customerName.value || '—',
+    to: `/admin/customers/${route.params.id}`
+  }
+])
+
 const customerName = computed(() =>
   customer.value
     ? `${customer.value.firstName ?? ''} ${customer.value.lastName ?? ''}`.trim()

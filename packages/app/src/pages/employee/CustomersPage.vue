@@ -61,6 +61,11 @@
           use-comments
           @update="openUpdateDialog"
         />
+        <div
+          class="px-3 py-2 border-t border-solid border-[var(--q-outline-variant)] text-[12px] text-[var(--q-on-surface-variant)]"
+        >
+          {{ lang.customer.messages.addressAdminOnly }}
+        </div>
       </section-band>
 
       <section-band

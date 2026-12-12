@@ -119,6 +119,7 @@ export interface Language {
     }
     messages: {
       selectCustomer: string
+      addressAdminOnly: string
     }
   }
   contactPerson: {

@@ -158,6 +158,7 @@ const lang: Language = {
       fieldRequired: 'Field is required'
     },
     messages: {
+      addressAdminOnly: 'Address and city are administrator-only.',
       selectCustomer: 'Select a customer first.'
     }
   },
