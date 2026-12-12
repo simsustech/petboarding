@@ -13,12 +13,12 @@
           :label="
             customerData
               ? lang.contactPerson.addTitle
-              : lang.pageState.prerequisiteCustomer
+              : lang.listPages.prerequisiteCustomer
           "
           :aria-label="
             customerData
               ? lang.contactPerson.addTitle
-              : lang.pageState.prerequisiteCustomer
+              : lang.listPages.prerequisiteCustomer
           "
           @click="openCreateDialog()"
         >

@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 import { faker } from '@faker-js/faker'
-import type { Locator, Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
 import { initializePage, login } from './setup'
 import { openLogin } from './auth-state'
 
@@ -46,7 +46,9 @@ const customer = {
   address: faker.location.streetAddress(),
   city: faker.location.city(),
   // postalCode: faker.address.zipCode('####??'),
-  postalCode: '1234AB',
+  // The field is masked (`#### AA` for NL) and a pre-filled masked field mangles a space-less
+  // fill ("123", "Invalid postal code"); the form's own format types cleanly either way.
+  postalCode: '1234 AB',
   veterinarian: faker.person.fullName(),
   telephoneNumber: faker.phone.number()
 }
@@ -66,11 +68,18 @@ const pet = {
 const newPetName = faker.person.firstName()
 const secondPetName = faker.person.firstName()
 
-/** The second pet a two-dog request needs: the account registers with one pet only. */
+/**
+ * The second pet a two-dog request needs: the account registers with one pet only.
+ *
+ * Every account page now owns its create action in the page header (PetsPage.vue's
+ * `data-testid="create-pet"`); the floating `#fabAdd` the old spec drove is gone from every
+ * account page, so each leg below re-points at the header control that owns the same act.
+ */
 const createPet = async (name: string) => {
   await page.goto('/account/pets')
+  await page.waitForLoadState('networkidle')
 
-  await page.locator('#fabAdd').click()
+  await page.getByTestId('create-pet').click()
   await page.getByLabel('Name').fill(name)
   await page.getByLabel('Breed').fill('Boxer')
   await page.keyboard.press('Escape') // Close breed autocomplete dropdown
@@ -115,6 +124,11 @@ const booking = {
   // Opening times: Morning 09-10, Evening 17-18 (seed).
   endTime: 'Evening'
 }
+
+/** Message `CustomerPage.vue` and `ContactPeoplePage.vue` show a profileless account. */
+const needsDetails = 'Please enter your customer details first.'
+/** The prerequisite a disabled header action names, from `lang.pageState`. */
+const needsDetailsAction = 'Add your details first — this needs them.'
 
 let page: Page
 
@@ -182,40 +196,41 @@ test.beforeAll(async ({ browser }) => {
 })
 
 test.describe('Account', async () => {
-  // test('Login', async ({}) => {
-  //   await page.goto('/')
-
-  //   await page.click('text=Login')
-
-  //   await page.locator('text="Email"').fill(email)
-  //   await page.locator('text="Password"').fill(password)
-
-  //   await page.locator('button >> text=Submit').click()
-
-  //   await expect(page).toHaveURL(/.*redirect/)
-  // })
-
   test('a profileless account is told what each page needs first', async () => {
     // The design's first-use rule: an action is never hidden behind a prerequisite, it is disabled
     // and its label names the missing thing — and the page itself says where to get it.
     await page.goto('/account/customer')
     await page.waitForLoadState('networkidle')
-    await expect(
-      page.getByText('Please enter your customer details first.')
-    ).toBeVisible({ timeout: 10_000 })
+    await expect(page.getByText(needsDetails)).toBeVisible({ timeout: 10_000 })
+    // CustomerPage.vue's create action is never gated — the details ARE the prerequisite, so a
+    // profileless account is offered to add them and the label says which act it is.
+    await expect(page.getByTestId('create-customer-details')).toBeVisible()
+    await expect(page.getByTestId('create-customer-details')).toContainText(
+      'Add your details'
+    )
 
     await page.goto('/account/contactpeople')
     await page.waitForLoadState('networkidle')
-    await expect(
-      page.getByText('Please enter your customer details first.')
-    ).toBeVisible({ timeout: 10_000 })
-    const add = page.locator('#fabAdd')
+    await expect(page.getByText(needsDetails)).toBeVisible({ timeout: 10_000 })
+    // ContactPeoplePage.vue: contact people hang off the customer profile, so its header action is
+    // disabled and reads the prerequisite instead of opening an empty dialog.
+    const add = page.getByTestId('create-contact-person')
     await expect(add).toBeVisible({ timeout: 10_000 })
     await expect(add).toBeDisabled()
-    await expect(add).toHaveAttribute(
-      'aria-label',
-      'Add your details first — this needs them.'
-    )
+    await expect(add).toHaveAttribute('aria-label', needsDetailsAction)
+    await expect(add).toContainText(needsDetailsAction)
+  })
+
+  test('a booking request without a pet leads to the pets page', async () => {
+    // BookingsPage.vue's `openCreate`: a booking is made of a pet; without one, the click is the
+    // way to create it rather than a dialog whose pet picker would be empty.
+    await page.goto('/account/bookings')
+    await page.waitForLoadState('networkidle')
+    const add = page.getByTestId('create-booking')
+    await expect(add).toBeVisible({ timeout: 15_000 })
+    await expect(add).toContainText('Book a stay')
+    await add.click()
+    await expect(page).toHaveURL(/account\/pets/)
   })
 
   test('a first pet needs no contact person', async () => {
@@ -223,10 +238,10 @@ test.describe('Account', async () => {
     // live on an account with neither — the one first-use path that used to have no button.
     await page.goto('/account/pets')
     await page.waitForLoadState('networkidle')
-    const add = page.locator('#fabAdd')
+    const add = page.getByTestId('create-pet')
     await expect(add).toBeVisible({ timeout: 15_000 })
     await expect(add).toBeEnabled()
-    await expect(add).toHaveAttribute('aria-label', 'Add')
+    await expect(add).toContainText('Add a pet')
 
     await add.click()
     const dialog = page.locator('.q-dialog').last()
@@ -237,27 +252,44 @@ test.describe('Account', async () => {
     await page.keyboard.press('Escape')
   })
 
-  test('a booking request without a pet leads to the pets page', async () => {
-    // The booking form is made of a pet; without one, the click is the way to create it rather than
-    // a dialog whose pet picker would be empty.
-    await page.goto('/account/bookings')
+  test('an account without details adds them from the page header', async () => {
+    // This account registered through the interaction app and owns nothing else, so it is the
+    // account that must be able to reach its own first record: the header action opens the create
+    // form, and after saving the same control reads "Edit details" instead.
+    await page.goto('/account/customer')
     await page.waitForLoadState('networkidle')
-    const add = page.locator('#fabAdd')
-    await expect(add).toBeVisible({ timeout: 15_000 })
-    await expect(add).toHaveAttribute(
-      'aria-label',
-      'Add a pet first — this needs one.'
+
+    await page.getByTestId('create-customer-details').click()
+    const dialog = page.locator('.q-dialog').last()
+    await expect(dialog).toBeVisible({ timeout: 15_000 })
+
+    await dialog.getByLabel('Gender').click()
+    await page.getByRole('option', { name: 'Male', exact: true }).click()
+    await dialog.getByLabel('First name').fill(customer.firstName)
+    await dialog.getByLabel('Last name').fill(customer.lastName)
+    await dialog.getByLabel('Address').fill(customer.address)
+    await dialog.getByLabel('City').fill(customer.city)
+    await dialog.getByLabel('Postal code').fill(customer.postalCode)
+    await dialog.getByLabel('Telephone number').fill(customer.telephoneNumber)
+    await dialog.getByLabel('Veterinarian').fill(customer.veterinarian)
+
+    await page.locator('text=Submit').click()
+
+    await expect(
+      page.getByText(customer.firstName, { exact: true })
+    ).toBeVisible({ timeout: 15_000 })
+    await expect(page.getByTestId('create-customer-details')).toContainText(
+      'Edit details'
     )
-    await add.click()
-    await expect(page).toHaveURL(/account\/pets/)
   })
 
-  test('Add customer details', async ({ browser }) => {
+  test('Add customer details for an account the seed keeps empty', async ({
+    browser
+  }) => {
     // The registration flow already carries the details a customer types here, so this page's
     // create path needs the account the seed keeps empty for exactly this: `admin-profileless`.
-    // The serial `page` would open the form on a record that already exists and the FAB's
-    // prerequisite rule would leave it closed (measured: the dialog never opened, `#fabAdd`
-    // gated, and the test hung on the first field).
+    // The serial `page` creates its own details to reach its contact people; this one proves the
+    // edit round-trip against a record the suite never registered itself.
     const profileless = await initializePage({ browser })
     await login({
       page: profileless,
@@ -267,18 +299,20 @@ test.describe('Account', async () => {
     await profileless.goto('/account/customer')
     await profileless.waitForLoadState('networkidle')
 
-    await profileless.locator('#fabAdd').click()
+    await profileless.getByTestId('create-customer-details').click()
     const page2 = profileless
+    const dialog = page2.locator('.q-dialog').last()
+    await expect(dialog).toBeVisible({ timeout: 15_000 })
 
-    await page2.getByLabel('Gender').click()
+    await dialog.getByLabel('Gender').click()
     await page2.getByRole('option', { name: 'Male', exact: true }).click()
-    await page2.getByLabel('First name').fill(customer.firstName)
-    await page2.getByLabel('Last name').fill(customer.lastName)
-    await page2.getByLabel('Address').fill(customer.address)
-    await page2.getByLabel('City').fill(customer.city)
-    await page2.getByLabel('Postal code').fill(customer.postalCode)
-    await page2.getByLabel('Telephone number').fill(customer.telephoneNumber)
-    await page2.getByLabel('Veterinarian').fill(customer.veterinarian)
+    await dialog.getByLabel('First name').fill(customer.firstName)
+    await dialog.getByLabel('Last name').fill(customer.lastName)
+    await dialog.getByLabel('Address').fill(customer.address)
+    await dialog.getByLabel('City').fill(customer.city)
+    await dialog.getByLabel('Postal code').fill(customer.postalCode)
+    await dialog.getByLabel('Telephone number').fill(customer.telephoneNumber)
+    await dialog.getByLabel('Veterinarian').fill(customer.veterinarian)
 
     await page2.locator('text=Submit').click()
 
@@ -291,11 +325,16 @@ test.describe('Account', async () => {
       page2.getByText(customer.firstName, { exact: true })
     ).toBeVisible()
 
-    await page2.locator('#fabEdit').click()
-    const dialog = page2.locator('.q-dialog').last()
-    await dialog.isVisible()
-    await dialog.getByLabel('First name*').fill('NewFirstName')
-    await dialog.locator('text=Submit').click()
+    // The header action is the edit path now: the page has one record, so its create control is
+    // re-labelled and opens the update form on that record (the old `#fabEdit` is gone too).
+    await expect(page2.getByTestId('create-customer-details')).toContainText(
+      'Edit details'
+    )
+    await page2.getByTestId('create-customer-details').click()
+    const editDialog = page2.locator('.q-dialog').last()
+    await expect(editDialog).toBeVisible({ timeout: 15_000 })
+    await editDialog.getByLabel('First name*').fill('NewFirstName')
+    await editDialog.locator('text=Submit').click()
 
     await expect(page2.locator(`text=NewFirstName`)).toBeVisible()
 
@@ -309,8 +348,13 @@ test.describe('Account', async () => {
 
   test('Add contact person', async () => {
     await page.goto('/account/contactpeople')
+    await page.waitForLoadState('networkidle')
 
-    await page.locator('#fabAdd').click()
+    // The serial account created its details in the leg above; that is what makes this action live.
+    await expect(page.getByTestId('create-contact-person')).toBeEnabled({
+      timeout: 15_000
+    })
+    await page.getByTestId('create-contact-person').click()
     await page.getByLabel('First name').fill(contactPerson.firstName)
     await page.getByLabel('Last name').fill(contactPerson.lastName)
     await page
@@ -319,27 +363,41 @@ test.describe('Account', async () => {
 
     await page.locator('text=Submit').click()
 
-    await expect(page.locator(`text=${contactPerson.firstName}`)).toBeVisible()
+    // ContactPersonCard's title states the person's full name, and each field states its own value,
+    // so the created record is named by the title rather than by a bare first name.
+    await expect(
+      page.getByText(`${contactPerson.firstName} ${contactPerson.lastName}`, {
+        exact: true
+      })
+    ).toBeVisible({ timeout: 15000 })
 
     await page.getByTestId('edit-button').click()
     const dialog = page.locator('.q-dialog').last()
-    await dialog.isVisible()
+    await expect(dialog).toBeVisible({ timeout: 15_000 })
     await dialog.getByLabel('First name*').fill('NewContactPersonFirstName')
     await dialog.locator('text=Submit').click()
 
-    await expect(page.locator(`text=NewContactPersonFirstName`)).toBeVisible()
+    await expect(
+      page.getByText(`NewContactPersonFirstName ${contactPerson.lastName}`, {
+        exact: true
+      })
+    ).toBeVisible({ timeout: 15000 })
 
     await page.goto('/account/contactpeople')
     await page.waitForLoadState('networkidle')
+    // The card's title is one text node carrying the full name (`ContactPersonCard.vue`), so a
+    // first-name-only exact match cannot find it.
     await expect(
-      page.getByText('NewContactPersonFirstName', { exact: true })
+      page.getByText(`NewContactPersonFirstName ${contactPerson.lastName}`, {
+        exact: true
+      })
     ).toBeVisible({ timeout: 10_000 })
   })
 
   test('Add pet', async () => {
     await page.goto('/account/pets')
 
-    await page.locator('#fabAdd').click()
+    await page.getByTestId('create-pet').click()
     await page.getByLabel('Name').fill(pet.name)
     await page.getByLabel('Breed').fill(pet.breed)
     await page.keyboard.press('Escape') // Close breed autocomplete dropdown
@@ -387,8 +445,8 @@ test.describe('Account', async () => {
     await page.goto('/account/bookings')
     await page.waitForLoadState('networkidle')
 
-    await page.locator('#fabAdd').waitFor()
-    await page.locator('#fabAdd').click()
+    await page.getByTestId('create-booking').waitFor()
+    await page.getByTestId('create-booking').click()
 
     // Pick a range as: click a day, advance a month, click the end. Gate on the day cell
     // (not the month label, which re-renders first) so the second click lands in the new
@@ -434,14 +492,6 @@ test.describe('Account', async () => {
     await page.getByRole('button', { name: 'OK' }).click()
     await expect(page.getByTestId('booking-item-icon-pending')).toBeVisible()
 
-    // await page.locator('button >> text=edit').click()
-    // await page.getByText('Edit', { exact: true }).click()
-    // await page
-    //   .getByRole('main')
-    //   .getByLabel('Expand')
-    //   .getByRole('button')
-    //   .click()
-
     await page.getByRole('button', { name: 'Expand' }).first().click()
     await page.getByTestId('booking-dates-edit-button').first().click()
 
@@ -454,7 +504,18 @@ test.describe('Account', async () => {
 
     await page.locator('text=Submit').click()
 
-    await expect(page.getByText('Evening').first()).toBeVisible()
+    // The row's body states the stay it was booked for; with the start time moved to Evening the
+    // body may not still read the Morning it was created with.
+    const edited = page
+      .locator('.q-expansion-item')
+      .filter({ hasText: newPetName })
+      .first()
+    await expect(edited.locator('a').first()).toContainText(booking.endTime, {
+      timeout: 15000
+    })
+    await expect(edited.locator('a').first()).not.toContainText(
+      booking.startTime
+    )
   })
 
   test('Add a booking for two pets', async () => {
@@ -466,8 +527,8 @@ test.describe('Account', async () => {
     await page.goto('/account/bookings')
     await page.waitForLoadState('networkidle')
 
-    await page.locator('#fabAdd').waitFor()
-    await page.locator('#fabAdd').click()
+    await page.getByTestId('create-booking').waitFor()
+    await page.getByTestId('create-booking').click()
 
     const dayCell = page.locator('.q-date__calendar-item--in').first()
     const dayCellLabel = dayCell.locator('button')
@@ -539,11 +600,13 @@ test.describe('Account', async () => {
       .filter({ hasText: newPetName })
       .filter({ hasText: secondPetName })
       .first()
-    // The row's own start-time cell carries the value the API now holds.
-    await expect(reloaded.locator('span.font-mono').first()).toHaveText(
-      booking.endTime,
-      { timeout: 15000 }
-    )
+    // The customer's row leads with the stay's dates (`show-stay-dates`), so the start time is not
+    // in the header at all — BookingItemContent states it in the expanded body, and that body has
+    // to read back the value the API now holds.
+    await reloaded.getByRole('button', { name: 'Expand' }).first().click()
+    await expect(reloaded.locator('a').first()).toContainText(booking.endTime, {
+      timeout: 15000
+    })
   })
 
   test('a customer cancels a booking with a reason and the row states it', async () => {
