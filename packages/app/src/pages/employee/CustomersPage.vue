@@ -9,18 +9,6 @@
       class="px-6 pt-5 pb-3 border-b border-[var(--q-outline-variant)]"
     >
       <template #actions>
-        <!-- The desk's own create: a person phoning in is onboarded by the person who took the
-             call. It sits on the head band beside the picker, because picking an existing record and
-             making a new one are the same decision — "which customer is this?". -->
-        <q-btn
-          flat
-          no-caps
-          dense
-          :label="lang.customer.addTitle"
-          icon="i-mdi-add"
-          data-testid="create-customer"
-          @click="openCreateCustomerDialog"
-        />
         <customer-select
           v-if="filteredCustomers"
           class="w-72"
@@ -251,23 +239,8 @@
       use-food
       use-rating
       use-category
+      hide-address-block
       @submit="updateCustomer"
-    ></customer-form>
-  </responsive-dialog>
-
-  <responsive-dialog
-    ref="createCustomerDialogRef"
-    padding
-    :icons="{ close: 'i-mdi-close' }"
-    persistent
-    @submit="submitCreateCustomer"
-  >
-    <template #title>{{ lang.customer.addTitle }}</template>
-    <customer-form
-      ref="createCustomerFormRef"
-      use-comments
-      use-rating
-      @submit="createCustomer"
     ></customer-form>
   </responsive-dialog>
 
@@ -371,10 +344,7 @@ import {
 } from 'src/queries/public.js'
 import { useEmployeeCreateBookingMutation } from 'src/mutations/employee/booking.js'
 import { useEmployeeCreateDaycareDatesMutation } from 'src/mutations/employee/daycareDate.js'
-import {
-  useEmployeeCreateCustomerMutation,
-  useEmployeeUpdateCustomerMutation
-} from 'src/mutations/employee/customer.js'
+import { useEmployeeUpdateCustomerMutation } from 'src/mutations/employee/customer.js'
 import { useEmployeeCreateContactPersonMutation } from 'src/mutations/employee/contactPerson.js'
 import { useEmployeeUpdateCustomerDaycareSubscriptionMutation } from 'src/mutations/employee/customerDaycareSubscription.js'
 
@@ -436,45 +406,8 @@ const {
 
 const { mutateAsync: updateCustomerMutation } =
   useEmployeeUpdateCustomerMutation()
-const { mutateAsync: createCustomerMutation } =
-  useEmployeeCreateCustomerMutation()
 const { mutateAsync: createContactPersonMutation } =
   useEmployeeCreateContactPersonMutation()
-
-/**
- * Creation is a separate journey from the record: the dialog answers "who is this?" and the page
- * hands the record it made to the router, so the desk lands on the thing it just typed instead of
- * on a list that does not yet contain it.
- */
-const createCustomerDialogRef = ref<typeof ResponsiveDialog>()
-const createCustomerFormRef = ref<typeof CustomerForm>()
-const openCreateCustomerDialog = () => {
-  createCustomerDialogRef.value?.functions.open()
-}
-const submitCreateCustomer: InstanceType<
-  typeof ResponsiveDialog
->['$props']['onSubmit'] = ({ done }) => {
-  createCustomerFormRef.value?.functions.submit({ done })
-}
-const createCustomer: InstanceType<
-  typeof CustomerForm
->['$props']['onSubmit'] = async ({ customer, done }) => {
-  delete customer.accountId
-
-  try {
-    const created = await createCustomerMutation(customer)
-
-    done()
-    createCustomerDialogRef.value?.functions.close()
-    announce(lang.value.listPages.savedCustomer)
-    $q.notify({ type: 'positive', message: lang.value.listPages.savedCustomer })
-
-    if (created?.id) setParam(Number(created.id))
-  } catch (e) {
-    done(false)
-    $q.notify({ type: 'negative', message: lang.value.serverError })
-  }
-}
 
 const createContactPersonDialogRef = ref<typeof ResponsiveDialog>()
 const createContactPersonFormRef = ref<typeof ContactPersonForm>()

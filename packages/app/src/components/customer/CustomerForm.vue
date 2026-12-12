@@ -34,41 +34,43 @@
       autocomplete="family-name"
       name="lname"
     />
-    <form-input
-      v-bind="input"
-      v-model="modelValue.address"
-      class="col-span-12 md:col-span-4"
-      required
-      field="address"
-      bottom-slots
-      lazy-rules
-      autocomplete="street-address"
-      name="address"
-    />
-    <form-input
-      v-bind="input"
-      v-model="modelValue.city"
-      class="col-span-12 md:col-span-4"
-      required
-      field="city"
-      bottom-slots
-      lazy-rules
-      autocomplete="address-level2"
-      name="city"
-    />
+    <template v-if="!hideAddressBlock">
+      <form-input
+        v-bind="input"
+        v-model="modelValue.address"
+        class="col-span-12 md:col-span-4"
+        required
+        field="address"
+        bottom-slots
+        lazy-rules
+        autocomplete="street-address"
+        name="address"
+      />
+      <form-input
+        v-bind="input"
+        v-model="modelValue.city"
+        class="col-span-12 md:col-span-4"
+        required
+        field="city"
+        bottom-slots
+        lazy-rules
+        autocomplete="address-level2"
+        name="city"
+      />
 
-    <postal-code-input
-      v-bind="input"
-      id="postalCode"
-      v-model="modelValue.postalCode"
-      :country="configuration.COUNTRY"
-      required
-      class="col-span-12 md:col-span-4"
-      name="zip"
-      bottom-slots
-      lazy-rules
-      autocomplete="postal-code"
-    />
+      <postal-code-input
+        v-bind="input"
+        id="postalCode"
+        v-model="modelValue.postalCode"
+        :country="configuration.COUNTRY"
+        required
+        class="col-span-12 md:col-span-4"
+        name="zip"
+        bottom-slots
+        lazy-rules
+        autocomplete="postal-code"
+      />
+    </template>
 
     <telephone-number-input
       v-bind="input"
@@ -142,6 +144,11 @@ import type { Customer } from '@petboarding/api/zod'
 import { useConfiguration } from '../../configuration.js'
 
 export interface Props {
+  /**
+   * The address block is administrator-only (ADR 007). An employee's form does not render it —
+   * a field a person may not read must not be one they can overwrite.
+   */
+  hideAddressBlock?: boolean
   form?: QFormProps & Partial<HTMLFormElement> & Partial<HTMLDivElement>
   input?: Omit<
     QInputProps,
@@ -209,8 +216,14 @@ const submit: InstanceType<typeof ResponsiveDialog>['$props']['onSubmit'] = ({
 }) => {
   formRef.value?.validate().then((success) => {
     if (success) {
+      const customer = extend({}, modelValue.value)
+      if (props.hideAddressBlock) {
+        delete customer.address
+        delete customer.postalCode
+        delete customer.city
+      }
       return emit('submit', {
-        customer: modelValue.value,
+        customer,
         done
       })
     }

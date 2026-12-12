@@ -1,4 +1,5 @@
 import { adminAccountRoutes } from './accounts.js'
+import { adminCustomerRoutes } from './customers.js'
 import { adminBookingRoutes } from './bookings.js'
 import { adminDaycareRoutes } from './daycare.js'
 import { adminOccupancyRoutes } from './occupancy.js'
@@ -16,6 +17,7 @@ export const adminRoutes = ({
   procedure: typeof t.procedure
 }) => ({
   ...adminAccountRoutes({ fastify, procedure }),
+  ...adminCustomerRoutes({ fastify, procedure }),
   ...adminBookingRoutes({ fastify, procedure }),
   ...adminDaycareRoutes({ fastify, procedure }),
   ...adminOccupancyRoutes({ fastify, procedure }),

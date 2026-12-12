@@ -6,14 +6,15 @@ import { faker } from '@faker-js/faker'
 /**
  * The desk creates records.
  *
- * Three journeys, one person each: a customer who phones in, the pet they own, the neighbour who
- * collects the dog. Everything is driven through the page's own controls — a head-band create
- * control (`page-header` #actions) or a band action (`section-band` #actions) — and every assertion
- * is the record the desk sees afterwards, read back from the server on a fresh navigation.
+ * Two journeys, one person each: the pet the desk registers for a customer already on file, and the
+ * neighbour who collects the dog. Everything is driven through the page's own controls — a head-band
+ * create control (`page-header` #actions) or a band action (`section-band` #actions) — and every
+ * assertion is the record the desk sees afterwards, read back from the server on a fresh
+ * navigation.
  *
- * The procedures are `employee.createCustomer`, `employee.createPet` and
- * `employee.createContactPerson`; each takes the customer it belongs to as an explicit input, so the
- * test's customer id is the ownership proof as well as the assertion target.
+ * Creating a *customer* is not one of them: the address block is administrator-only, so the act
+ * lives on `/admin/customers` (ADR 007). The procedures here are `employee.createPet` and
+ * `employee.createContactPerson`, each taking the customer it belongs to as an explicit input.
  */
 
 const email = 'admin@petboarding.app'
@@ -23,16 +24,6 @@ const password = 'qjiNWdT8L'
 // a faker surname ("PhoneLIACUP" returned "No results available"), and the capability under test
 // is the creation under a *selected* customer, not the search's own recall.
 const DESK_CUSTOMER = { id: 5, lastName: 'lastName5' }
-
-const customer = {
-  firstName: 'Desk',
-  lastName: `Phone${faker.string.alphanumeric(6)}`,
-  address: faker.location.streetAddress(),
-  city: faker.location.city(),
-  postalCode: '1234AB',
-  veterinarian: faker.person.fullName(),
-  telephoneNumber: '0612345678'
-}
 
 const pet = {
   name: `Desk${faker.person.firstName()}`,
@@ -47,8 +38,6 @@ const contactPerson = {
 }
 
 let page: Page
-/** The customer the desk created in the first test: the ownership half of the next two. */
-let customerId = 0
 
 test.describe.configure({ mode: 'serial' })
 
@@ -64,52 +53,6 @@ test.beforeAll(async ({ browser }) => {
 })
 
 test.describe('Desk-side creation', () => {
-  test('the desk creates a customer and the record it made opens', async () => {
-    // CustomersPage.vue head band #actions → `create-customer` → the same CustomerForm the account
-    // page uses → employee.createCustomer (employee/customers.ts). The landing place is the proof:
-    // a create that leaves the desk on the search screen has not made a record the desk can use.
-    await page.goto('/employee/customers')
-    await page.waitForLoadState('networkidle')
-
-    await expect(page.getByTestId('create-customer')).toBeVisible({
-      timeout: 15000
-    })
-    await page.getByTestId('create-customer').click()
-
-    const dialog = page.locator('.q-dialog:visible')
-    await expect(dialog).toBeVisible({ timeout: 15000 })
-
-    // Gender is required by the schema (`customerCreateInput` omits only the account and the
-    // relations), and a missing required field leaves the dialog open with a server-error toast.
-    await dialog.getByLabel('Gender').click()
-    await page
-      .locator('.q-menu:visible')
-      .getByRole('option', { name: 'Male', exact: true })
-      .click()
-    await dialog.getByLabel('First name').fill(customer.firstName)
-    await dialog.getByLabel('Last name').fill(customer.lastName)
-    await dialog.getByLabel('Address').fill(customer.address)
-    await dialog.getByLabel('Postal code').fill(customer.postalCode)
-    await dialog.getByLabel('City').fill(customer.city)
-    await dialog.getByLabel('Telephone number').fill(customer.telephoneNumber)
-    await dialog.getByLabel('Veterinarian').fill(customer.veterinarian)
-    await dialog.locator('text=Submit').click()
-
-    await expect(dialog).toHaveCount(0, { timeout: 15000 })
-    await page.waitForURL(/\/employee\/customers\/\d+$/, { timeout: 15000 })
-
-    const match = page.url().match(/\/employee\/customers\/(\d+)$/)
-    customerId = Number(match?.[1])
-
-    await expect(page.locator('h1')).toHaveCount(1)
-    await expect(page.locator('h1')).toContainText(
-      `${customer.firstName} ${customer.lastName}`
-    )
-    await expect(page.getByText(customer.telephoneNumber)).toBeVisible({
-      timeout: 15000
-    })
-  })
-
   test('the desk creates a pet under the customer it selected', async () => {
     // PetsPage.vue head band #actions → `create-pet` → the customer picker in the dialog (the desk
     // holds the customer, so the id is the form's first field) → employee.createPet

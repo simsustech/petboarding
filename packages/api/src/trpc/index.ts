@@ -7,6 +7,7 @@ import { publicRoutes } from './public/index.js'
 import { PETBOARDING_ACCOUNT_ROLES } from '@petboarding/tools/constants'
 import { adminRoutes } from './admin/index.js'
 import { employeeRoutes } from './employee/index.js'
+import { stripCustomerAddressBlock } from './redact.js'
 export const t = initTRPC.context<Context>().create()
 
 const isLoggedIn = t.middleware(({ next, ctx }) => {
@@ -43,7 +44,21 @@ const isEmployee = t.middleware(({ next, ctx }) => {
 })
 export const userProcedure = t.procedure.use(isLoggedIn)
 export const adminProcedure = t.procedure.use(isAdministrator)
-export const employeeProcedure = t.procedure.use(isEmployee)
+
+/**
+ * Every employee answer is stripped of the customer address block before it leaves the server
+ * (ADR 007). Narrowing the projection per procedure was the alternative and it is a promise to
+ * remember on the next one: the booking list, the pet relation and the customer search each embed
+ * a customer through a different query.
+ */
+const stripCustomerAddressBlockMiddleware = t.middleware(async ({ next }) => {
+  const result = await next()
+  if (result.ok) stripCustomerAddressBlock(result.data)
+  return result
+})
+export const employeeProcedure = t.procedure
+  .use(isEmployee)
+  .use(stripCustomerAddressBlockMiddleware)
 
 const userRouter = (fastify: FastifyInstance) =>
   t.router({

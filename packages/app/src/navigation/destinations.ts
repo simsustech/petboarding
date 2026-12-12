@@ -125,6 +125,15 @@ export const DESTINATIONS: Destination[] = [
     order: 2
   },
   {
+    // The complete customer record — the address block an employee may not read (ADR 007).
+    to: '/admin/customers',
+    labelKey: 'customers',
+    icon: 'i-mdi-account-multiple-outline',
+    roles: ADMIN,
+    group: 'BACK_OFFICE',
+    order: 3
+  },
+  {
     to: '/admin/occupancy',
     labelKey: 'occupancy.title',
     icon: 'i-mdi-bed-outline',
