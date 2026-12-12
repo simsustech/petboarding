@@ -71,7 +71,16 @@ const lang: Language = {
     messages: {
       addRole: 'Rol toevoegen',
       removeRole: 'Rol verwijderen',
-      changeEmailAddress: 'Wijzig email adres'
+      changeEmailAddress: 'Wijzig email adres',
+      changePassword: 'Wachtwoord wijzigen',
+      signIn: 'Inloggen',
+      signInIntro:
+        'Uw emailadres en wachtwoord horen bij deze login, niet bij uw verblijf.',
+      boarding: 'Uw verblijf',
+      boardingIntro:
+        'De gegevens van u, uw huisdieren, uw boekingen en uw dagopvang.',
+      openBoarding: 'Mijn account openen',
+      signOut: 'Uitloggen'
     },
     overview: {
       details: 'Uw gegevens',

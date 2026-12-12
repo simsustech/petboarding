@@ -9,9 +9,23 @@
           no-caps
           icon="i-mdi-add"
           data-testid="create-contact-person"
-          :label="lang.contactPerson.addTitle"
+          :disable="!customerData"
+          :label="
+            customerData
+              ? lang.contactPerson.addTitle
+              : lang.pageState.prerequisiteCustomer
+          "
+          :aria-label="
+            customerData
+              ? lang.contactPerson.addTitle
+              : lang.pageState.prerequisiteCustomer
+          "
           @click="openCreateDialog()"
-        />
+        >
+          <q-tooltip v-if="!customerData">
+            {{ lang.contactPerson.messages.addCustomerDetails }}
+          </q-tooltip>
+        </q-btn>
       </template>
     </page-header>
 

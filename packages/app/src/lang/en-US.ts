@@ -70,7 +70,16 @@ const lang: Language = {
     messages: {
       addRole: 'Add role',
       removeRole: 'Remove role',
-      changeEmailAddress: 'Change email address'
+      changeEmailAddress: 'Change email address',
+      changePassword: 'Change password',
+      signIn: 'Sign-in',
+      signInIntro:
+        'Your email address and password belong to this sign-in, not to your boarding.',
+      boarding: 'Your boarding',
+      boardingIntro:
+        'The details of you, your pets, your bookings and your daycare dates.',
+      openBoarding: 'Open my account',
+      signOut: 'Sign out'
     },
     // The customer's own landing (`/account`): four bands that answer "where do I stand" instead of
     // a list of the same five links the rail already carries.

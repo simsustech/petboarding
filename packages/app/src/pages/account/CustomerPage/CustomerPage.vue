@@ -128,10 +128,13 @@ const createDialogRef = ref<typeof ResponsiveDialog>()
 // const updateDialogOpened = ref(false)
 const openUpdateDialog: InstanceType<
   typeof ResourcePage
->['$props']['onUpdate'] = ({ data }) => {
+>['$props']['onUpdate'] = ({ data } = {}) => {
+  // The card's own edit button passes the record; the header action calls this without an
+  // argument, so the handler has to fall back to what the page already loaded.
+  const record = data ?? customerData.value
   updateDialogRef.value?.functions.open()
   nextTick(() => {
-    updateCustomerFormRef.value?.functions.setValue(data || customerData.value)
+    updateCustomerFormRef.value?.functions.setValue(record)
   })
 }
 

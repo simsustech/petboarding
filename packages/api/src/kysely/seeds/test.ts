@@ -43,7 +43,9 @@ const seed = async () => {
     lastName: `lastName${nr}`,
     address: `address${nr}`,
     city: `city${nr}`,
-    postalCode: `postalCode${nr}`,
+    // A postal code the form's own country mask accepts (`#### AA` for NL): the seeded record
+    // is edited through that form, and a value the mask cannot represent cannot be shown in it.
+    postalCode: `${1000 + nr * 111} AB`,
     veterinarian: `veterinarian${nr}`,
     telephoneNumber: `telephoneNumber${nr}`,
     accountId: nr
@@ -1024,6 +1026,27 @@ kan annuleringskosten factureren in de gevallen die de klant publiceert.`
     .insertInto('authenticationMethods')
     .values({
       accountId: manager.id,
+      provider: 'native',
+      password: await hashPassword('qjiNWdT8L')
+    })
+    .execute()
+
+  // A customer who has just registered: the `customer` role, no profile, no pets, no bookings.
+  // The first-run journey — add your details, add a pet, book a stay — needs an account that has
+  // never done any of it, and every other seeded customer starts fully furnished.
+  const [newCustomer] = await db
+    .insertInto('accounts')
+    .values({
+      email: 'new-customer@petboarding.app',
+      roles: `["customer"]`
+    })
+    .returning('id')
+    .execute()
+
+  await db
+    .insertInto('authenticationMethods')
+    .values({
+      accountId: newCustomer.id,
       provider: 'native',
       password: await hashPassword('qjiNWdT8L')
     })
