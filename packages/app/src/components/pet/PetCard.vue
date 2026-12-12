@@ -55,7 +55,7 @@
         />
       </div>
     </template>
-    <field-list :fields="fields" />
+    <field-list :fields="fields" wrap />
     <q-list v-if="modelValue.vaccinations || showAddVaccination">
       <q-item>
         <q-item-section avatar>

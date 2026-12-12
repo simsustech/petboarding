@@ -2,7 +2,18 @@
   <!-- The customer's own pets: a list, so it gets a band that counts them and says when there are
        none. The card keeps its own grammar — the frame around it is what changed. -->
   <q-page class="q-page--flush">
-    <page-header :title="lang.pet.title" />
+    <page-header :title="lang.pet.title">
+      <template #actions>
+        <q-btn
+          outline
+          no-caps
+          icon="i-mdi-add"
+          data-testid="create-pet"
+          :label="lang.account.overview.addPet"
+          @click="openCreateDialog()"
+        />
+      </template>
+    </page-header>
 
     <!-- A failed request is a page-level fact: an empty band would read as "you have no pets". -->
     <page-state
@@ -20,10 +31,14 @@
 
     <!-- The list is the page: a missing contact person is not a missing pet, so the band never
          stands between a customer and their first pet. -->
-    <section-band v-else :title="lang.pet.title" :count="data?.length ?? 0">
+    <section-band
+      v-else
+      :title="lang.account.overview.pets"
+      :count="data?.length ?? 0"
+    >
       <div
         v-if="data?.length"
-        class="grid grid-cols-1 gap-3 p-3 lg:grid-cols-2 xl:grid-cols-3"
+        class="grid grid-cols-1 gap-3 p-3 lg:grid-cols-2"
       >
         <pet-card
           v-for="pet in data"
@@ -96,7 +111,7 @@ export default {
 </script>
 
 <script setup lang="ts">
-import { ref, nextTick, onMounted, inject, computed } from 'vue'
+import { ref, nextTick, onMounted, computed } from 'vue'
 import { ResourcePage, ResponsiveDialog } from '@simsustech/quasar-components'
 import PetForm from '../../../components/pet/PetForm.vue'
 import VaccinationForm from '../../../components/vaccination/VaccinationForm.vue'
@@ -109,7 +124,6 @@ import { announce } from '../../../announce.js'
 import { extend } from 'quasar'
 import { useQuasar } from 'quasar'
 
-import { EventBus } from 'quasar'
 import { useAccountGetPetsQuery } from 'src/queries/account/pet.js'
 import { usePublicGetCategories } from 'src/queries/public.js'
 import {
@@ -117,14 +131,6 @@ import {
   useAccountUpdatePetMutation
 } from 'src/mutations/account/pet.js'
 import { useUserCreateVaccinationMutation } from 'src/mutations/account/vaccination.js'
-
-const bus = inject<EventBus>('bus')!
-bus.on('account-open-pets-create-dialog', () => {
-  if (openCreateDialog)
-    openCreateDialog({
-      done: () => {}
-    })
-})
 
 const lang = useLang()
 const $q = useQuasar()

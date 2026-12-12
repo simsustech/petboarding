@@ -3,7 +3,18 @@
        else. The notices are rows of one column above them, not floating banners — each is a bordered
        line with its own icon, and the text keeps a readable measure at 1440. -->
   <q-page class="q-page--flush">
-    <page-header :title="lang.booking.title" />
+    <page-header :title="lang.booking.title">
+      <template #actions>
+        <q-btn
+          outline
+          no-caps
+          icon="i-mdi-add"
+          data-testid="create-booking"
+          :label="lang.account.overview.bookStay"
+          @click="openCreate"
+        />
+      </template>
+    </page-header>
 
     <!-- A failed request is a page-level fact: the bands below would read as "you have no bookings". -->
     <page-state
@@ -147,7 +158,7 @@ export default {
 </script>
 
 <script setup lang="ts">
-import { ref, nextTick, onMounted, inject, computed } from 'vue'
+import { ref, nextTick, onMounted, computed } from 'vue'
 import { ResourcePage, ResponsiveDialog } from '@simsustech/quasar-components'
 import BookingForm from '../../../components/booking/BookingForm.vue'
 import BookingItem from '../../../components/booking/BookingItem.vue'
@@ -162,7 +173,6 @@ import { useConfiguration } from '../../../configuration.js'
 import { useRouter } from 'vue-router'
 import { BOOKING_STATUS } from '@petboarding/tools/constants'
 import { useQuasar } from 'quasar'
-import { EventBus } from 'quasar'
 import { usePublicGetServicesQuery } from '../../../queries/public.js'
 import { useAccountGetPetsQuery } from '../../../queries/account/pet.js'
 import {
@@ -174,19 +184,15 @@ import { useAccountGetBookingsQuery } from '../../../queries/account/booking.js'
 
 const router = useRouter()
 
-const bus = inject<EventBus>('bus')!
-bus.on('account-open-bookings-create-dialog', () => {
-  // Booking is made of a pet: without one the click is the way to create the prerequisite, not a
+const openCreate = () => {
+  // A booking is made of a pet: without one the click is the way to create the prerequisite, not a
   // dialog whose pet picker would be empty.
   if (!pets.value?.length) {
     router.push('/account/pets')
     return
   }
-  if (openCreateDialog)
-    openCreateDialog({
-      done: () => {}
-    })
-})
+  openCreateDialog()
+}
 
 const $q = useQuasar()
 const configuration = useConfiguration()

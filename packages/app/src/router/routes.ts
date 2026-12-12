@@ -354,9 +354,7 @@ const routes: RouteRecordRaw[] = [
             path: 'customer',
             components: {
               default: () =>
-                import('../pages/account/CustomerPage/CustomerPage.vue'),
-              fabs: () =>
-                import('../pages/account/CustomerPage/CustomerPageFabs.vue')
+                import('../pages/account/CustomerPage/CustomerPage.vue')
             },
             meta: {
               lang: 'customer',
@@ -367,9 +365,7 @@ const routes: RouteRecordRaw[] = [
             path: 'contactpeople',
             components: {
               default: () =>
-                import('../pages/account/ContactPeoplePage/ContactPeoplePage.vue'),
-              fabs: () =>
-                import('../pages/account/ContactPeoplePage/ContactPeoplePageFabs.vue')
+                import('../pages/account/ContactPeoplePage/ContactPeoplePage.vue')
             },
             meta: {
               lang: 'contactPerson',
@@ -379,8 +375,7 @@ const routes: RouteRecordRaw[] = [
           {
             path: 'pets',
             components: {
-              default: () => import('../pages/account/PetsPage/PetsPage.vue'),
-              fabs: () => import('../pages/account/PetsPage/PetsPageFabs.vue')
+              default: () => import('../pages/account/PetsPage/PetsPage.vue')
             },
             meta: {
               lang: 'pet',
@@ -391,9 +386,7 @@ const routes: RouteRecordRaw[] = [
             path: 'bookings',
             components: {
               default: () =>
-                import('../pages/account/BookingsPage/BookingsPage.vue'),
-              fabs: () =>
-                import('../pages/account/BookingsPage/BookingsPageFabs.vue')
+                import('../pages/account/BookingsPage/BookingsPage.vue')
             },
             meta: {
               lang: 'booking',
@@ -404,9 +397,7 @@ const routes: RouteRecordRaw[] = [
             path: 'daycare',
             components: {
               default: () =>
-                import('../pages/account/DaycarePage/DaycarePage.vue'),
-              fabs: () =>
-                import('../pages/account/DaycarePage/DaycarePageFabs.vue')
+                import('../pages/account/DaycarePage/DaycarePage.vue')
             },
             meta: {
               lang: 'daycare',

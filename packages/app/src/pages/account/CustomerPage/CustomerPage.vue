@@ -2,7 +2,22 @@
   <!-- One record, so one band: the customer's own details. The band is the frame the card sits in,
        not the card's own furniture — the card is another wave's subject. -->
   <q-page class="q-page--flush">
-    <page-header :title="lang.customer.title" />
+    <page-header :title="lang.customer.title">
+      <template #actions>
+        <q-btn
+          outline
+          no-caps
+          icon="i-mdi-add"
+          data-testid="create-customer-details"
+          :label="
+            customerData
+              ? lang.account.overview.editDetails
+              : lang.account.overview.addDetails
+          "
+          @click="customerData ? openUpdateDialog() : openCreateDialog()"
+        />
+      </template>
+    </page-header>
 
     <!-- A failed request is a page-level fact: an empty band would read as "you have no details". -->
     <page-state
@@ -85,19 +100,6 @@ import {
 } from '../../../mutations/account/customer'
 
 const bus = inject<EventBus>('bus')!
-bus.on('account-open-customer-create-dialog', () => {
-  if (openCreateDialog)
-    openCreateDialog({
-      done: () => {}
-    })
-})
-bus.on('account-open-customer-update-dialog', () => {
-  if (openUpdateDialog)
-    openUpdateDialog({
-      done: () => {}
-    })
-})
-
 const lang = useLang()
 const $q = useQuasar()
 const {
@@ -154,7 +156,6 @@ const create: InstanceType<
 >['$props']['onSubmit'] = async ({ done }) => {
   const afterCreate = (success?: boolean) => {
     done(success)
-    bus.emit('account-get-customer')
     executeCustomer()
   }
   createCustomerFormRef.value?.functions.submit({ done: afterCreate })

@@ -3,7 +3,18 @@
        in, and every upcoming day as a list. The page had been two cards stacked on the padding, so
        the counts and the empty states had nowhere to live. -->
   <q-page class="q-page--flush">
-    <page-header :title="lang.daycare.title" />
+    <page-header :title="lang.daycare.title">
+      <template #actions>
+        <q-btn
+          outline
+          no-caps
+          icon="i-mdi-add"
+          data-testid="create-daycare"
+          :label="lang.account.overview.addDaycare"
+          @click="openCreateDialog()"
+        />
+      </template>
+    </page-header>
 
     <!-- A failed request is a page-level fact: an empty calendar reads as "you have no dates". -->
     <page-state
@@ -216,7 +227,7 @@ export default {
 </script>
 
 <script setup lang="ts">
-import { ref, onMounted, computed, inject } from 'vue'
+import { ref, onMounted, computed } from 'vue'
 import { ResourcePage, ResponsiveDialog } from '@simsustech/quasar-components'
 import DaycareForm from '../../../components/daycare/DaycareForm.vue'
 import DaycareCalendarMonth, {
@@ -256,14 +267,6 @@ import {
   usePublicGetUnavailableDaycareDatesQuery
 } from 'src/queries/public.js'
 import { useAccountCreateCustomerDaycareSubscriptionMutation } from 'src/mutations/account/customerDaycareSubscription.js'
-
-const bus = inject<EventBus>('bus')!
-bus.on('account-open-daycare-create-dialog', () => {
-  if (openCreateDialog)
-    openCreateDialog({
-      done: () => {}
-    })
-})
 
 const $q = useQuasar()
 

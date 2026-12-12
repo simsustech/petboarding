@@ -16,7 +16,11 @@
       >
         {{ field.label }}
       </dt>
-      <dd class="min-w-0 truncate" :title="field.value">
+      <dd
+        class="min-w-0"
+        :class="wrap ? 'break-words' : 'truncate'"
+        :title="field.value"
+      >
         {{ field.value || '—' }}
       </dd>
     </template>
@@ -40,6 +44,12 @@ export interface Props {
   wide?: boolean
   /** Keep the fields whose value is empty, for a list where a missing value is itself the answer. */
   keepEmpty?: boolean
+  /**
+   * Wrap a value instead of ellipsizing it. A truncated value is not a value: a customer reading
+   * "Febru…" as their pet's birth date learns nothing, and the `title` tooltip is not available
+   * on a phone.
+   */
+  wrap?: boolean
 }
 const props = defineProps<Props>()
 

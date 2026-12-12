@@ -2,7 +2,18 @@
   <!-- The people the shop may reach besides the customer: they are a list, so they get a band that
        counts them, and the band says when there are none. -->
   <q-page class="q-page--flush">
-    <page-header :title="lang.contactPerson.title" />
+    <page-header :title="lang.contactPerson.title">
+      <template #actions>
+        <q-btn
+          outline
+          no-caps
+          icon="i-mdi-add"
+          data-testid="create-contact-person"
+          :label="lang.contactPerson.addTitle"
+          @click="openCreateDialog()"
+        />
+      </template>
+    </page-header>
 
     <!-- A failed request is a page-level fact: an empty band would read as "you have no contact people". -->
     <page-state
@@ -86,7 +97,7 @@ export default {
 </script>
 
 <script setup lang="ts">
-import { ref, nextTick, onMounted, inject, computed } from 'vue'
+import { ref, nextTick, onMounted, computed } from 'vue'
 import { ResourcePage, ResponsiveDialog } from '@simsustech/quasar-components'
 import ContactPersonForm from '../../../components/contactperson/ContactPersonForm.vue'
 import ContactPersonCard from '../../../components/contactperson/ContactPersonCard.vue'
@@ -97,21 +108,12 @@ import { useLang } from '../../../lang/index.js'
 import { announce } from '../../../announce.js'
 import { extend } from 'quasar'
 import { useQuasar } from 'quasar'
-import { EventBus } from 'quasar'
 import { useAccountGetCustomerQuery } from 'src/queries/account/customer.js'
 import { useAccountGetContactPeopleQuery } from 'src/queries/account/contactperson.js'
 import {
   useAccountCreateContactPersonMutation,
   useAccountUpdateContactPersonMutation
 } from 'src/mutations/account/contactperson.js'
-
-const bus = inject<EventBus>('bus')!
-bus.on('account-open-contact-people-create-dialog', () => {
-  if (openCreateDialog)
-    openCreateDialog({
-      done: () => {}
-    })
-})
 
 const lang = useLang()
 const $q = useQuasar()
