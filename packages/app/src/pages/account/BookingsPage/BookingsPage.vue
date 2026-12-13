@@ -186,6 +186,7 @@ import {
   useAccountUpdateBookingMutation
 } from '../../../mutations/account/booking.js'
 import { useAccountGetBookingsQuery } from '../../../queries/account/booking.js'
+import { useAccountGetCustomerQuery } from '../../../queries/account/customer.js'
 
 const router = useRouter()
 
@@ -195,6 +196,10 @@ const openCreate = () => {
   // unknown, so the click is ignored rather than answered with a redirect the customer did not ask
   // for — the header button is disabled for exactly that window.
   if (petsStatus.value === 'pending') return
+  if (!customerData.value) {
+    router.push('/account/customer')
+    return
+  }
   if (!pets.value?.length) {
     router.push('/account/pets')
     return
@@ -213,6 +218,7 @@ const {
   status: servicesStatus,
   error: servicesError
 } = usePublicGetServicesQuery()
+const { customer: customerData } = useAccountGetCustomerQuery()
 const {
   pets: petsData,
   refetch: executePets,

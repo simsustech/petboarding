@@ -9,9 +9,23 @@
           no-caps
           icon="i-mdi-add"
           data-testid="create-pet"
-          :label="lang.account.overview.addPet"
+          :disable="!customerData"
+          :label="
+            customerData
+              ? lang.account.overview.addPet
+              : lang.listPages.prerequisiteCustomer
+          "
+          :aria-label="
+            customerData
+              ? lang.account.overview.addPet
+              : lang.listPages.prerequisiteCustomer
+          "
           @click="openCreateDialog()"
-        />
+        >
+          <q-tooltip v-if="!customerData">
+            {{ lang.contactPerson.messages.addCustomerDetails }}
+          </q-tooltip>
+        </q-btn>
       </template>
     </page-header>
 
@@ -131,9 +145,12 @@ import {
   useAccountUpdatePetMutation
 } from 'src/mutations/account/pet.js'
 import { useUserCreateVaccinationMutation } from 'src/mutations/account/vaccination.js'
+import { useAccountGetCustomerQuery } from 'src/queries/account/customer.js'
 
 const lang = useLang()
 const $q = useQuasar()
+
+const { customer: customerData } = useAccountGetCustomerQuery()
 
 const {
   pets: data,
