@@ -16,7 +16,7 @@ test('daycare form jumps to the clicked adjacent month and tracks the day', asyn
   // the fixed 4s sleep it replaced. It is disabled until that query answers (its
   // label then names the missing prerequisite), and a click on a disabled button
   // opens nothing.
-  const fab = page.locator('#fabAdd')
+  const fab = page.getByTestId('create-daycare')
   await fab.waitFor({ state: 'visible', timeout: 15000 })
   await expect(fab).toBeEnabled({ timeout: 15000 })
   await fab.click()

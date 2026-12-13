@@ -46,7 +46,7 @@ test.describe('pet dialogs', () => {
     await page.goto('/account/pets')
     await page.waitForLoadState('networkidle')
     await page.waitForTimeout(1500)
-    await page.locator('#fabAdd').first().click()
+    await page.getByTestId('create-pet').first().click()
 
     const dialog = dialogLocator(page)
     await expect(dialog).toBeVisible({ timeout: 10000 })

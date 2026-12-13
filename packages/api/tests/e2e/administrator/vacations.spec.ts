@@ -58,7 +58,7 @@ test.describe('Vacations', async () => {
     await page.goto('/admin/configuration/vacations')
     await page.waitForLoadState('networkidle')
 
-    await page.locator('#fabAdd').click()
+    await page.getByTestId('create').click()
     await page.getByLabel('Name').fill(vacation.name)
     // A vacation needs a real range: quoting only the first day submits `endDate: ""`,
     // which the API rejects. Navigate to the next month, wait until it is on screen,

@@ -337,13 +337,9 @@ for (const viewport of VIEWPORTS) {
       .waitForLoadState('networkidle', { timeout: 8000 })
       .catch(() => {})
     await delay(2000)
-    // #fabAdd is the desktop rail FAB; on mobile the create button is the id-less sticky FAB.
-    const fab =
-      viewport.name === 'desktop'
-        ? page.locator('#fabAdd')
-        : page.locator('.q-page-sticky .q-btn').first()
-    await fab.waitFor({ timeout: 10000 })
-    await fab.click()
+    // One create control at every width now: the page header's own action (`create-pet`), where
+    // the desktop used to have a rail FAB and the phone an id-less sticky one.
+    await page.getByTestId('create-pet').click()
     await delay(800)
     await expect(page.locator('.q-dialog').last()).toBeVisible({
       timeout: 10000

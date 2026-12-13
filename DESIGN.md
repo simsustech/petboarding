@@ -281,7 +281,6 @@ scroll rather than shrinking below legibility.
 | Band head | 34px (`bannerMinHeight`) | the ruled head of a section band |
 | Toolbar | 40px (`toolbarMinHeight`) | the app bar and the drawer's head |
 | Chip | 20px (`chipMinHeight`) | the densest status carrier |
-| FAB | 40px (`fabSize`), 28px mini | the create affordance |
 | Drawer insets | 8 / 24 / 40px | a drawer's first, second and third level |
 | Spacing ladder | 2 / 4 / 8 / 12 / 16px (`spaceXs…spaceXl`) | every gap a page states; 2px is optical alignment |
 | Radii | 2 / 3 / 4 / 6 / 8 / full (`radiusXs…radiusFull`) | `radiusFull` is `calc(infinity * 1px)`, so "rounded" is a pill |
@@ -347,8 +346,11 @@ destinations group under `My account`, in the customer's own words. The customer
 summarises them as five bands (details, pets, next stay, contact people, daycare) rather than repeating the rail as a list of links, and an
 empty band carries the first action for that record instead of a bare link. A record a customer reads states its values in full:
 `FieldList` wraps rather than ellipsizing, because a truncated birth date is not a birth date and a tooltip does not exist on a phone.
-Every account page owns its create action in the page header; there is no floating button on any account route. `/user` is the sign-in page
-(email, change e-mail, change password, sign out) with one band that opens `/account`.
+Every page owns its create action where the page states it — the head-band button (`PageHeader`
+#actions`, whose shared frame is `ResourceScreen`) or a band action — and **no page carries a
+floating button**: the phone layout used to grow one the desktop did not, which makes a control
+available to half the people who need it. `/user` is the sign-in page (email, change e-mail,
+change password, sign out) with one band that opens `/account`.
 
 ### Signature components
 

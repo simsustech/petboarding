@@ -47,7 +47,7 @@ test.describe('Categories', async () => {
     await page.goto('/admin/configuration/categories')
     await page.waitForLoadState('networkidle')
 
-    await page.locator('#fabAdd').click()
+    await page.getByTestId('create').click()
     await page.getByLabel('Name').fill(category.name)
     // await page.getByLabel('Price').fill(`${category.price}`)
 

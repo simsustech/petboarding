@@ -58,7 +58,7 @@ test.describe('Periods', async () => {
     await page.goto('/admin/periods')
     await page.waitForLoadState('networkidle')
 
-    await page.locator('#fabAdd').click()
+    await page.getByTestId('create').click()
 
     // Pick a range as: click a day, advance a month, click the end. Gate on the cell
     // (not the month label, which re-renders first) so from!==to and the range sticks.

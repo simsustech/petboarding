@@ -37,7 +37,7 @@ test.describe('Services', async () => {
   test('Create service', async () => {
     await gotoPage()
 
-    await page.locator('#fabAdd').click()
+    await page.getByTestId('create').click()
     await page.getByLabel('Name').fill(service.name)
     await page.getByLabel('Description').fill(`${service.description}`)
     await page.locator('text=Submit').click()

@@ -20,6 +20,7 @@
           class="min-h-44px"
           icon="i-mdi-plus"
           :label="createLabel"
+          data-testid="create"
           @click="emit('create')"
         />
       </template>

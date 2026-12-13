@@ -31,7 +31,7 @@ const requestDaycareDate = async (dayIndex: number) => {
   await page.goto('/account/daycare')
   await page.waitForLoadState('networkidle')
 
-  const fab = page.locator('#fabAdd')
+  const fab = page.getByTestId('create-daycare')
   await expect(fab).toBeEnabled({ timeout: 15000 })
   await page
     .locator('.q-loading__backdrop')

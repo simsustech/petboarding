@@ -159,7 +159,6 @@
         {{ title }}
       </h1>
       <router-view />
-      <router-view name="fabs" :show-sticky="true" />
       <!-- One polite live region for the shell; pages feed it with `announce()` after a write. -->
       <status-region :message="announcement" />
     </q-page-container>

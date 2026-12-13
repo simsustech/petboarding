@@ -34,7 +34,7 @@ test.describe('Opening times', async () => {
     await page.goto('/admin/configuration/openingtimes')
     await page.waitForLoadState('networkidle')
 
-    await page.locator('#fabAdd').click()
+    await page.getByTestId('create').click()
     await page.getByLabel('Name').fill(openingTime.name)
     await page.getByLabel('Start time').fill(openingTime.startTime)
     await page.getByLabel('End time').fill(openingTime.endTime)
@@ -73,7 +73,7 @@ test.describe('Opening times', async () => {
 
     const name = `Holiday opening time ${time}`
 
-    await page.locator('#fabAdd').click()
+    await page.getByTestId('create').click()
     const create = page.locator('.q-dialog').last()
     await expect(create).toBeVisible()
     await create.getByLabel('Name').fill(name)

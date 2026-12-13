@@ -134,9 +134,7 @@ const routes: RouteRecordRaw[] = [
             meta: { lang: 'announcement', pageHeader: true },
             components: {
               default: () =>
-                import('../pages/admin/AnnouncementsPage/AnnouncementsPage.vue'),
-              fabs: () =>
-                import('../pages/admin/AnnouncementsPage/AnnouncementsPageFabs.vue')
+                import('../pages/admin/AnnouncementsPage/AnnouncementsPage.vue')
             }
           },
           {
@@ -144,9 +142,7 @@ const routes: RouteRecordRaw[] = [
             meta: { lang: 'period', pageHeader: true },
             components: {
               default: () =>
-                import('../pages/admin/PeriodsPage/PeriodsPage.vue'),
-              fabs: () =>
-                import('../pages/admin/PeriodsPage/PeriodsPageFabs.vue')
+                import('../pages/admin/PeriodsPage/PeriodsPage.vue')
             }
           },
           {
@@ -163,9 +159,7 @@ const routes: RouteRecordRaw[] = [
                 meta: { lang: 'category', pageHeader: true },
                 components: {
                   default: () =>
-                    import('../pages/admin/configuration/CategoriesPage/CategoriesPage.vue'),
-                  fabs: () =>
-                    import('../pages/admin/configuration/CategoriesPage/CategoriesPageFabs.vue')
+                    import('../pages/admin/configuration/CategoriesPage/CategoriesPage.vue')
                 }
               },
               {
@@ -173,9 +167,7 @@ const routes: RouteRecordRaw[] = [
                 meta: { lang: 'service', pageHeader: true },
                 components: {
                   default: () =>
-                    import('../pages/admin/configuration/ServicesPage/ServicesPage.vue'),
-                  fabs: () =>
-                    import('../pages/admin/configuration/ServicesPage/ServicesPageFabs.vue')
+                    import('../pages/admin/configuration/ServicesPage/ServicesPage.vue')
                 }
               },
               {
@@ -183,9 +175,7 @@ const routes: RouteRecordRaw[] = [
                 meta: { lang: 'openingTimes', pageHeader: true },
                 components: {
                   default: () =>
-                    import('../pages/admin/configuration/OpeningTimesPage/OpeningTimesPage.vue'),
-                  fabs: () =>
-                    import('../pages/admin/configuration/OpeningTimesPage/OpeningTimesPageFabs.vue')
+                    import('../pages/admin/configuration/OpeningTimesPage/OpeningTimesPage.vue')
                 }
               },
               {
@@ -200,9 +190,7 @@ const routes: RouteRecordRaw[] = [
                 meta: { lang: 'daycareSubscription', pageHeader: true },
                 components: {
                   default: () =>
-                    import('../pages/admin/configuration/DaycareSubscriptionsPage/DaycareSubscriptionsPage.vue'),
-                  fabs: () =>
-                    import('../pages/admin/configuration/DaycareSubscriptionsPage/DaycareSubscriptionsPageFabs.vue')
+                    import('../pages/admin/configuration/DaycareSubscriptionsPage/DaycareSubscriptionsPage.vue')
                 }
               },
               {
@@ -210,9 +198,7 @@ const routes: RouteRecordRaw[] = [
                 meta: { lang: 'building', pageHeader: true },
                 components: {
                   default: () =>
-                    import('../pages/admin/configuration/BuildingsPage/BuildingsPage.vue'),
-                  fabs: () =>
-                    import('../pages/admin/configuration/BuildingsPage/BuildingsPageFabs.vue')
+                    import('../pages/admin/configuration/BuildingsPage/BuildingsPage.vue')
                 }
               },
               {
@@ -220,9 +206,7 @@ const routes: RouteRecordRaw[] = [
                 meta: { lang: 'kennel', pageHeader: true },
                 components: {
                   default: () =>
-                    import('../pages/admin/configuration/KennelsPage/KennelsPage.vue'),
-                  fabs: () =>
-                    import('../pages/admin/configuration/KennelsPage/KennelsPageFabs.vue')
+                    import('../pages/admin/configuration/KennelsPage/KennelsPage.vue')
                 }
               },
               {
@@ -236,9 +220,7 @@ const routes: RouteRecordRaw[] = [
                 meta: { lang: 'vacation', pageHeader: true },
                 components: {
                   default: () =>
-                    import('../pages/admin/configuration/VacationsPage/VacationsPage.vue'),
-                  fabs: () =>
-                    import('../pages/admin/configuration/VacationsPage/VacationsPageFabs.vue')
+                    import('../pages/admin/configuration/VacationsPage/VacationsPage.vue')
                 }
               }
             ]
