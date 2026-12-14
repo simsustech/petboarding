@@ -36,6 +36,14 @@
           hide-title
           :model-value="announcements"
         />
+        <!-- A failed read is not "there are none": the band states the failure and offers the retry,
+             because an empty announcement list and an unreachable one read the same otherwise. -->
+        <page-state
+          v-else-if="announcementsFailed"
+          state="error"
+          :error="announcementsErrorText"
+          @retry="execute"
+        />
         <p
           v-else
           class="px-3 py-6 text-center text-[var(--q-body-small-size)] text-[var(--q-on-surface-variant)]"
@@ -57,6 +65,7 @@ import { useQuasar } from 'quasar'
 import DashboardHomeMenuList from 'src/components/dashboard/DashboardHomeMenuList.vue'
 import PageHeader from '../components/shell/PageHeader.vue'
 import SectionBand from '../components/shell/SectionBand.vue'
+import PageState from '../components/States/PageState.vue'
 import { useLang } from '../lang/index.js'
 import {
   usePublicGetAnnouncementsQuery,
@@ -70,7 +79,16 @@ const lang = useLang()
 const title = computed(() => configuration.value.TITLE)
 const logo = ref(petboardingLogo)
 
-const { announcements, refetch: execute } = usePublicGetAnnouncementsQuery()
+const {
+  announcements,
+  refetch: execute,
+  status: announcementsStatus,
+  error: announcementsError
+} = usePublicGetAnnouncementsQuery()
+// The four states: pending is the band's skeleton, error is the failure, empty is the sentence.
+const announcementsFailed = computed(
+  () => announcementsStatus.value === 'error'
+)
 const { urgentAnnouncements, refetch: executeUrgentAnnouncements } =
   usePublicGetUrgentAnnouncementsQuery()
 

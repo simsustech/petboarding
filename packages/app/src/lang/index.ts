@@ -41,6 +41,7 @@ export interface Language {
   language: string
   termsAndConditions: string
   redirecting: string
+  redirectFailed: string
   announce: {
     saved: string
     created: string

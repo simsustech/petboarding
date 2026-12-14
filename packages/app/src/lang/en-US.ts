@@ -43,6 +43,7 @@ const lang: Language = {
   language: 'Language',
   termsAndConditions: 'Terms and conditions',
   redirecting: 'Redirecting',
+  redirectFailed: 'We could not complete the sign-in.',
   announce: {
     saved: 'Saved',
     created: 'Created',

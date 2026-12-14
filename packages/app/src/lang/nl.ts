@@ -43,6 +43,7 @@ const lang: Language = {
   language: 'Taal',
   termsAndConditions: 'Algemene voorwaarden',
   redirecting: 'Omleiden',
+  redirectFailed: 'We konden het inloggen niet voltooien.',
   announce: {
     saved: 'Opgeslagen',
     created: 'Aangemaakt',
