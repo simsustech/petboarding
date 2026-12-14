@@ -4,7 +4,11 @@
 # One Playwright process over the whole suite aborts mid-run on a loaded machine (memory pressure
 # kills a leg with `Test ended` and no summary line is ever printed). A shard is small enough to
 # finish, and a failing shard does not stop the ones after it, so one run still yields a complete
-# table. Each shard uses `--workers=${WORKERS:-1}`: concurrency is the thing that kills this host
+# table. Between shards the database is reset to the seed (`db-reset`, when POSTGRES_* is reachable):
+# the suite writes as it runs, and a shard that starts on the previous shard's bookings fails legs that
+# pass alone — measured twice, `account.spec › Add booking` and `administrator/bookings › reply`.
+#
+# Each shard uses `--workers=${WORKERS:-1}`: concurrency is the thing that kills this host
 # (two workers shared one cold interaction app and failed 70 legs; `--workers=3` was worse still),
 # and one worker ran `agenda.spec.ts` 11/11 in 52 s where two workers could not finish a leg.
 #
@@ -26,8 +30,21 @@ cd "$API_DIR" || {
 export PLAYWRIGHT_BROWSERS_PATH="$HOME/.cache/ms-playwright"
 export NODE_TLS_REJECT_UNAUTHORIZED=0
 export PETBOARDING_E2E_BASE_URL=https://localhost:3100
+export POSTGRES_HOST="${POSTGRES_HOST:-${VITE_POSTGRES_HOST:-127.0.0.1}}"
 export E2E_OWN_STACK=0
 export REVIEW_URL=https://localhost:3100
+
+# The reset between shards reads the same database the app does. `packages/api/.env` is the local
+# source of it; a stack that sets POSTGRES_* already keeps its own values.
+reset=0
+if [ -z "${POSTGRES_PASSWORD:-}" ] && [ -f "$API_DIR/.env" ]; then
+  set -a
+  # shellcheck disable=SC1091
+  . "$API_DIR/.env"
+  set +a
+fi
+[ -n "${POSTGRES_PASSWORD:-}" ] && [ -n "${POSTGRES_DB:-}" ] && reset=1
+E2E_SHARD_STATE_DB="${POSTGRES_DB:-}"
 
 DRY=0
 for arg in "$@"; do
@@ -151,6 +168,17 @@ for shard in $SHARDS; do
     printf ' %q' "${PLAYWRIGHT_ARGS[@]}"
     printf '\n'
     continue
+  fi
+
+  # Reset before every shard except the first: the seed is the fixture contract, and one shard's
+  # writes must not decide the next shard's result. `db-reset` needs the database env; without it the
+  # reset is skipped with a line, never a silent no-op.
+  if [ "$reset" -eq 1 ] && [ -n "$E2E_SHARD_STATE_DB" ]; then
+    printf '\n--- shard %s: resetting the database to the seed\n' "$shard"
+    node ./scripts/db-reset.mjs >/tmp/e2e-shard-$shard-reset.log 2>&1 || {
+      printf 'e2e-shards: reset before shard %s failed - see /tmp/e2e-shard-%s-reset.log\n' "$shard" "$shard" >&2
+      failures=$((failures + 1))
+    }
   fi
 
   log="/tmp/e2e-shard-$shard.log"

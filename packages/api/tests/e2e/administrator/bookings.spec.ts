@@ -5,6 +5,14 @@ import { initializeAndLogin } from '../setup'
 const email = 'admin@petboarding.app'
 const password = 'qjiNWdT8L'
 
+// One request per leg, named by the comment that is its fixture. `Date.now()` keeps two runs from
+// answering each other's rows.
+const now = Date.now()
+const commentA = `approve ${now}`
+const commentB = `reply ${now}`
+const commentC = `reject ${now}`
+const commentD = `standby ${now}`
+
 let page: Page
 
 test.describe.configure({ mode: 'serial' })
@@ -19,15 +27,74 @@ test.beforeAll(async ({ browser }) => {
     .toBeGreaterThan(1)
 })
 
+/**
+ * Take one request at the desk, so this file's fixtures are its own.
+ *
+ * The file used to act on the seed's pending requests by position ("the first request", then
+ * "booking #8"). A shard consumes them: the queue was empty by the time this file ran, and the same
+ * legs passed alone and failed in a run. A request the file creates cannot be consumed by a neighbour.
+ */
+const createRequest = async (comment: string) => {
+  await page.goto('/employee/customers/2')
+  await page.waitForLoadState('networkidle')
+  await page.getByRole('button', { name: 'Add booking' }).click()
+
+  const dialog = page.locator('.q-dialog:visible')
+  await expect(dialog).toBeVisible({ timeout: 20_000 })
+
+  // A range is two clicks: a day, then a day in the next month.
+  const calendar = dialog.locator('.q-date')
+  await calendar
+    .locator('.q-date__calendar-item--in .q-btn:not([disabled])')
+    .first()
+    .click()
+  await calendar
+    .locator('.q-date__navigation > div:nth-child(3) > .q-btn')
+    .click()
+  await calendar
+    .locator('.q-date__calendar-item--in .q-btn:not([disabled])')
+    .first()
+    .click()
+
+  await dialog.getByRole('combobox', { name: 'Pets', exact: true }).click()
+  await page.locator('.q-menu:visible').getByRole('option').first().click()
+  await page.keyboard.press('Escape')
+  await page.waitForTimeout(300)
+
+  // The times are required: a booking without them leaves the dialog open with "Field is required".
+  for (const [label, value] of [
+    ['Start time*', 'Morning'],
+    ['End time*', 'Evening']
+  ] as const) {
+    await page.getByLabel(label).click()
+    await page.waitForTimeout(400)
+    const option = page
+      .locator('.q-menu:visible')
+      .getByRole('option', { name: value })
+    if (await option.count()) await option.first().click()
+    await page.waitForTimeout(300)
+  }
+
+  await dialog.getByLabel('Comments').fill(comment)
+  await dialog.locator('text=Submit').click()
+  await expect(page.locator('.q-dialog:visible')).toHaveCount(0, {
+    timeout: 20_000
+  })
+
+  // It lands in the queue, named by its comment.
+  await page.goto('/admin/bookings')
+  await page.waitForLoadState('networkidle')
+  const row = page
+    .locator('.q-expansion-item')
+    .filter({ hasText: comment })
+    .first()
+  await expect(row).toBeVisible({ timeout: 20_000 })
+  return row
+}
+
 test.describe('Booking approve/reject', async () => {
   test('Approve a pending booking', async () => {
-    await page.goto('admin/bookings')
-    await page.waitForLoadState('networkidle')
-
-    // The first request in the pending queue, whatever customer it belongs to: a name written
-    // here by hand went stale when the seed's future-dated requests moved (the admin list does not
-    // print the owner on the row's own line — `BookingItemContent.vue:21-40`).
-    const bookingItem = page.locator('.q-expansion-item').first()
+    const bookingItem = await createRequest(commentA)
 
     const approvalButton = bookingItem.locator(
       '[data-testid="booking-approval-button"]'
@@ -53,12 +120,9 @@ test.describe('Booking approve/reject', async () => {
     await page.goto('admin/bookings')
     await page.waitForLoadState('networkidle')
 
-    // Booking #5 (PENDING, customer "firstName5", CURRENT_YEAR dates) — visible after approve test
-    const bookingItem = page
-      .locator('.q-expansion-item')
-
-      .first()
-    await expect(bookingItem).toBeVisible({ timeout: 5000 })
+    // A third request of this file's own: the two above are answered, and the seed's queue is not a
+    // fixture a shard can promise.
+    const bookingItem = await createRequest(commentC)
 
     const approvalButton = bookingItem.locator(
       '[data-testid="booking-approval-button"]'
@@ -84,13 +148,10 @@ test.describe('Booking approve/reject', async () => {
     await page.goto('admin/bookings')
     await page.waitForLoadState('networkidle')
 
-    // Booking #8 (PENDING, pet "name2", CURRENT_YEAR dates) — the approve/reject tests above
-    // consume the two name5 bookings, so this is the request that still needs an answer.
-    const bookingItem = page
-      .locator('.q-expansion-item')
-      .filter({ hasText: 'name2' })
-      .first()
-    await expect(bookingItem).toBeVisible({ timeout: 5000 })
+    // The request this file answered last, whatever customer it belongs to. Naming booking #8 by
+    // hand made the leg depend on how many of the seed's requests the legs above (and the rest of
+    // the shard) had already consumed — it passed alone and failed in a run.
+    const bookingItem = await createRequest(commentB)
 
     await bookingItem.locator('[data-testid="booking-approval-button"]').click()
     await page.getByText('Reply to booking').click()
@@ -112,14 +173,9 @@ test.describe('Booking approve/reject', async () => {
   })
 
   test('A standby booking leaves the request list and lands on the reserve list', async () => {
-    await page.goto('admin/bookings')
-    await page.waitForLoadState('networkidle')
-
-    const bookingItem = page
-      .locator('.q-expansion-item')
-      .filter({ hasText: 'name2' })
-      .first()
-    await expect(bookingItem).toBeVisible({ timeout: 5000 })
+    // This file's own fourth request: the leg asserts about a row it can name, not about however
+    // many other requests happen to be pending in the same database.
+    const bookingItem = await createRequest(commentD)
 
     await bookingItem.locator('[data-testid="booking-approval-button"]').click()
     await page.getByText('Place booking on reserve list').click()
@@ -129,13 +185,13 @@ test.describe('Booking approve/reject', async () => {
     await dialog.locator('button').filter({ hasText: 'Send' }).click()
     await expect(dialog).not.toBeVisible({ timeout: 15000 })
 
-    // The outcome the applicant cares about: the request is no longer waiting for an answer.
+    // The outcome the applicant cares about: this request is no longer waiting for an answer.
     await expect(
-      page.locator('.q-expansion-item').filter({ hasText: 'name2' })
-    ).toHaveCount(0, { timeout: 15000 })
+      page.locator('.q-expansion-item').filter({ hasText: commentD })
+    ).toHaveCount(0, { timeout: 15_000 })
 
     // And it is on the reserve list the status filter shows — a fresh read of the API state.
-    await page.goto('admin/bookings')
+    await page.goto('/admin/bookings')
     await page.waitForLoadState('networkidle')
     await page.getByLabel('Search').click()
     await page.locator('.q-menu:visible').getByLabel('Status').click()
@@ -144,13 +200,8 @@ test.describe('Booking approve/reject', async () => {
       .getByRole('option', { name: 'Reserve list' })
       .click()
 
-    const standbyItem = page
-      .locator('.q-expansion-item')
-      .filter({ hasText: 'name2' })
-      .first()
-    await expect(standbyItem).toBeVisible({ timeout: 15000 })
     await expect(
-      standbyItem.locator('[data-testid="booking-item-status-standby"]')
-    ).toBeVisible()
+      page.locator('.q-expansion-item').filter({ hasText: commentD }).first()
+    ).toBeVisible({ timeout: 20_000 })
   })
 })

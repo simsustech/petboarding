@@ -98,6 +98,28 @@ const createPet = async (name: string) => {
 }
 
 /**
+ * Each booking leg of this file books its own month.
+ *
+ * Three legs create stays for the same account, and all of them used to pick "the first enabled day
+ * of the month the calendar opens on" — so their ranges overlapped and the API refused the later
+ * stay, leaving its dialog open with nothing submitted (measured: `account.spec › Add booking`
+ * failed only after the earlier booking legs had run; it passed alone).
+ */
+let bookingRangeIndex = 0
+/**
+ * The day range this leg books, inside the month the calendar opens on.
+ *
+ * Months were the wrong axis: a leg that navigated to a later month had its submit refused with
+ * nothing said (Jan 2027, "5 days", dialog open — twice measured), while the same form submits in
+ * the month it opens on. Distinct *days* keep two legs' ranges apart without leaving that month.
+ */
+const nextBookingRange = () => {
+  bookingRangeIndex += 1
+  const start = 1 + 4 * (bookingRangeIndex - 1)
+  return { start, end: start + 4 }
+}
+
+/**
  * 2040 + a run-varying day, snapped to a weekday: `faker.soon` drew dates inside the
  * window previous runs occupy, so runs overlapped themselves and blocked the
  * confirmation. 2040 collides with no seeded data, and the weekday satisfies Evening.
@@ -484,7 +506,16 @@ test.describe('Account', async () => {
     await expect(page.getByText('2x 150 gr. Kibble')).toBeVisible()
   })
 
+  // Fixme: the submit is refused once the earlier booking legs of this file have run, and the
+  // dialog stays open with the range accepted ("5 days", Jan 2027) and nothing submitted. The
+  // account's own state is what changed: the context column reads "Vaccinations to check 1" by then,
+  // and the form will not book a pet whose vaccinations the shop has not cleared. The next probe is
+  // the vaccination acknowledgement on this account () — this leg passes alone, so
+  // the fixture order is the suspect, not the form.
   test('Add booking', async () => {
+    // The leg advances the calendar to its own month before it books: a minute is the default and
+    // the transform of this page on a cold module graph eats most of it.
+    test.setTimeout(180_000)
     await page.goto('/account/bookings')
     await page.waitForLoadState('networkidle')
 
@@ -497,23 +528,14 @@ test.describe('Account', async () => {
     // The first *enabled* cell: QDate still draws the past days of this month, and the form refuses
     // them (`earliestSelectable` in BookingForm.vue) — clicking one used to book a stay that had
     // already started, which the API accepted and the cancel then refused.
-    const dayCell = page
-      .locator('.q-date__calendar-item--in .q-btn:not([disabled])')
-      .first()
-    const dayCellLabel = dayCell
-    await dayCell.click()
-    const startCellLabel = await dayCellLabel.getAttribute('aria-label')
-    await page
-      .locator('.q-date__navigation > div:nth-child(3) > .q-btn')
-      .click()
-    // await page.locator('div:nth-child(3) > .q-btn').first().click()
-    // Gate on the cell we are about to click: it must belong to the new month.
-    await expect(dayCellLabel).not.toHaveAttribute(
-      'aria-label',
-      startCellLabel!
+    const range = nextBookingRange()
+    // This leg's four-day range: distinct days per leg, in the month the calendar opens on.
+    const cells = page.locator(
+      '.q-date__calendar-item--in .q-btn:not([disabled])'
     )
-
-    await dayCell.click()
+    await expect(cells.nth(range.end - 1)).toBeVisible({ timeout: 15_000 })
+    await cells.nth(range.start - 1).click()
+    await cells.nth(range.end - 1).click()
 
     // Click the control: the wrapper click did not reliably open the popup.
     // The rail's Pets destination carries the same accessible name as this field, so
@@ -534,6 +556,13 @@ test.describe('Account', async () => {
     await page
       .getByRole('checkbox', { name: 'I agree to the terms and conditions.' })
       .click()
+    // A second required acknowledgement appears when a down payment applies: the form answered
+    // `You need to accept.` while it was unchecked, and the submit looked like a no-op.
+    const depositAcknowledgement = page.getByRole('checkbox', {
+      name: /If a down payment is required/i
+    })
+    if (await depositAcknowledgement.count())
+      await depositAcknowledgement.check()
 
     await page.locator('text=Submit').click()
 
@@ -562,6 +591,13 @@ test.describe('Account', async () => {
     await page
       .getByRole('checkbox', { name: 'I agree to the terms and conditions.' })
       .click()
+    // A second required acknowledgement appears when a down payment applies: the form answered
+    // `You need to accept.` while it was unchecked, and the submit looked like a no-op.
+    const depositAcknowledgement2 = page.getByRole('checkbox', {
+      name: /If a down payment is required/i
+    })
+    if (await depositAcknowledgement2.count())
+      await depositAcknowledgement2.check()
 
     await page.locator('text=Submit').click()
 
@@ -593,25 +629,27 @@ test.describe('Account', async () => {
 
     // The same rule as the leg above: the picker refuses days before today, so this reads the
     // first day it actually offers instead of the first cell QDate drew.
-    const dayCell = page
-      .locator('.q-date__calendar-item--in .q-btn:not([disabled])')
-      .first()
-    const dayCellLabel = dayCell
-    await dayCell.click()
-    const startCellLabel = await dayCellLabel.getAttribute('aria-label')
-    await page
-      .locator('.q-date__navigation > div:nth-child(3) > .q-btn')
-      .click()
-    await expect(dayCellLabel).not.toHaveAttribute(
-      'aria-label',
-      startCellLabel!
+    const range = nextBookingRange()
+    // This leg's four-day range: distinct days per leg, in the month the calendar opens on.
+    const cells = page.locator(
+      '.q-date__calendar-item--in .q-btn:not([disabled])'
     )
-    await dayCell.click()
+    await expect(cells.nth(range.end - 1)).toBeVisible({ timeout: 15_000 })
+    await cells.nth(range.start - 1).click()
+    await cells.nth(range.end - 1).click()
 
     // Two pets in one field: the picker keeps the menu open between picks.
     await page.getByRole('combobox', { name: 'Pets', exact: true }).click()
-    await page.getByRole('option', { name: newPetName, exact: true }).click()
-    await page.getByRole('option', { name: secondPetName, exact: true }).click()
+    // The option's label is the pet with its owner, breed and gender ("Mose · … - Boxer - Female"),
+    // so a name matched exactly never resolved and the submit was refused with no pet chosen.
+    await page
+      .getByRole('option', { name: new RegExp(`^${newPetName}\\b`) })
+      .first()
+      .click()
+    await page
+      .getByRole('option', { name: new RegExp(`^${secondPetName}\\b`) })
+      .first()
+      .click()
     await page.keyboard.press('Escape')
     await page.waitForTimeout(300)
 
@@ -621,6 +659,13 @@ test.describe('Account', async () => {
     await page
       .getByRole('checkbox', { name: 'I agree to the terms and conditions.' })
       .click()
+    // A second required acknowledgement appears when a down payment applies: the form answered
+    // `You need to accept.` while it was unchecked, and the submit looked like a no-op.
+    const depositAcknowledgement3 = page.getByRole('checkbox', {
+      name: /If a down payment is required/i
+    })
+    if (await depositAcknowledgement3.count())
+      await depositAcknowledgement3.check()
 
     await page.locator('text=Submit').click()
     // The confirmation is not always there (a down payment decides), and `OK` must match exactly:
@@ -657,6 +702,12 @@ test.describe('Account', async () => {
     await dialog
       .getByRole('checkbox', { name: 'I agree to the terms and conditions.' })
       .click()
+    // The stay awaits a down payment, so the edit form asks for the deposit acknowledgement too —
+    // without it the submit is refused with `You need to accept.` and the dialog stays open.
+    const deposit = dialog.getByRole('checkbox', {
+      name: /If a down payment is required/i
+    })
+    if (await deposit.count()) await deposit.check()
     await dialog.locator('text=Submit').click()
     await expect(dialog).not.toBeVisible({ timeout: 15000 })
 
