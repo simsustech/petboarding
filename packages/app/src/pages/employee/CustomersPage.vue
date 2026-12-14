@@ -497,10 +497,13 @@ const updateDialogRef = ref<typeof ResponsiveDialog>()
 const updateCustomerFormRef = ref<typeof CustomerForm>()
 const openUpdateDialog: InstanceType<
   typeof CustomerCard
->['$props']['onUpdate'] = ({ data }) => {
+>['$props']['onUpdate'] = (payload) => {
+  // Two callers: the card emits `{ data }`, and the header action is a plain click whose argument
+  // is the event (its `data` is undefined). Destructuring the event opened an *empty* form that
+  // then failed its own required fields — the desk's Edit button saved nothing and said nothing.
   updateDialogRef.value?.functions.open()
   nextTick(() => {
-    updateCustomerFormRef.value?.functions.setValue(data)
+    updateCustomerFormRef.value?.functions.setValue(payload?.data ?? data.value)
   })
 }
 

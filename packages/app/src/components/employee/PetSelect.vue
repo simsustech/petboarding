@@ -74,23 +74,41 @@ const {
 
 const options = ref([])
 
-const filterFn = (val, update) => {
-  update(() => {
-    if (val === '') {
+/**
+ * The filter is asynchronous (a search request), so `update` is called **after** the answer:
+ * filling the option list inside the callback that has already resolved left the menu showing a
+ * previous set, and a click on a row of it was swallowed — the labels hub kept the first pet and
+ * silently dropped the second.
+ */
+const filterFn = (val: string, update: (fn: () => void) => void) => {
+  const petOptions = () =>
+    data.value.map((pet) => ({
+      label: `${pet.name} ${pet.lastName} - ${pet.breed} - ${
+        lang.value.pet.genders[pet.gender]
+      }`,
+      value: pet.id,
+      rating: pet.rating,
+      deceased: pet.deceased
+    }))
+
+  if (val === '') {
+    update(() => {
       options.value = []
-    } else {
-      searchPhrase.value = val.toLowerCase()
-      execute().then(() => {
-        options.value = data.value.map((pet) => ({
-          label: `${pet.name} ${pet.lastName} - ${pet.breed} - ${
-            lang.value.pet.genders[pet.gender]
-          }`,
-          value: pet.id,
-          rating: pet.rating,
-          deceased: pet.deceased
-        }))
+    })
+    return
+  }
+
+  searchPhrase.value = val.toLowerCase()
+  execute()
+    .then(() => {
+      update(() => {
+        options.value = petOptions()
       })
-    }
-  })
+    })
+    .catch(() => {
+      update(() => {
+        options.value = []
+      })
+    })
 }
 </script>

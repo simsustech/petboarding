@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 import type { Page } from '@playwright/test'
-import { initializePage, login } from './setup'
+import { initializePage, login, waitForAppReady } from './setup'
 
 /**
  * Regression for the reported production error "done is not a function (in
@@ -22,6 +22,9 @@ test('customer submits daycare dates through the form submit button', async ({
   page.on('pageerror', (error) => pageErrors.push(String(error)))
 
   await page.goto('/account/daycare')
+  // The page is server-rendered, so the button is visible before Vue mounts and a click that lands
+  // first opens nothing (the same hydration race `daycareMonthNavigation` guards).
+  await waitForAppReady(page)
   const fab = page.getByTestId('create-daycare')
   await fab.waitFor({ state: 'visible', timeout: 15000 })
   // The FAB is disabled until the pets query answers — its label then names the
@@ -88,6 +91,7 @@ test('customer submits daycare dates through the form submit button', async ({
 /** Open the customer's "add daycare dates" dialog, pick the pet at `petIndex`, and name it. */
 const openDaycareDialog = async (page: Page, petIndex: number) => {
   await page.goto('/account/daycare')
+  await waitForAppReady(page)
   const fab = page.getByTestId('create-daycare')
   await expect(fab).toBeEnabled({ timeout: 15000 })
   await page

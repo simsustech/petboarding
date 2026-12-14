@@ -151,8 +151,11 @@ test.describe('Employee bookings', () => {
 
     await row.getByText('Services', { exact: true }).first().click()
     // A booking service with no seat price renders `-` (Price.vue), so 15.00 cannot be a stale value.
+    // The row's own test id: the booking header also names the service (`… · Wash pet(s)` is part
+    // of the comment line), so a `.q-item` filtered by text matched the header instead of the
+    // service line and read the stay's total.
     const serviceRow = row
-      .locator('.q-item')
+      .getByTestId('booking-service-row')
       .filter({ hasText: 'Wash pet' })
       .first()
     await expect(serviceRow).toContainText('-')
@@ -214,7 +217,10 @@ test.describe('Employee bookings', () => {
     const reloaded = await openCreatedBooking()
     await reloaded.getByText('Services', { exact: true }).first().click()
     await expect(
-      reloaded.locator('.q-item').filter({ hasText: 'Wash pet' }).first()
+      reloaded
+        .getByTestId('booking-service-row')
+        .filter({ hasText: 'Wash pet' })
+        .first()
     ).toContainText(/15[.,]00/, { timeout: 15000 })
   })
 
@@ -245,8 +251,12 @@ test.describe('Employee bookings', () => {
       .filter({ hasText: comment })
       .first()
     await expect(cancelled).toBeVisible({ timeout: 15000 })
+    // The token follows the clock: `canceled` inside the cancelation period,
+    // `canceledoutsideperiod` outside it (the tier the shop bills).
     await expect(
-      cancelled.getByTestId('booking-item-status-canceled').first()
+      cancelled.locator(
+        '[data-testid="booking-item-status-canceled"], [data-testid="booking-item-status-canceledoutsideperiod"]'
+      )
     ).toBeVisible({ timeout: 15000 })
   })
 })

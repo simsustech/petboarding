@@ -165,8 +165,17 @@ test.describe('Employee', async () => {
     await expect(firstPet).toBeVisible({ timeout: 15000 })
     await firstPet.click()
     await expect(page.locator('.label')).toHaveCount(1, { timeout: 15000 })
+    // The picker's state *is* the route: the page pushes `/labels/pets/<ids>`, and picking again
+    // before that push lands computed the next model from a stale route, so the second pick
+    // replaced the first (one label instead of two).
+    await page.waitForURL(/\/employee\/labels\/pets\/\d+$/, { timeout: 15000 })
 
     await picker.fill('name3')
+    // The picker debounces its filter (`input-debounce="500"`) and answers after the search
+    // request, so between the fill and the answer the menu still shows the *previous* list —
+    // `name3` is in it, and clicking that stale row is what the picker ignores. One option on
+    // screen means the filter for `name3` has answered.
+    await expect(menu.getByRole('option')).toHaveCount(1, { timeout: 15000 })
     const secondPet = menu.getByRole('option', { name: /^name3 / })
     await expect(secondPet).toBeVisible({ timeout: 15000 })
     await secondPet.click()

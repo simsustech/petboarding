@@ -12,7 +12,7 @@
           outlined
           dense
           hide-bottom-space
-          :model-value="selectedPetIds"
+          :model-value="picked"
           multiple
           clearable
           @update:model-value="setParam"
@@ -79,14 +79,40 @@ const route = useRoute()
 const router = useRouter()
 const labelsRef = ref()
 
+/**
+ * The picked pets, kept by the page rather than by the picker.
+ *
+ * The route is the selection (`/employee/labels/pets/2/3`), but a `multiple` picker answers with
+ * its own model, which is empty again after each navigation — so the second pick replaced the
+ * first and the sheet kept one label however many pets a person chose. `picked` follows the route
+ * (initial value, `onBeforeRouteUpdate`, and after `router.push`), and the picker reads it back.
+ */
+const routeIds = () =>
+  Array.isArray(route.params.ids)
+    ? route.params.ids.map((id) => Number(id))
+    : []
+const picked = ref<number[]>(routeIds())
+
 onBeforeRouteUpdate((to) => {
-  if (to.params.ids && Array.isArray(to.params.ids)) {
-    selectedPetIds.value = to.params.ids.map((val) => Number(val))
+  if (Array.isArray(to.params.ids)) {
+    picked.value = to.params.ids.map((val) => Number(val))
+    selectedPetIds.value = picked.value
   }
 })
 
-const setParam = (ids: number) => {
-  router.push({ params: { ids } })
+/**
+ * A picker answer is a change against `picked`: additions are merged in, and an id `picked` holds
+ * that the answer no longer does is the one being removed (the control is `clearable`).
+ */
+const setParam = (ids: number | number[] | null) => {
+  const answered = Array.isArray(ids) ? ids.map(Number) : []
+  const removed = picked.value.filter((id) => !answered.includes(id))
+  const next = removed.length
+    ? picked.value.filter((id) => !removed.includes(id))
+    : [...new Set([...picked.value, ...answered])]
+  picked.value = next
+  selectedPetIds.value = next
+  router.push({ params: { ids: next.length ? next : undefined } })
 }
 
 const {
@@ -96,18 +122,18 @@ const {
   status,
   error
 } = useEmployeeGetPetLabelsQuery()
+// The query is the request; `picked` is the selection. Both follow the route — the query reads its
+// own `ids` ref, so it has to be told as well.
+selectedPetIds.value = picked.value
 // The composable hands back the query's own state, so a failure is readable here rather than silent.
 const failed = computed(() => status.value === 'error')
 const errorMessage = computed(() =>
   error.value instanceof Error ? error.value.message : undefined
 )
-if (Array.isArray(route.params.ids)) {
-  selectedPetIds.value = route.params.ids.map((id) => Number(id))
-}
 
 const printLabels = async () => {
   router.push({
-    path: `/print/pets/${selectedPetIds.value.join('/')}`
+    path: `/print/pets/${picked.value.join('/')}`
   })
   // let html2pdf = (element, opt) => {
   //   //

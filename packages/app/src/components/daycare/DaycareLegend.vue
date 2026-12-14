@@ -8,6 +8,7 @@
       <span
         class="inline-block h-2.5 w-2.5 rounded-[1px]"
         :class="[entry.fill, entry.ink]"
+        :data-testid="`daycare-legend-${entry.status}`"
         aria-hidden="true"
       />
       <span>{{ entry.label }}</span>

@@ -1,6 +1,10 @@
 <template>
   <q-list>
-    <q-item v-for="service in modelValue" :key="service.id">
+    <q-item
+      v-for="service in modelValue"
+      :key="service.id"
+      data-testid="booking-service-row"
+    >
       <q-item-section>
         <q-item-label>
           <price

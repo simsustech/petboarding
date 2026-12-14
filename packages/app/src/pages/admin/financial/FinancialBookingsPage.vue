@@ -231,34 +231,46 @@ const columns: QTableColumn[] = [
     name: 'amountPaid',
     label: lang.value.financial.payment.amountPaid,
     field: (row) => row.invoice,
+    // A booking without an invoice is a row here too (it just has no money yet), and
+    // `val` is `row.invoice`: reading `val.currency` on `null` took the whole page down.
     format: (val) =>
-      formatPrice({
-        currency: val.currency,
-        value: val.amountPaid,
-        locale: $q.lang.isoName
-      })
+      val
+        ? formatPrice({
+            currency: val.currency,
+            value: val.amountPaid,
+            locale: $q.lang.isoName
+          })
+        : '-'
   },
   {
     name: 'amountRefunded',
     label: lang.value.financial.payment.amountRefunded,
     field: (row) => row.invoice,
+    // A booking without an invoice is a row here too (it just has no money yet), and
+    // `val` is `row.invoice`: reading `val.currency` on `null` took the whole page down.
     format: (val) =>
-      formatPrice({
-        currency: val.currency,
-        value: val.amountRefunded,
-        locale: $q.lang.isoName
-      })
+      val
+        ? formatPrice({
+            currency: val.currency,
+            value: val.amountRefunded,
+            locale: $q.lang.isoName
+          })
+        : '-'
   },
   {
     name: 'amountDue',
     label: lang.value.financial.payment.amountDue,
     field: (row) => row.invoice,
+    // A booking without an invoice is a row here too (it just has no money yet), and
+    // `val` is `row.invoice`: reading `val.currency` on `null` took the whole page down.
     format: (val) =>
-      formatPrice({
-        currency: val.currency,
-        value: val.amountDue,
-        locale: $q.lang.isoName
-      })
+      val
+        ? formatPrice({
+            currency: val.currency,
+            value: val.amountDue,
+            locale: $q.lang.isoName
+          })
+        : '-'
   }
 ]
 

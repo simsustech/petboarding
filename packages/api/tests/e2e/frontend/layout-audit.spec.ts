@@ -605,10 +605,13 @@ test('status badges keep their colour in dark mode', async ({ browser }) => {
   await page.waitForTimeout(2500)
   test.skip(await twinRulePresent(page), UPSTREAM_PRESET_SKIP)
 
+  // The legend is five token-painted dots (`DaycareLegend.vue`), not five `q-badge`s: the badge
+  // markup was replaced when the five statuses became theme tokens, so the audit reads the dots
+  // the page actually draws.
   const read = () =>
     page.evaluate(() => {
       const dots = Array.from(
-        document.querySelectorAll('.q-page .q-badge')
+        document.querySelectorAll('[data-testid^="daycare-legend-"]')
       ).slice(0, 5)
       return dots.map((d) => getComputedStyle(d).backgroundColor)
     })
