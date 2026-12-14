@@ -161,6 +161,7 @@
           <booking-costs
             v-if="modelValue.costs"
             :model-value="modelValue.costs"
+            :amount-paid="modelValue.invoice?.amountPaid ?? null"
           />
         </q-list>
       </q-expansion-item>

@@ -190,6 +190,7 @@ export const employeeBookingRoutes = ({
 
         if (id) {
           await cancelBooking({ id }, reason, { allowPastStartDate: true })
+          // A refusal is logged by `syncBookingInvoice`; the cancellation stands either way.
           await syncBookingInvoice({ fastify, bookingId: id })
           return true
         }

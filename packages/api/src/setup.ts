@@ -22,6 +22,7 @@ import {
   CUSTOMER_DAYCARE_SUBSCRIPTION_STATUS
 } from '@petboarding/tools/constants'
 import { createBookingStatus, findBooking } from './repositories/booking.js'
+import { isDownPaymentCovered } from './slimfact/paymentState.js'
 import { registerHealthRoutes } from './routes/health.js'
 import { generateTheme } from 'unocss-preset-quasar/theme'
 
@@ -173,11 +174,11 @@ export default async function (
               if (
                 booking.status?.status === BOOKING_STATUS.AWAITING_DOWNPAYMENT
               ) {
-                if (
-                  invoice.amountPaid &&
-                  invoice.requiredDownPaymentAmount &&
-                  invoice.amountPaid >= invoice.requiredDownPaymentAmount
-                ) {
+                // A webhook states money, so the deposit is read from the invoice's own
+                // `amountPaid`/`amountDue` rather than from truthiness: `amountPaid && …` skipped
+                // a paid booking whose deposit was exactly 0 and could not approve an invoice
+                // whose balance had been settled by a payment it did not name.
+                if (isDownPaymentCovered(invoice)) {
                   await createBookingStatus({
                     booking,
                     petIds: booking.pets.map((pet) => pet.id),

@@ -35,10 +35,14 @@ export const cancelOrphanAndFollowWinner = async ({
   if (!fastify.slimfact) return null
 
   try {
-    await fastify.slimfact.admin.setInvoiceStatus.mutate({
+    const cancelled = await fastify.slimfact.admin.setInvoiceStatus.mutate({
       id: orphan.id,
       status: InvoiceStatus.CANCELED
     })
+    if (!cancelled.success)
+      fastify.log.warn(
+        `${logLabel}: SlimFact refused to cancel orphan bill ${orphan.uuid}: ${cancelled.errorMessage}`
+      )
   } catch (cancelError) {
     fastify.log.warn(
       cancelError,
@@ -226,30 +230,42 @@ export const createOrUpdateSlimfactInvoice = async ({
  * booking's own status keeps every status transition consistent: the invoice
  * always mirrors the costs the booking view shows.
  *
- * Returns the synced invoice, or null when there was nothing to sync or the
- * sync failed (the failure is logged, never thrown).
+ * The answer is a tagged result rather than `Invoice | null`, because "there is nothing to sync"
+ * and "SlimFact refused the write" are different facts: the first is routine, the second means the
+ * invoice no longer matches the costs a person can see. A caller that needs an invoice still reads
+ * `sync === 'written'`; a caller that is only following a status change escalates the failure to a
+ * warning (`null` used to swallow both cases at debug level).
  */
+export type InvoiceSyncResult =
+  | { sync: 'written'; invoice: Invoice }
+  | {
+      sync: 'none'
+      reason: 'not-configured' | 'no-costs' | 'never-invoiced' | 'no-account'
+    }
+  | { sync: 'failed'; errorMessage: string }
+
 export const syncBookingInvoice = async ({
   fastify,
   bookingId
 }: {
   fastify: FastifyInstance
   bookingId: number
-}): Promise<Invoice | null> => {
-  if (!fastify.slimfact) return null
+}): Promise<InvoiceSyncResult> => {
+  if (!fastify.slimfact) return { sync: 'none', reason: 'not-configured' }
 
   const booking = await findBooking({ criteria: { id: bookingId }, fastify })
-  if (!booking?.costs) return null
+  if (!booking?.costs) return { sync: 'none', reason: 'no-costs' }
 
   const wasApproved = booking.statuses?.some(
     (status) =>
       status.status === BOOKING_STATUS.APPROVED ||
       status.status === BOOKING_STATUS.AWAITING_DOWNPAYMENT
   )
-  if (!booking.invoiceUuid && !wasApproved) return null
+  if (!booking.invoiceUuid && !wasApproved)
+    return { sync: 'none', reason: 'never-invoiced' }
 
   const customer = await findCustomer({ criteria: { id: booking.customerId } })
-  if (!customer?.account) return null
+  if (!customer?.account) return { sync: 'none', reason: 'no-account' }
 
   const result = await createOrUpdateSlimfactInvoice({
     fastify,
@@ -257,8 +273,10 @@ export const syncBookingInvoice = async ({
     customer
   })
   if (!result.success) {
-    fastify.log.debug(result.errorMessage)
-    return null
+    fastify.log.warn(
+      `Booking ${bookingId}: invoice sync failed: ${result.errorMessage}`
+    )
+    return { sync: 'failed', errorMessage: result.errorMessage }
   }
-  return result.invoice
+  return { sync: 'written', invoice: result.invoice }
 }

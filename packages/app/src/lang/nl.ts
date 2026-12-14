@@ -13,6 +13,9 @@ const lang: Language = {
   employee: 'Medewerker',
   dayOverview: 'Dag overzicht',
   customers: 'Klanten',
+  customersPage: {
+    title: 'Klanten'
+  },
   labels: 'Labels',
   tbd: 'n.o.t.k.',
   pricesSubjectToChange: 'Prijzen onder voorbehoud.',
@@ -306,7 +309,11 @@ const lang: Language = {
       price: 'Prijs',
       quantity: 'Hoeveelheid',
       discount: 'Korting',
-      total: 'Totaal'
+      total: 'Totaal',
+      subtotal: 'Subtotaal',
+      vat: 'BTW',
+      downPayment: 'Vereist aanbetaling',
+      paid: 'Betaald tot nu toe'
     },
     status: {
       pending: 'Wacht op goedkeuring.',
@@ -358,6 +365,9 @@ const lang: Language = {
       overlapsWithUnavailablePeriod:
         'Reservering overlapt mogelijk met een drukke periode. Let op uw bevestigings email.',
       openInvoice: 'Open rekening of factuur.',
+      invoicePaid: 'Volledig betaald',
+      invoiceOpen: (amount) => `Nog ${amount} te betalen`,
+      invoiceRefund: (amount) => `${amount} terug te betalen`,
       invoiceSynchronized:
         'Kosten van rekening of factuur zijn gesynchroniseerd.',
       submitted:

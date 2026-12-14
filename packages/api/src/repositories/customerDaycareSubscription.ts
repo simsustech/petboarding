@@ -572,11 +572,17 @@ export const createReceiptsForCustomerDaycareSubscriptions = async ({
   for (const customerDaycareSubscription of paidCustomerDaycareSubscriptionsWithBills) {
     const invoiceId = customerDaycareSubscription.invoice?.id
     if (invoiceId) {
-      await fastify.slimfact?.admin.setInvoiceStatus.mutate({
+      const result = await fastify.slimfact?.admin.setInvoiceStatus.mutate({
         id: invoiceId,
         status: InvoiceStatus.RECEIPT
       })
-      console.log(
+      if (result && !result.success) {
+        fastify.log.warn(
+          `Receipt refused for daycare subscription ${customerDaycareSubscription.id}: ${result.errorMessage}`
+        )
+        continue
+      }
+      fastify.log.info(
         `Created receipt for customer daycare subscription ${customerDaycareSubscription.id}`
       )
     }
@@ -594,10 +600,18 @@ export const createReceiptsForCustomerDaycareSubscriptions = async ({
     const customerDaycareSubscriptionInvoiceId =
       customerDaycareSubscription.invoice?.id
     if (customerDaycareSubscriptionInvoiceId) {
-      await fastify.slimfact?.admin.setInvoiceStatus.mutate({
-        id: customerDaycareSubscriptionInvoiceId,
-        status: InvoiceStatus.CANCELED
-      })
+      const cancelResult =
+        await fastify.slimfact?.admin.setInvoiceStatus.mutate({
+          id: customerDaycareSubscriptionInvoiceId,
+          status: InvoiceStatus.CANCELED
+        })
+      if (cancelResult && !cancelResult.success) {
+        // The subscription is canceled here either way; the bill keeps a warning so a person
+        // can settle it by hand.
+        fastify.log.warn(
+          `Cancel refused for daycare subscription bill ${customerDaycareSubscriptionInvoiceId}: ${cancelResult.errorMessage}`
+        )
+      }
     }
     console.log(
       `Canceled customer daycare subscription ${customerDaycareSubscription.id}`

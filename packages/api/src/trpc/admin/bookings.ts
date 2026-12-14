@@ -111,48 +111,35 @@ export const adminBookingRoutes = ({
     )
     .query(async ({ input }) => {
       const { from, until, status, customerId, invoice, pagination } = input
-      const bookings = await findBookings({
+
+      // The invoice filter decides *which bookings belong to this query*, so it has to be resolved
+      // before the page is taken: filtering a page afterwards answered "no results" whenever that
+      // window held none of the matching invoices — an administrator with 20 bookings and a paid
+      // filter saw an empty page (`.pi/evidence/slimfact/shots/admin-financial-bookings-1440.png`).
+      // `getInvoices` is unpaginated here on purpose: the uuid set becomes the WHERE clause below,
+      // and the database pages over it (`total` comes from the window count).
+      let invoiceUuids: string[] | undefined
+      if (invoice && fastify.slimfact) {
+        const bills = await fastify.slimfact.admin.getInvoices.query({
+          statuses: invoice.statuses,
+          paid: invoice.paid,
+          pagination: { limit: 1000, offset: 0, sortBy: 'id', descending: true }
+        })
+        invoiceUuids = (bills ?? []).map((bill) => bill.uuid)
+        if (!invoiceUuids.length) return []
+      }
+
+      return findBookings({
         criteria: {
           from: from ? from : undefined,
           until: until ? until : undefined,
           status,
           customerId: customerId ? customerId : undefined,
-          invoiceUuid: invoice ? '*' : undefined
+          invoiceUuids
         },
         pagination,
         fastify
       })
-
-      if (invoice && fastify.slimfact && bookings?.length) {
-        const bookingBillUuids = bookings
-          .map((booking) => booking.invoiceUuid)
-          .filter((uuid): uuid is string => !!uuid)
-        const bills = await fastify.slimfact.admin.getInvoices.query({
-          uuids: bookingBillUuids,
-          statuses: invoice.statuses,
-          paid: invoice.paid
-        })
-
-        const billUuids = bills?.map((bill) => bill.uuid)
-
-        return bookings.filter(
-          (booking) =>
-            !!booking.invoiceUuid && billUuids?.includes(booking.invoiceUuid)
-        )
-        // return findBookings({
-        //   criteria: {
-        //     ids: bookings
-        //       .filter(
-        //         (booking) =>
-        //           booking.invoiceUuid &&
-        //           unpaidBillUuids?.includes(booking.invoiceUuid)
-        //       )
-        //       .map((booking) => booking.id)
-        //   },
-        //   fastify
-        // })
-      }
-      return bookings
     }),
   getBookingEmail: procedure
     .input(
@@ -253,7 +240,9 @@ export const adminBookingRoutes = ({
               petIds: booking.pets.map((pet) => pet.id)
             })
 
-            const invoice = await syncBookingInvoice({ fastify, bookingId: id })
+            const synced = await syncBookingInvoice({ fastify, bookingId: id })
+            const invoice =
+              synced.sync === 'written' ? synced.invoice : undefined
             if (invoice) {
               invoiceUrl = `https://${config.slimfactHost}/invoice/${invoice.uuid}`
             } else {
@@ -315,6 +304,9 @@ export const adminBookingRoutes = ({
           status: BOOKING_STATUS.REJECTED,
           petIds: booking.pets.map((pet) => pet.id)
         })
+        // The transition above already happened, so an invoice that refused the write must not
+        // undo it: `syncBookingInvoice` warns with the booking id and the reason, and the row keeps
+        // the status a person chose (`sync === 'none'` covers the routine "never invoiced").
         await syncBookingInvoice({ fastify, bookingId: id })
         if (booking?.customerId) {
           const customer = await findCustomer({
@@ -361,6 +353,9 @@ export const adminBookingRoutes = ({
           status: BOOKING_STATUS.STANDBY,
           petIds: booking.pets.map((pet) => pet.id)
         })
+        // The transition above already happened, so an invoice that refused the write must not
+        // undo it: `syncBookingInvoice` warns with the booking id and the reason, and the row keeps
+        // the status a person chose (`sync === 'none'` covers the routine "never invoiced").
         await syncBookingInvoice({ fastify, bookingId: id })
         if (booking?.customerId) {
           const customer = await findCustomer({
@@ -528,6 +523,9 @@ export const adminBookingRoutes = ({
         allowPastStartDate: true
       })
       if (success) {
+        // The transition above already happened, so an invoice that refused the write must not
+        // undo it: `syncBookingInvoice` warns with the booking id and the reason, and the row keeps
+        // the status a person chose (`sync === 'none'` covers the routine "never invoiced").
         await syncBookingInvoice({ fastify, bookingId: id })
         return true
       }

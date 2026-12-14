@@ -169,6 +169,7 @@ export const userBookingRoutes = ({
           })
           if (booking) {
             if (fastify) {
+              // A refusal is logged by `syncBookingInvoice`; the cancellation stands either way.
               await syncBookingInvoice({ fastify, bookingId: id })
             }
             if (fastify?.mailer) {

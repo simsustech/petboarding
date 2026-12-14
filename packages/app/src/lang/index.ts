@@ -11,6 +11,9 @@ export interface Language {
   employee: string
   dayOverview: string
   customers: string
+  customersPage: {
+    title: string
+  }
   labels: string
   tbd: string
   pricesSubjectToChange: string
@@ -265,6 +268,10 @@ export interface Language {
       quantity: string
       discount: string
       total: string
+      subtotal: string
+      vat: string
+      downPayment: string
+      paid: string
     }
     status: {
       pending: string
@@ -308,6 +315,9 @@ export interface Language {
       noUpcomingBookings: string
       overlapsWithUnavailablePeriod: string
       openInvoice: string
+      invoicePaid: string
+      invoiceOpen: (amount: string) => string
+      invoiceRefund: (amount: string) => string
       invoiceSynchronized: string
       submitted: string
       skipDownPayment: string

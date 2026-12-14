@@ -39,22 +39,31 @@ afterAll(async () => {
 })
 
 describe('employee.getPets pages the index', () => {
-  it('returns pets without being given any ids, and honours the page size', async () => {
+  it('pages the same index the users see, without repeating or dropping a row', async () => {
     await seedPetNamed('Floortest Alpha')
     await seedPetNamed('Floortest Beta')
 
+    // The index is ordered by `deceased, name` (repositories/pet.ts), so a page is a slice of the
+    // whole list and not "the rows this test just made": asserting the seeded rows come first
+    // asserted an order the procedure does not have.
+    const all = await caller.getPets({ limit: 200, offset: 0 })
+    expect(all.some((pet) => pet.name.includes(SEED_PREFIX))).toBe(true)
+
     const one = await caller.getPets({ limit: 1, offset: 0 })
     expect(one.length).toBe(1)
-    expect(one[0].name).toContain(SEED_PREFIX)
+    expect(one[0].id).toBe(all[0].id)
 
-    const both = await caller.getPets({ limit: 2, offset: 0 })
-    expect(both.length).toBe(2)
-    // Newest first, and no row repeated across the page boundary.
-    expect(both.map((pet) => pet.id)).toEqual(
-      [...both.map((pet) => pet.id)].sort((a, b) => b - a)
+    const firstPage = await caller.getPets({ limit: 2, offset: 0 })
+    const secondPage = await caller.getPets({ limit: 2, offset: 2 })
+    expect(firstPage.map((pet) => pet.id)).toEqual(
+      all.slice(0, 2).map((pet) => pet.id)
     )
-    const second = await caller.getPets({ limit: 2, offset: 2 })
-    expect(second.map((pet) => pet.id)).not.toContain(both[0].id)
+    expect(secondPage.map((pet) => pet.id)).toEqual(
+      all.slice(2, 4).map((pet) => pet.id)
+    )
+    // A page boundary that repeats a row is the defect this test exists for.
+    expect(secondPage.map((pet) => pet.id)).not.toContain(firstPage[0].id)
+    expect(await caller.getPets({ limit: 2, offset: 2 })).toEqual(secondPage)
   })
 })
 

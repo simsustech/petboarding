@@ -13,6 +13,9 @@ const lang: Language = {
   employee: 'Employee',
   dayOverview: 'Day overview',
   customers: 'Customers',
+  customersPage: {
+    title: 'Customers'
+  },
   labels: 'Labels',
   tbd: 'TBD',
   pricesSubjectToChange: 'Prices subject to change.',
@@ -306,7 +309,11 @@ const lang: Language = {
       price: 'Price',
       quantity: 'Quantity',
       discount: 'Discount',
-      total: 'Total'
+      total: 'Total',
+      subtotal: 'Subtotal',
+      vat: 'VAT',
+      downPayment: 'Down payment required',
+      paid: 'Paid so far'
     },
     status: {
       pending: 'Pending',
@@ -356,6 +363,9 @@ const lang: Language = {
       overlapsWithUnavailablePeriod:
         'Booking possibly overlaps with a busy period. Please check your confirmation email.',
       openInvoice: 'Open bill or invoice.',
+      invoicePaid: 'Paid in full',
+      invoiceOpen: (amount) => `${amount} still due`,
+      invoiceRefund: (amount) => `${amount} to refund`,
       invoiceSynchronized: 'Costs of bill or invoice have been synchronized.',
       submitted:
         'Your booking has been submitted. You will receive an confirmation by email. If a down payment is required, please follow the instructions in the email.',

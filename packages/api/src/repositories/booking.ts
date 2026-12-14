@@ -49,6 +49,7 @@ import {
   type Invoice
 } from '@modular-api/fastify-checkout'
 import { InvoiceStatus } from '@modular-api/fastify-checkout/types'
+import { isDownPaymentCovered } from '../slimfact/paymentState.js'
 import type { FastifyInstance } from 'fastify'
 import { bookingEmailTemplates } from '../templates/email/bookings/index.js'
 import { compileEmail } from '../trpc/admin/bookings.js'
@@ -630,6 +631,7 @@ function find({
     ids?: number[]
     from?: string
     until?: string
+    invoiceUuids?: string[]
   }
   select?: (keyof Booking)[]
   pagination?: {
@@ -720,6 +722,17 @@ function find({
     } else {
       query = query.where('invoiceUuid', '=', criteria.invoiceUuid)
     }
+  }
+
+  // A set of invoices is a filter on the row set, not on the page: the admin financial view asks
+  // for "bookings whose invoice is paid", and an empty set has to answer no rows rather than no
+  // filter (`in [null]` keeps that true without a special case at the call site).
+  if (criteria.invoiceUuids) {
+    query = query.where(
+      'invoiceUuid',
+      'in',
+      criteria.invoiceUuids.length ? criteria.invoiceUuids : [null]
+    )
   }
 
   if (pagination) {
@@ -1320,10 +1333,11 @@ export async function checkDownPayments({
   }
   for (const booking of bookings) {
     const invoice = await getBookingInvoice({ booking, fastify })
+    // The arrival date is the hard rule; the money is the soft one. `isDownPaymentCovered` reads
+    // SlimFact's `amountPaid`/`amountDue`, which only reach the proxy because it asks for them —
+    // and treats a missing balance as unknown, never as paid.
     if (
-      (typeof invoice?.amountPaid === 'number' &&
-        typeof invoice?.requiredDownPaymentAmount === 'number' &&
-        invoice.amountPaid >= invoice.requiredDownPaymentAmount) ||
+      isDownPaymentCovered(invoice) ||
       booking.startDate <= new Date().toISOString()
     ) {
       createBookingStatus({
@@ -1547,11 +1561,20 @@ export const createReceiptsForBookings = async ({
   for (const booking of pastBookingsWithBills) {
     const invoiceId = booking.invoice?.id
     if (invoiceId) {
-      await fastify.slimfact?.admin.setInvoiceStatus.mutate({
+      // A refusal is an answer, not a throw: `setInvoiceStatus` resolves
+      // `{ success: false, errorMessage }` (an unpaid bill cannot become a receipt), so the
+      // receipt line is only written when the bill actually became one.
+      const result = await fastify.slimfact?.admin.setInvoiceStatus.mutate({
         id: invoiceId,
         status: InvoiceStatus.RECEIPT
       })
-      console.log(`Created receipt for booking: ${booking.id}`)
+      if (result && !result.success) {
+        fastify.log.warn(
+          `Receipt refused for booking ${booking.id}: ${result.errorMessage}`
+        )
+        continue
+      }
+      fastify.log.info(`Created receipt for booking: ${booking.id}`)
     }
   }
 }

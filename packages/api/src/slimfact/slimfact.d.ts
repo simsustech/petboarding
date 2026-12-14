@@ -1145,7 +1145,15 @@ export declare const createRouter: (
             id: number
             status: import('@modular-api/fastify-checkout').InvoiceStatus
           }
-          output: void
+          output:
+            | {
+                success: true
+                updatedInvoice: import('@modular-api/fastify-checkout').Invoice
+              }
+            | {
+                success: false
+                errorMessage: string
+              }
         }>
         refundInvoice: import('@trpc/server').TRPCMutationProcedure<{
           input: {
