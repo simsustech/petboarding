@@ -3,6 +3,8 @@
  */
 import { test, expect } from '@playwright/test'
 import type { Browser, Page } from '@playwright/test'
+import { openLogin } from './auth-state'
+import { waitForAppReady } from './setup'
 
 // SlimFact not available in CI
 test.skip(!!process.env.CI, 'Requires SlimFact service')
@@ -17,11 +19,16 @@ const PETBOARDING_ADMIN_EMAIL = 'admin@petboarding.app'
 const PETBOARDING_ADMIN_PASSWORD = 'qjiNWdT8L'
 
 async function login(browser: Browser): Promise<Page> {
-  const c = await browser.newContext({ ignoreHTTPSErrors: true })
+  const c = await browser.newContext({
+    ignoreHTTPSErrors: true,
+    serviceWorkers: 'block'
+  })
   const p = await c.newPage()
   await p.goto(PETBOARDING_URL)
-  await p.click('text=Login')
-  await p.waitForLoadState('networkidle')
+  await waitForAppReady(p)
+  // The entry calls the OIDC client, which exists only after the app mounts: one click before that
+  // is a silent no-op and the page never leaves  (measured: three legs failed exactly there).
+  await openLogin(p)
   await expect(p).toHaveURL(/.*login/)
   await p.locator('text="Email"').fill(PETBOARDING_ADMIN_EMAIL)
   await p.locator('text="Password"').fill(PETBOARDING_ADMIN_PASSWORD)
@@ -167,13 +174,16 @@ test.describe('Daycare subscription double-submit race', () => {
     test.skip(!!process.env.CI, 'Requires SlimFact service')
     test.setTimeout(180000)
     const BASE = process.env.PETBOARDING_E2E_BASE_URL ?? PETBOARDING_URL
-    const c = await browser.newContext({ ignoreHTTPSErrors: true })
+    const c = await browser.newContext({
+      ignoreHTTPSErrors: true,
+      serviceWorkers: 'block'
+    })
     const p = await c.newPage()
     // test1@petboarding.app (account 1) has both admin role AND a customer
     // record — required by createCustomerDaycareSubscription.
     await p.goto(BASE)
-    await p.click('text=Login')
-    await p.waitForLoadState('networkidle')
+    await waitForAppReady(p)
+    await openLogin(p)
     await expect(p).toHaveURL(/.*login/)
     await p.locator('text="Email"').fill('test1@petboarding.app')
     await p.locator('text="Password"').fill('qjiNWdT8L')
