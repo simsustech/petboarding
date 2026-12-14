@@ -185,6 +185,12 @@ export interface Props {
   maxNumberOfSelectedDates?: number
   currentDaycareDates?: DaycareDate[]
   allowPastDates?: boolean
+  /**
+   * The day the month view opens on (an ISO date). A board that only offers `Previous`/`Next` makes
+   * a date thirty months back a thirty-click journey, and no link can open it — so the day is a
+   * prop, and `/admin/daycare/:date?` passes it.
+   */
+  initialDate?: string | null
 }
 const configuration = useConfiguration()
 const props = defineProps<Props>()
@@ -215,15 +221,25 @@ const lang = useLang()
 const $q = useQuasar()
 
 const calendarRef = ref<QCalendarMonthInstance>()
-const selectedDate = ref(today())
 const {
   events,
   selectedDates,
   disabledWeekdays,
   maxNumberOfSelectedDates,
   currentDaycareDates,
-  allowPastDates
+  allowPastDates,
+  initialDate
 } = toRefs(props)
+
+/**
+ * The day the month opens on, as the `YYYY-MM-DD` string QCalendar's model is: the prop's value
+ * when the URL named one, today otherwise.
+ */
+const dateFrom = (value?: string | null) =>
+  typeof value === 'string' && /^\d{4}-\d{2}-\d{2}/.test(value)
+    ? value.slice(0, 10)
+    : today()
+const selectedDate = ref(dateFrom(initialDate?.value))
 const weekdays = ref(
   [1, 2, 3, 4, 5, 6, 0].filter((day) => !disabledWeekdays?.value?.includes(day))
 )

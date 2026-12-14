@@ -37,6 +37,7 @@
       </div>
       <div class="px-3 pb-3">
         <daycare-calendar-month
+          :initial-date="route.params.date ?? null"
           :events="events"
           :selected-events="selectedEventIds"
           @click:event="onClickEvent"
@@ -116,7 +117,7 @@ import SectionBand from '../../components/shell/SectionBand.vue'
 import { DAYCARE_DATE_COLORS, DAYCARE_DATE_ICONS } from '../../configuration.js'
 import DaycareStatusSelect from '../../components/daycare/DaycareStatusSelect.vue'
 import type { QCalendarEvent } from '../../components/daycare/DaycareCalendarMonth.vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import DaycareLegend from '../../components/daycare/DaycareLegend.vue'
 import type { Customer } from '@petboarding/api/zod'
 import { DAYCARE_DATE_STATUS } from '@petboarding/tools/constants'
@@ -171,6 +172,7 @@ const { mutateAsync: standbyDaycareDatesMutation } =
   useAdminStandbyDaycareDateMutation()
 
 const $q = useQuasar()
+const route = useRoute()
 const lang = useLang()
 
 const showLastNames = ref(false)

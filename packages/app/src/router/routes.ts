@@ -113,7 +113,7 @@ const routes: RouteRecordRaw[] = [
             component: () => import('../pages/admin/BookingsPage.vue')
           },
           {
-            path: 'daycare',
+            path: 'daycare/:date?',
             meta: { lang: 'daycare', pageHeader: true },
             component: () => import('../pages/admin/DaycarePage.vue')
           },
