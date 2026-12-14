@@ -365,6 +365,15 @@ change password, sign out) with one band that opens `/account`.
   (badge plus overline label) that makes the colour dictionary visible.
 - **Month calendar:** day buttons on the 3px corner, today's ring in `primary`, booked days filled by status, adjacent-month days dimmed, a
   period title between `‹`/`›` month destinations.
+- **Invoice control** (`InvoiceButton`): one 44px control per booking row, and its state *is* the money — green "Paid in full", orange with
+  the balance still due ("€240.00 still due"), the rejected ink for a refund ("€120.00 to refund"), grey when the balance is unknown. The
+  amount is in the accessible name, because a coloured icon is not a sentence. No check-and-exclamation pair stacked behind absolute
+  positioning, and no duplicate "sync" button beside it.
+- **Costs panel** (`BookingCosts`): the lines are the working, the panel is the answer — subtotal, VAT per rate, total, the required down
+  payment and what has been paid so far, in the deployment's currency and locale. A missing amount is `-`, never `€NaN` or a fake `€0.00`.
+- **A refusal is a sentence, not a 500.** A shop rule the person met ("You cannot cancel dates in the past.") arrives as
+  `PRECONDITION_FAILED` with the rule's own words, the client's error notice repeats that sentence, and the page does not add a second
+  "something failed" toast to the same event.
 
 ## Page grammar
 
@@ -410,6 +419,9 @@ every other route keeps the shell's `sr-only` heading (`MainLayout`), so the cou
   the five foreground glyphs, merged over `/configuration`'s `THEME_COLORS` in `App.vue` and written by `setThemeColors`. The ink is
   `--q-on-surface` and is not stored there.
 - `src/navigation/destinations.ts` is the single source for the rail and the phone bar: group, order and roles per destination, with `manager` and `intern` mapped onto the employee set for navigation only.
+- A new stay starts **today** at the earliest (`BookingForm.earliestSelectable`); a stay that has already started keeps its own start in
+  range for an edit, and staff may reach 14 days back. A stay that starts today is still cancellable — the room is occupied from the start
+  time, not from midnight.
 - The compatibility scale lives in `KennelPickerDialog.tintForRating`; `PET_ALERT_CONDITIONS` in `packages/tools` is the closed enum behind every alert token. English and Dutch ship equally: every string, date format and flow exists in both.
 
 ## Do's and Don'ts
