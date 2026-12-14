@@ -175,6 +175,7 @@ import { useLang } from '../../../lang/index.js'
 import { announce } from '../../../announce.js'
 import { extend } from 'quasar'
 import { useConfiguration } from '../../../configuration.js'
+import { isTRPCClientError } from '../../../trpc.js'
 import { useRouter } from 'vue-router'
 import { BOOKING_STATUS } from '@petboarding/tools/constants'
 import { useQuasar } from 'quasar'
@@ -368,14 +369,22 @@ const cancelBooking: InstanceType<
         reason
       })
 
+      // The cancellation is the outcome; the refetch is a courtesy. Telling the customer "nothing
+      // was changed" because the list behind the dialog answered slowly is a lie about their stay.
       done()
-      await execute()
       announce(lang.value.listPages.cancelledBooking)
       $q.notify({
         type: 'positive',
         message: lang.value.listPages.cancelledBooking
       })
+      await execute().catch(() => undefined)
     } catch (e) {
+      // A refusal arrives as `PRECONDITION_FAILED` with the shop's sentence, and the client's own
+      // error handler has already shown it: a second "Cancelling failed" toast would say the
+      // opposite of what the first one explained.
+      if (isTRPCClientError(e) && e.data?.code === 'PRECONDITION_FAILED') {
+        return
+      }
       $q.notify({
         type: 'negative',
         message: lang.value.listPages.cancelFailed

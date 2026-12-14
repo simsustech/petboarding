@@ -25,7 +25,7 @@ export interface Props {
   modelValue?: string | number
   required?: boolean
   label: string
-  date: string
+  date?: string | null
   type?: OPENING_TIME_TYPE
 }
 const props = defineProps<Props>()

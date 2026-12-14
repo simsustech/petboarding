@@ -5,6 +5,7 @@ import * as z from 'zod'
 import type { FastifyInstance } from 'fastify'
 import {
   cancelBooking,
+  BookingRefusalError,
   createBooking,
   findBooking,
   findBookings,
@@ -155,13 +156,24 @@ export const userBookingRoutes = ({
         })
 
         if (customer?.id) {
-          await cancelBooking(
-            {
-              id,
-              customerId: customer.id
-            },
-            reason
-          )
+          try {
+            await cancelBooking(
+              {
+                id,
+                customerId: customer.id
+              },
+              reason
+            )
+          } catch (e) {
+            // The shop's rule, stated: a past stay and a rejected booking are answers, not server
+            // failures, and the toast repeats the sentence the repository wrote.
+            if (e instanceof BookingRefusalError)
+              throw new TRPCError({
+                code: 'PRECONDITION_FAILED',
+                message: e.message
+              })
+            throw e
+          }
           const booking = await findBooking({
             criteria: {
               id

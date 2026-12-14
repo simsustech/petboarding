@@ -5,6 +5,7 @@ import { booking, BOOKING_STATUS, bookingService } from '../../zod/booking.js'
 import type { FastifyInstance } from 'fastify'
 import {
   cancelBooking,
+  BookingRefusalError,
   createBooking,
   findBooking,
   findBookings,
@@ -189,7 +190,16 @@ export const employeeBookingRoutes = ({
         const { id, reason } = input
 
         if (id) {
-          await cancelBooking({ id }, reason, { allowPastStartDate: true })
+          try {
+            await cancelBooking({ id }, reason, { allowPastStartDate: true })
+          } catch (e) {
+            if (e instanceof BookingRefusalError)
+              throw new TRPCError({
+                code: 'PRECONDITION_FAILED',
+                message: e.message
+              })
+            throw e
+          }
           // A refusal is logged by `syncBookingInvoice`; the cancellation stands either way.
           await syncBookingInvoice({ fastify, bookingId: id })
           return true

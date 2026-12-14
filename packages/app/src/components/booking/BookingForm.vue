@@ -210,21 +210,33 @@ const dateRange = ref({
 const termsAndConditions = ref(false)
 const approvedAfterDownPayment = ref(false)
 
+/**
+ * The earliest day a stay may start, as the string QDate compares against (`YYYY/MM/DD`).
+ *
+ * A new booking starts **today** at the earliest. The old rule subtracted two days whenever
+ * `allowPastDates` was off, so a customer could book a stay that had already begun — the API
+ * accepted it and only the cancel refused it later ("You cannot cancel dates in the past.").
+ * Editing a booking that already started keeps its own start day in range (the staff dialog passes
+ * `allowPastDates`), and staff may reach 14 days back to repair a stay.
+ */
+const earliestSelectable = computed(() => {
+  const today = new Date().toISOString().slice(0, 10)
+  if (initialStartDate.value && initialStartDate.value < today)
+    return dateUtil.formatDate(
+      dateUtil.extractDate(initialStartDate.value, 'YYYY-MM-DD'),
+      'YYYY/MM/DD'
+    )
+  if (allowPastDates?.value)
+    return dateUtil.formatDate(
+      dateUtil.subtractFromDate(new Date(), { days: 14 }),
+      'YYYY/MM/DD'
+    )
+  return dateUtil.formatDate(new Date(), 'YYYY/MM/DD')
+})
+
 const limitDateOptionsFn = (date: string) => {
   return (
-    date >
-      dateUtil.formatDate(
-        dateUtil.subtractFromDate(
-          initialStartDate.value &&
-            initialStartDate.value < new Date().toISOString().slice(0, 10)
-            ? dateUtil.extractDate(initialStartDate.value, 'YYYY-MM-DD')
-            : new Date(),
-          {
-            days: allowPastDates?.value ? 14 : 2
-          }
-        ),
-        'YYYY/MM/DD'
-      ) &&
+    date >= earliestSelectable.value &&
     date <
       dateUtil.formatDate(
         dateUtil.addToDate(new Date(), { days: 366 }),

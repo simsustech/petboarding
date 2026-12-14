@@ -1165,7 +1165,12 @@ export async function updateBooking(
  * `allowPastStartDate` permits cancelling a stay that already started (staff
  * no-shows, an expired down payment). It does not change how the cancelation is
  * billed or recorded.
+ *
+ * A refusal (`BookingRefusalError`) is the shop's rule speaking, not a crash: the routes turn it
+ * into `PRECONDITION_FAILED` with the sentence, so the customer reads "You cannot cancel dates in
+ * the past." instead of "Something went wrong…" on a bare 500.
  */
+export class BookingRefusalError extends Error {}
 export async function cancelBooking(
   criteria: Partial<Booking>,
   reason: string,
@@ -1177,16 +1182,20 @@ export async function cancelBooking(
     until: booking?.endDate
   })
 
+  // A stay that starts *today* has not begun: the room is occupied from the start time, and the
+  // customer can still change their mind in the morning. Only a start date that has passed is
+  // untouchable — `<=` refused today's arrivals too, which is the case the account's own spec
+  // books when its calendar opens on the current day.
   if (
     booking?.startDate &&
-    booking.startDate <= new Date().toISOString().slice(0, 10) &&
+    booking.startDate < new Date().toISOString().slice(0, 10) &&
     !options?.allowPastStartDate
   ) {
-    throw new Error('You cannot cancel dates in the past.')
+    throw new BookingRefusalError('You cannot cancel dates in the past.')
   }
 
   if (booking?.status?.status === BOOKING_STATUS.REJECTED) {
-    throw new Error('You cannot cancel rejected bookings.')
+    throw new BookingRefusalError('You cannot cancel rejected bookings.')
   }
 
   if (booking) {

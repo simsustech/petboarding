@@ -494,8 +494,13 @@ test.describe('Account', async () => {
     // Pick a range as: click a day, advance a month, click the end. Gate on the day cell
     // (not the month label, which re-renders first) so the second click lands in the new
     // month — otherwise from===to, the range resets, and the time selects stay disabled.
-    const dayCell = page.locator('.q-date__calendar-item--in').first()
-    const dayCellLabel = dayCell.locator('button')
+    // The first *enabled* cell: QDate still draws the past days of this month, and the form refuses
+    // them (`earliestSelectable` in BookingForm.vue) — clicking one used to book a stay that had
+    // already started, which the API accepted and the cancel then refused.
+    const dayCell = page
+      .locator('.q-date__calendar-item--in .q-btn:not([disabled])')
+      .first()
+    const dayCellLabel = dayCell
     await dayCell.click()
     const startCellLabel = await dayCellLabel.getAttribute('aria-label')
     await page
@@ -586,8 +591,12 @@ test.describe('Account', async () => {
     await page.getByTestId('create-booking').waitFor()
     await page.getByTestId('create-booking').click()
 
-    const dayCell = page.locator('.q-date__calendar-item--in').first()
-    const dayCellLabel = dayCell.locator('button')
+    // The same rule as the leg above: the picker refuses days before today, so this reads the
+    // first day it actually offers instead of the first cell QDate drew.
+    const dayCell = page
+      .locator('.q-date__calendar-item--in .q-btn:not([disabled])')
+      .first()
+    const dayCellLabel = dayCell
     await dayCell.click()
     const startCellLabel = await dayCellLabel.getAttribute('aria-label')
     await page
@@ -702,8 +711,14 @@ test.describe('Account', async () => {
       .filter({ hasText: newPetName })
       .filter({ hasText: secondPetName })
       .first()
+    // The token depends on the clock, not on the click: a stay cancelled inside the cancelation
+    // period reads `canceled`, one cancelled outside it reads `canceledoutsideperiod` (a tier the
+    // shop bills). The assertion is the *state* — a cancellation the row now carries.
     await expect(
-      cancelled.getByTestId('booking-item-status-canceled')
+      cancelled.locator(
+        '[data-testid="booking-item-status-canceled"], [data-testid="booking-item-status-canceledoutsideperiod"]'
+      )
     ).toBeVisible({ timeout: 15000 })
+    await expect(cancelled).toContainText('Canceled')
   })
 })

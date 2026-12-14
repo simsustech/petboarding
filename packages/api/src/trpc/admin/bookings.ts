@@ -12,6 +12,7 @@ import {
   getBookingsCount,
   updateBookingService,
   cancelBooking,
+  BookingRefusalError,
   updateBooking
 } from '../../repositories/booking.js'
 import type { ParsedBooking } from '../../repositories/booking.js'
@@ -519,9 +520,19 @@ export const adminBookingRoutes = ({
     )
     .mutation(async ({ input }) => {
       const { id } = input
-      const success = await cancelBooking({ id }, '', {
-        allowPastStartDate: true
-      })
+      let success: unknown
+      try {
+        success = await cancelBooking({ id }, '', {
+          allowPastStartDate: true
+        })
+      } catch (e) {
+        if (e instanceof BookingRefusalError)
+          throw new TRPCError({
+            code: 'PRECONDITION_FAILED',
+            message: e.message
+          })
+        throw e
+      }
       if (success) {
         // The transition above already happened, so an invoice that refused the write must not
         // undo it: `syncBookingInvoice` warns with the booking id and the reason, and the row keeps
