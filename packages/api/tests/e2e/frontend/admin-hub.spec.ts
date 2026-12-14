@@ -106,7 +106,14 @@ test.describe('Back office hub', () => {
   })
 
   test('signing out ends the session the page shows', async ({ browser }) => {
-    const page = await initializeAndLogin({ browser, ...ADMIN })
+    // A session that exists to be ended (`sign-out@petboarding.app`): signing out invalidates the
+    // token behind the replayed state, and doing it to an account other legs replay made 36 later
+    // legs of this shard answer 401.
+    const page = await initializeAndLogin({
+      browser,
+      email: 'sign-out@petboarding.app',
+      password: 'qjiNWdT8L'
+    })
     await page.goto('/user')
     await page.waitForLoadState('networkidle')
 

@@ -34,7 +34,10 @@ export const E2E_ROLES = [
   // just registered and owns nothing (the first-run journey).
   'test2@petboarding.app',
   'new-customer@petboarding.app',
-  'first-run-b@petboarding.app'
+  'first-run-b@petboarding.app',
+  // A session that exists to be ended: the sign-out leg consumes this one, so no other spec's
+  // replayed state is invalidated by it.
+  'sign-out@petboarding.app'
 ]
 
 interface AuthCookie {

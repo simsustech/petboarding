@@ -1072,6 +1072,28 @@ kan annuleringskosten factureren in de gevallen die de klant publiceert.`
       password: await hashPassword('qjiNWdT8L')
     })
     .execute()
+
+  // A session that exists to be ended. The sign-out leg must not consume the cached session of an
+  // account another spec replays: signing out invalidates that session's token, and every later
+  // test in the run then answers 401 (measured: 36 legs of the frontend shard after the sign-out
+  // leg ran). This account is used by nothing else.
+  const [signOutAccount] = await db
+    .insertInto('accounts')
+    .values({
+      email: 'sign-out@petboarding.app',
+      roles: `["customer"]`
+    })
+    .returning('id')
+    .execute()
+
+  await db
+    .insertInto('authenticationMethods')
+    .values({
+      accountId: signOutAccount.id,
+      provider: 'native',
+      password: await hashPassword('qjiNWdT8L')
+    })
+    .execute()
 }
 
 seed()

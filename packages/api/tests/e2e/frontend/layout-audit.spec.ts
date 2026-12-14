@@ -110,7 +110,9 @@ test('the booking date range and its duration are reachable at 375px', async ({
     ).find((el) => {
       const text = (el.textContent ?? '').trim()
       return (
-        /^\d+\s+(days|dagen)$/.test(text) && (el as HTMLElement).clientWidth > 0
+        // The count is fractional for most stays ("18.5 days"), and the row states it either way.
+        /^\d+(?:[.,]\d+)?\s+(days|dagen)$/.test(text) &&
+        (el as HTMLElement).clientWidth > 0
       )
     }) as HTMLElement | undefined
     const row = duration?.closest('.q-item') as HTMLElement | null
