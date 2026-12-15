@@ -20,13 +20,14 @@ export LINKED_UNOCSS_PRESET_QUASAR_PATH="${LINKED_UNOCSS_PRESET_QUASAR_PATH:-$HO
 # *before* the server answers, so every shard then reports connection refusals that look like product
 # errors. Repair the one that is ours to repair, and refuse loudly for the one that needs a decision.
 APP_LINK="$ROOT/packages/api/node_modules/@petboarding/app"
-if [ -e "$APP_LINK" ] && [ ! -L "$APP_LINK" ]; then
-	echo "wiring: @petboarding/app resolves to a pnpm copy with no devDependencies (vitrify missing)" >&2
-	echo "wiring: run  rm -f $APP_LINK && ln -s ../../../app $APP_LINK" >&2
-	exit 1
-fi
-if [ ! -e "$APP_LINK" ]; then
-	mkdir -p "$(dirname "$APP_LINK")" && ln -s ../../../app "$APP_LINK"
+# The target matters, not the presence: pnpm's `file:` copy also exists, and it is the one whose
+# node_modules has no devDependencies — a link *into* it looks exactly like a working link until the
+# entry cannot import `vitrify` (measured twice in one session).
+if [ "$(readlink -f "$APP_LINK" 2>/dev/null)" != "$ROOT/packages/app" ]; then
+	echo "wiring: @petboarding/app points at $(readlink -f "$APP_LINK" 2>/dev/null || echo nothing); re-linking to the workspace package" >&2
+	rm -rf "$APP_LINK"
+	mkdir -p "$(dirname "$APP_LINK")"
+	ln -s ../../../app "$APP_LINK"
 fi
 if [ ! -e "$ROOT/packages/app/dist/ssr/server/fastify.mjs" ]; then
 	echo "wiring: packages/app is not built; run  pnpm --filter @petboarding/app run build" >&2

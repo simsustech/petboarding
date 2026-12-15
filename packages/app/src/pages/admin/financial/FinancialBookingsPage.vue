@@ -71,9 +71,25 @@
         flat
         :rows="data"
         :columns="columns"
-        row-key="name"
+        row-key="id"
         @request="onRequest"
+        @row-click="(_evt, row) => openBooking(row)"
       >
+        <!-- A list of other people's money is a list you act on: every row opens the booking it
+             states, and the last cell says so with the one word for the consequence. -->
+        <template #body-cell-open="cell">
+          <q-td :props="cell" class="text-right">
+            <q-btn
+              flat
+              dense
+              no-caps
+              data-testid="open-booking"
+              :label="lang.open"
+              :to="`/employee/bookings/${cell.row.id}`"
+              @click.stop
+            />
+          </q-td>
+        </template>
         <template #bottom-row>
           <q-tr>
             <q-td colspan="3" class="text-right">
@@ -130,11 +146,18 @@ import type { Booking } from '@petboarding/api/zod'
 import { DateInput } from '@simsustech/quasar-components/form'
 import CustomerSelect from '../../../components/employee/CustomerSelect.vue'
 import { QTable, type QTableColumn, useQuasar } from 'quasar'
+import { useRouter } from 'vue-router'
 import { useAdminFinancialGetBookingsQuery } from 'src/queries/admin/financial.js'
 import { useEmployeeSearchCustomersQuery } from 'src/queries/employee/customer.js'
 
 const $q = useQuasar()
 const lang = useLang()
+const router = useRouter()
+
+/** The row's own booking: the page states what it is owed, the booking states why. */
+const openBooking = (row: { id: number }) => {
+  router.push(`/employee/bookings/${row.id}`)
+}
 
 const {
   bookings: data,
@@ -256,6 +279,12 @@ const columns: QTableColumn[] = [
             locale: $q.lang.isoName
           })
         : '-'
+  },
+  {
+    name: 'open',
+    label: '',
+    field: (row) => row.id,
+    align: 'right'
   },
   {
     name: 'amountDue',

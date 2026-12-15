@@ -831,6 +831,11 @@ const lang: Language = {
   },
 
   administration: { title: 'Administration' },
+  printSummary: {
+    arrivals: (n: number) => `${n} arrival${n === 1 ? '' : 's'}`,
+    departures: (n: number) => `${n} departure${n === 1 ? '' : 's'}`,
+    daycare: (n: number) => `${n} daycare`
+  },
   frontDesk: {
     title: 'Today at the desk',
     nothingWaiting: 'Nothing is booked for this day.',

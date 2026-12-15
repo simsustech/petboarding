@@ -14,6 +14,15 @@
     <div class="row justify-center text-[15px] font-500">
       {{ formatDate(selectedDate, { dateStyle: 'medium' }) }}
     </div>
+    <!-- The sheet's own summary: the day in one line before the two columns, so a person holding
+         paper knows how much work it is without counting rows. Counts are the same lists the
+         columns print, so the line cannot disagree with them. -->
+    <div
+      data-testid="print-summary"
+      class="row justify-center text-[12.5px] mt-1 mb-2"
+    >
+      {{ summary }}
+    </div>
     <div class="grid grid-cols-24 gap-3">
       <section
         class="col-span-24 sm:col-span-12 border border-solid border-black p-2"
@@ -164,6 +173,14 @@ onBeforeRouteUpdate((to) => {
 selectedDate.value = !Array.isArray(route.params.date)
   ? (route.params.date as string)
   : dateUtil.formatDate(new Date(), 'YYYY-MM-DD')
+
+const summary = computed(() =>
+  [
+    lang.value.printSummary.arrivals(arrivalsData.value?.length ?? 0),
+    lang.value.printSummary.departures(departuresData.value?.length ?? 0),
+    lang.value.printSummary.daycare(daycareDatesData.value?.length ?? 0)
+  ].join(' · ')
+)
 
 const sortedOpeningTimes = computed(() => {
   if (openingTimesData.value) {
