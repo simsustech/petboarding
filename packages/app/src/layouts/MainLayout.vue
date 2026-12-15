@@ -124,10 +124,14 @@
         :title="lang.context.needsYou"
         :empty="lang.context.nothingNeedsYou"
         :items="needsYou"
-        :own-body="activeRole === 'customer'"
+        :own-body="ownContextBody"
       >
+        <!-- A route may name a `context` component of its own: the column then says what that
+             screen needs, and the shell stops guessing at it. Every other route keeps the shell's
+             list (or the customer's own items), so the column is never a second copy of the page. -->
+        <router-view v-if="hasRouteContext" name="context" />
         <customer-context-items
-          v-if="activeRole === 'customer'"
+          v-else-if="activeRole === 'customer'"
           :empty="lang.context.nothingNeedsYou"
         />
       </context-column>
@@ -259,6 +263,17 @@ onClickOutside(drawerRef, () => {
 // real screen. `$q.screen` at setup time has no viewport on the server, so initialising from it here
 // made the two renders disagree and the drawer hydrate into a different tree.
 const contextOpen = ref(false)
+
+/**
+ * Whether the current route contributes the column's body. Read from the matched record once, so
+ * the column renders the same on every navigation that changes it.
+ */
+const hasRouteContext = computed(() =>
+  Boolean(route.matched.at(-1)?.components?.context)
+)
+const ownContextBody = computed(
+  () => hasRouteContext.value || activeRole.value === 'customer'
+)
 
 const isActive = (to: string) =>
   to === '/' ? route.path === '/' : route.path.startsWith(to)

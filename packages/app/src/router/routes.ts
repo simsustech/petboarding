@@ -99,8 +99,14 @@ const routes: RouteRecordRaw[] = [
           },
           {
             path: 'customers/:id',
-            component: () =>
-              import('../pages/admin/CustomersPage/CustomerPage.vue'),
+            // The second column is this screen's own: the record answers "who", the column answers
+            // "what they hold" (pets, open bookings). A route that names no context keeps the shell's.
+            components: {
+              default: () =>
+                import('../pages/admin/CustomersPage/CustomerPage.vue'),
+              context: () =>
+                import('../pages/admin/CustomersPage/CustomerRecordContext.vue')
+            },
             meta: { lang: 'customer', pageHeader: true }
           },
           {
