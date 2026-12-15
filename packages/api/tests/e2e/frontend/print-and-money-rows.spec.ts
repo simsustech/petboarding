@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { initializeAndLogin } from '../setup'
+import { initializeAndLogin, initializePage } from '../setup'
 import type { Page } from '@playwright/test'
 
 /**
@@ -53,4 +53,20 @@ test('the printed overview states the day in one line before its columns', async
   // The line is counts, and every count says what it counts: a bare number on paper means nothing.
   await expect(summary).toContainText(/arrival|departure|daycare/i)
   await expect(summary).toContainText(/\d/)
+})
+
+test('the terms are downloadable as the file a person agreed to', async ({
+  browser
+}) => {
+  const page = await initializePage({ browser })
+  // The document lives under the print parent, which is the URL every link to it uses.
+  await page.goto('/print/termsandconditions')
+  await page.waitForLoadState('networkidle')
+
+  const control = page.getByTestId('download-terms')
+  await expect(control).toBeVisible({ timeout: 20_000 })
+  const download = page.waitForEvent('download')
+  await control.click()
+  const file = await download
+  expect(file.suggestedFilename()).toBe('terms-and-conditions.md')
 })

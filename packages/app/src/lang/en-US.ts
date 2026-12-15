@@ -926,7 +926,7 @@ const lang: Language = {
     goHere: 'Go to the overview',
     back: 'Back'
   },
-  document: { title: 'Documents' }
+  document: { title: 'Documents', download: 'Download' }
 }
 
 export default lang

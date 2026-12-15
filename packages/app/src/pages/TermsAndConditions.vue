@@ -12,7 +12,21 @@
     <page-header
       :title="lang.termsAndConditions"
       class="px-6 pt-5 pb-3 border-b border-[var(--q-outline-variant)]"
-    />
+    >
+      <!-- The document a person agrees to is also a document they keep: the fetched markdown is the
+           file, so what is offered is exactly what is on screen. -->
+      <template #actions>
+        <q-btn
+          v-if="body"
+          outline
+          no-caps
+          icon="i-mdi-download"
+          data-testid="download-terms"
+          :label="lang.document.download"
+          @click="download"
+        />
+      </template>
+    </page-header>
 
     <!-- A document that failed to load is not an empty document: say so and offer the fetch again. -->
     <page-state
@@ -75,6 +89,21 @@ const body = computed(() => {
     })
     .join('\n')
 })
+
+/**
+ * The file is the page's own text — no PDF pipeline that could reformat a clause, and no second
+ * request. A blob URL is revoked after the click so the document is not held in memory.
+ */
+const download = () => {
+  const url = URL.createObjectURL(
+    new Blob([body.value], { type: 'text/markdown;charset=utf-8' })
+  )
+  const link = document.createElement('a')
+  link.href = url
+  link.download = 'terms-and-conditions.md'
+  link.click()
+  URL.revokeObjectURL(url)
+}
 
 onMounted(async () => {
   await execute()

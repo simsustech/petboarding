@@ -950,7 +950,7 @@ const lang: Language = {
     goHere: 'Naar het overzicht',
     back: 'Terug'
   },
-  document: { title: 'Documenten' }
+  document: { title: 'Documenten', download: 'Downloaden' }
 }
 
 export default lang
