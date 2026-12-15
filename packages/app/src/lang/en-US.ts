@@ -186,12 +186,6 @@ const lang: Language = {
     }
   },
   pet: {
-    messages: {
-      delete: 'Delete pet',
-      deleteConfirm: (name) =>
-        `Delete ${name}? Their vaccinations and bookings go with them.`,
-      deleted: 'Pet deleted.'
-    },
     editTitle: 'Edit pet',
     addTitle: 'Add pet',
     title: 'Pets',

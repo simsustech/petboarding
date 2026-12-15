@@ -32,14 +32,14 @@
             <q-tooltip>{{ lang.customer.title }}</q-tooltip>
           </q-btn>
           <q-btn
-            v-if="allowDelete"
+            v-if="onDelete && allowDelete"
             outline
             rounded
             color="icon-rejected"
             icon="i-mdi-delete"
             :aria-label="lang.delete"
             :data-testid="`delete-pet-${modelValue.id}`"
-            @click="deletePet(modelValue)"
+            @click="requestDelete(modelValue)"
           />
         </div>
       </div>
@@ -455,11 +455,16 @@ const formatDate = (date: string | null) => {
   return '-'
 }
 
-const deletePet = (pet: Pet) => {
-  function done() {}
-  if (pet.id) {
-    emit('delete', { data: pet, done })
-  }
+/**
+ * The page that owns the record decides what a delete means: a prop handler answers where one is
+ * supplied (the customer's own pets page asks first), and the emit stays for a consumer that
+ * prefers an event. A card with neither renders no control at all.
+ */
+const requestDelete = (pet: Pet) => {
+  const done = () => {}
+  if (!pet.id) return
+  if (props.onDelete) props.onDelete({ data: pet, done })
+  emit('delete', { data: pet, done })
 }
 
 const configuration = useConfiguration()

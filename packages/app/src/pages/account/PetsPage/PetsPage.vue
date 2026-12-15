@@ -62,7 +62,7 @@
           show-add-vaccination
           allow-delete
           @update="openUpdateDialog"
-          @delete="deletePet"
+          :on-delete="deletePet"
           @add:vaccination="openVaccinationDialog"
         />
       </div>

@@ -93,27 +93,58 @@ test.describe('Desk and customer record actions', () => {
     await waitForAppReady(page)
     await page.waitForLoadState('networkidle')
 
+    // A pet of this leg's own. Deleting a seeded pet leaves every later leg that hardcodes its id
+    // (the labels sheet reads pet 2) looking at an empty record — measured: `labels.spec` failed in
+    // the run where this leg had removed one.
+    const name = `Deletable ${Date.now()}`
+    await page.getByTestId('create-pet').click()
+    const form = page.locator('.q-dialog:visible')
+    await expect(form).toBeVisible({ timeout: 20_000 })
+    // The pet form's five required fields, in the order `account.spec.ts › createPet` drives them.
+    await form.getByLabel('Name').fill(name)
+    await form.getByLabel('Breed').fill('Boxer')
+    await page.keyboard.press('Escape')
+    await form.getByPlaceholder('DD').first().fill('05')
+    await form.getByPlaceholder('MM').first().fill('05')
+    await form.getByPlaceholder('YYYY').first().fill('2021')
+    await form.getByLabel('Gender*').click()
+    await page.getByRole('option', { name: 'Female' }).click()
+    await form.getByLabel('Sterilized*').click()
+    await page.getByRole('option', { name: 'Yes' }).click()
+    await page.keyboard.press('Escape')
+    await form.locator('text=Submit').click()
+    await expect(form).toHaveCount(0, { timeout: 20_000 })
+
     // The card is the element that carries the delete control; the page has no list id of its own.
     const card = page
       .locator('.q-card')
       .filter({ has: page.locator('[data-testid^="delete-pet-"]') })
       .first()
     await expect(card).toBeVisible({ timeout: 20_000 })
-    const petName = (await card.innerText()).split('\n')[0].trim()
+    const petName = name
 
-    await page.locator('[data-testid^="delete-pet-"]').first().click()
+    await page
+      .locator('.q-card')
+      .filter({ hasText: name })
+      .locator('[data-testid^="delete-pet-"]')
+      .first()
+      .click()
     const prompt = page.locator('.q-dialog:visible')
     await expect(prompt).toContainText('Delete pet', { timeout: 15_000 })
     await expect(prompt).toContainText(petName)
     await prompt.getByRole('button', { name: 'OK', exact: true }).click()
 
+    // The card this leg created is gone; the customer's other pets are not what it asserts about.
+    await expect(page.locator('.q-card').filter({ hasText: name })).toHaveCount(
+      0,
+      {
+        timeout: 20_000
+      }
+    )
+    // Two notices can be on screen (the pet that was just created is still saying "Pet saved."), so
+    // the assertion names the one this leg caused.
     await expect(
-      page
-        .locator('.q-card')
-        .filter({ has: page.locator('[data-testid^="delete-pet-"]') })
-    ).toHaveCount(0, { timeout: 20_000 })
-    await expect(page.locator('.q-notification')).toContainText(/deleted/i, {
-      timeout: 15_000
-    })
+      page.locator('.q-notification').filter({ hasText: /Pet deleted/i })
+    ).toBeVisible({ timeout: 15_000 })
   })
 })

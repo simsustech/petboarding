@@ -189,12 +189,6 @@ const lang: Language = {
     }
   },
   pet: {
-    messages: {
-      delete: 'Dier verwijderen',
-      deleteConfirm: (name) =>
-        `${name} verwijderen? De vaccinaties en boekingen gaan mee.`,
-      deleted: 'Dier verwijderd.'
-    },
     editTitle: 'Dier bewerken',
     addTitle: 'Dier toevoegen',
     title: 'Huisdieren',
