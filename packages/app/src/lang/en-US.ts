@@ -831,6 +831,14 @@ const lang: Language = {
   },
 
   administration: { title: 'Administration' },
+  frontDesk: {
+    title: 'Today at the desk',
+    nothingWaiting: 'Nothing is booked for this day.',
+    arrivals: (n: number) => `${n} arrival${n === 1 ? '' : 's'} expected`,
+    departures: (n: number) => `${n} departure${n === 1 ? '' : 's'} to prepare`,
+    daycare: (n: number) => `${n} daycare visit${n === 1 ? '' : 's'} today`,
+    openAgenda: 'Open the agenda'
+  },
   needsAttention: {
     title: 'Needs attention',
     nothingWaiting: 'Nothing is waiting for a decision.',

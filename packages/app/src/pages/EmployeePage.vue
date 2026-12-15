@@ -3,6 +3,18 @@
        day looks first, then offers the destinations, and its rows name what they open. -->
   <q-page class="q-page--flush">
     <page-header :title="lang.overview.title" :context="lang.employee">
+      <!-- The desk's next thing is the day it is standing in: one action, and the number it opens
+           is the number in the band below, so the two cannot disagree. -->
+      <template #actions>
+        <q-btn
+          data-testid="hub-primary"
+          unelevated
+          no-caps
+          color="primary"
+          :label="lang.frontDesk.openAgenda"
+          :to="`/employee/agenda/${selectedDate}`"
+        />
+      </template>
       <!-- The day's numbers as one sentence, in the voice the day overview already uses. An
            unfetched figure is an em dash, never a 0: a zero nobody counted is a wrong answer. -->
       <template #filters>
@@ -35,7 +47,38 @@
     />
     <page-state v-else-if="isLoading" state="loading" :rows="6" />
 
-    <section-band v-else :title="lang.overview.title">
+    <section-band
+      v-else
+      :title="lang.frontDesk.title"
+      :count="attention.length"
+      data-testid="needs-attention"
+    >
+      <q-list separator>
+        <q-item v-if="!attention.length">
+          <q-item-section avatar>
+            <q-icon name="i-mdi-check-circle-outline" />
+          </q-item-section>
+          <q-item-section>
+            <q-item-label>{{ lang.frontDesk.nothingWaiting }}</q-item-label>
+          </q-item-section>
+        </q-item>
+        <q-item
+          v-for="item in attention"
+          :key="item.label"
+          clickable
+          :to="`/employee/agenda/${selectedDate}`"
+        >
+          <q-item-section>
+            <q-item-label>{{ item.label }}</q-item-label>
+          </q-item-section>
+          <q-item-section side>
+            <span class="font-mono text-[12px]">{{ item.count }}</span>
+          </q-item-section>
+        </q-item>
+      </q-list>
+    </section-band>
+
+    <section-band v-if="!failed && !isLoading" :title="lang.overview.title">
       <dashboard-employee-menu-list />
     </section-band>
   </q-page>
@@ -93,6 +136,33 @@ const errorMessage = computed(() => {
 const isLoading = computed(() =>
   entries.value.some((entry) => entry?.state.value.status === 'pending')
 )
+
+/**
+ * The day's own work, as rows the desk can act on: the arrival it waits for, the departure it
+ * prepares, the daycare it expects. Each row counts what the figures above already state.
+ */
+const attention = computed(() => {
+  const rows = []
+  if ((arrivals.value?.length ?? 0) > 0) {
+    rows.push({
+      label: lang.value.frontDesk.arrivals(arrivals.value!.length),
+      count: arrivals.value!.length
+    })
+  }
+  if ((departures.value?.length ?? 0) > 0) {
+    rows.push({
+      label: lang.value.frontDesk.departures(departures.value!.length),
+      count: departures.value!.length
+    })
+  }
+  if ((daycareDates.value?.length ?? 0) > 0) {
+    rows.push({
+      label: lang.value.frontDesk.daycare(daycareDates.value!.length),
+      count: daycareDates.value!.length
+    })
+  }
+  return rows
+})
 
 const figures = computed(() => [
   { value: arrivals.value?.length, label: lang.value.booking.arrivals },

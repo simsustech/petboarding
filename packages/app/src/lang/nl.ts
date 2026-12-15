@@ -852,6 +852,15 @@ const lang: Language = {
   },
 
   administration: { title: 'Administratie' },
+  frontDesk: {
+    title: 'Vandaag bij de balie',
+    nothingWaiting: 'Er is niets geboekt voor deze dag.',
+    arrivals: (n: number) => `${n} aankomst${n === 1 ? '' : 'en'} verwacht`,
+    departures: (n: number) =>
+      `${n} vertrek${n === 1 ? '' : 'ken'} voor te bereiden`,
+    daycare: (n: number) => `${n} opvangbezoek${n === 1 ? '' : 'en'} vandaag`,
+    openAgenda: 'Open de agenda'
+  },
   needsAttention: {
     title: 'Vraagt aandacht',
     nothingWaiting: 'Er wacht niets op een beslissing.',
