@@ -16,6 +16,27 @@ LOG="${LOG:-/tmp/dev-loop-$PORT.log}"
 export LINKED_MODULAR_API_OIDC_INTERACTIONS_PATH="${LINKED_MODULAR_API_OIDC_INTERACTIONS_PATH:-$HOME/Projects/modular-api/packages/oidc-interactions}"
 export LINKED_UNOCSS_PRESET_QUASAR_PATH="${LINKED_UNOCSS_PRESET_QUASAR_PATH:-$HOME/Projects/unocss-preset-quasar/.worktrees/raster-v2/packages/preset}"
 
+# Two machine-local links a `pnpm install` silently undoes (`.pi/notes/dev-wiring.md`). Both fail
+# *before* the server answers, so every shard then reports connection refusals that look like product
+# errors. Repair the one that is ours to repair, and refuse loudly for the one that needs a decision.
+APP_LINK="$ROOT/packages/api/node_modules/@petboarding/app"
+if [ -e "$APP_LINK" ] && [ ! -L "$APP_LINK" ]; then
+	echo "wiring: @petboarding/app resolves to a pnpm copy with no devDependencies (vitrify missing)" >&2
+	echo "wiring: run  rm -f $APP_LINK && ln -s ../../../app $APP_LINK" >&2
+	exit 1
+fi
+if [ ! -e "$APP_LINK" ]; then
+	mkdir -p "$(dirname "$APP_LINK")" && ln -s ../../../app "$APP_LINK"
+fi
+if [ ! -e "$ROOT/packages/app/dist/ssr/server/fastify.mjs" ]; then
+	echo "wiring: packages/app is not built; run  pnpm --filter @petboarding/app run build" >&2
+	exit 1
+fi
+if [ ! -e "$ROOT/packages/api/node_modules/@modular-api/oidc-interactions" ]; then
+	echo "wiring: the local interaction app is not linked; see .pi/notes/dev-wiring.md" >&2
+	exit 1
+fi
+
 pids_on_port() {
 	# ss lists the pid only when run as the owner of the socket; that is us.
 	ss -ltnp "sport = :$PORT" 2>/dev/null | sed -nE 's/.*pid=([0-9]+).*/\1/p' | sort -u
