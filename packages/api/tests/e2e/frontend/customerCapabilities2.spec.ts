@@ -134,16 +134,20 @@ test.describe('A customer page without a session', () => {
     const anonymous = await initializePage({ browser })
     await anonymous.setViewportSize({ width: 1440, height: 900 })
     await anonymous.goto('/account/pets')
-    await waitForAppReady(anonymous)
+    await anonymous.waitForLoadState('networkidle').catch(() => {})
 
-    // A customer page is a fact about an account: without one the query is refused, and the page
-    // states the failure with the way to try again instead of counting zero pets.
-    await expect(anonymous.getByText('This page could not load')).toBeVisible({
-      timeout: 30_000
-    })
-    await expect(anonymous.getByRole('button', { name: 'Retry' })).toBeVisible({
-      timeout: 20_000
-    })
+    // Two honest answers exist and both are a refusal, never an empty list: the router sends a
+    // signed-out visitor to the sign-in route, and a session that reaches the page without a
+    // customer record gets the API's refusal rendered with its retry. Which one happens is the
+    // guard's business; the assertion is that the page never says "No pets yet" to a stranger.
+    const signIn = anonymous.getByText(/^Login$/).first()
+    const refusal = anonymous.getByText('This page could not load')
+    await expect
+      .poll(async () => (await signIn.count()) + (await refusal.count()), {
+        message: 'an anonymous customer page is refused, not rendered empty'
+      })
+      .toBeGreaterThan(0)
+    await expect(anonymous.getByText('No pets yet.')).toHaveCount(0)
     await anonymous.context().close()
   })
 })

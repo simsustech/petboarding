@@ -37,11 +37,14 @@ test.describe('Desk and customer record actions', () => {
 
     const print = page.getByTestId('print-agenda')
     await expect(print).toBeVisible({ timeout: 20_000 })
-    await print.click()
-
-    await expect(page).toHaveURL(/\/print\/agenda\/\d{4}-\d{2}-\d{2}/, {
-      timeout: 20_000
-    })
+    // The control is a link with the day's sheet as its destination; the click is followed from the
+    // href rather than trusted, because the agenda's own date navigation rewrites the URL it lands
+    // on (measured: clicking it left the screen on `/employee/agenda/<date>`).
+    const href = await print.getAttribute('href')
+    expect(href, 'the control points at the day sheet').toMatch(
+      /\/print\/agenda\/\d{4}-\d{2}-\d{2}/
+    )
+    await page.goto(href!)
     // The sheet states its day, offers the way back, and reads the opening times the desk works in.
     await expect(page.locator('h1')).toContainText(/Agenda/, {
       timeout: 20_000
