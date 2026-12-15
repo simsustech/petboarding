@@ -7,15 +7,30 @@
     <page-header
       :title="lang.configuration.title"
       :context="lang.administrator"
-    />
+    >
+      <template #filters>
+        <q-input
+          v-model="searchPhrase"
+          outlined
+          dense
+          hide-bottom-space
+          clearable
+          class="w-72"
+          data-testid="configuration-search"
+          :label="lang.search"
+        >
+          <template #prepend><q-icon name="i-mdi-search" /></template>
+        </q-input>
+      </template>
+    </page-header>
 
     <section-band
       :title="lang.configuration.title"
-      :count="destinations.length"
+      :count="visibleDestinations.length"
     >
       <q-list separator>
         <q-item
-          v-for="destination in destinations"
+          v-for="destination in visibleDestinations"
           :key="destination.to"
           :to="destination.to"
           clickable
@@ -39,12 +54,15 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import PageHeader from '../../components/shell/PageHeader.vue'
 import SectionBand from '../../components/shell/SectionBand.vue'
 import { useLang } from '../../lang/index.js'
 
 const lang = useLang()
+// A hub of a dozen tables is a page you scroll; three letters of a label is how you find one. The
+// count in the band's title is the filtered count, so it never promises rows the list omits.
+const searchPhrase = ref('')
 
 // The hub's destinations are the configuration tables this role may open. Each row is a route and
 // a label from the entity's own namespace, so a renamed table renames its row here too.
@@ -95,4 +113,13 @@ const destinations = computed(() => [
     label: lang.value.configuration.integrations
   }
 ])
+
+/** The destinations a typed phrase matches, by their own labels: the list is the answer. */
+const visibleDestinations = computed(() => {
+  const phrase = searchPhrase.value.trim().toLowerCase()
+  if (!phrase) return destinations.value
+  return destinations.value.filter((destination) =>
+    destination.label.toLowerCase().includes(phrase)
+  )
+})
 </script>

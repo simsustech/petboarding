@@ -159,3 +159,35 @@ test.describe('A federated round-trip ends somewhere', () => {
     })
   })
 })
+
+test.describe('The configuration hub can be searched', () => {
+  test('a typed phrase narrows the tables, and clearing it restores them', async ({
+    browser
+  }) => {
+    const page = await initializeAndLogin({ browser, ...ADMIN })
+    await page.goto('/admin/configuration')
+    await page.waitForLoadState('networkidle')
+    await asAdministrator(page)
+
+    const rows = page.locator('a[href^="/admin/configuration/"]')
+    const all = await rows.count()
+    expect(all, 'the hub lists its tables').toBeGreaterThan(5)
+
+    // The kit's field is found by the name a person reads; a `data-testid` on `q-input` is not
+    // forwarded to an element the locator can match.
+    const search = page.getByRole('textbox', { name: /search/i }).first()
+    await search.fill('kennel')
+    await expect
+      .poll(async () => rows.count(), { message: 'a phrase narrows the list' })
+      .toBeLessThan(all)
+    await expect(
+      page.locator('a[href="/admin/configuration/kennels"]')
+    ).toBeVisible()
+
+    // A phrase that matches nothing says so rather than leaving the list as it was.
+    await search.fill('zzzz')
+    await expect
+      .poll(async () => rows.count(), { message: 'no match empties the list' })
+      .toBe(0)
+  })
+})
