@@ -27,6 +27,66 @@
       :error="errorMessage"
       @retry="execute"
     />
+    <!-- No ids in the route means the desk has not picked a booking yet: the page lists the ones it
+         may label and lets a person choose, instead of a sentence that names another page. -->
+    <section-band
+      v-else-if="!data?.length && !selectedBookings.length"
+      :title="lang.booking.title"
+      :count="bookings?.length"
+    >
+      <q-list separator data-testid="label-bookings-chooser">
+        <q-item v-if="!bookings?.length">
+          <q-item-section>
+            <q-item-label
+              class="text-[12.5px] text-[var(--q-on-surface-variant)]"
+            >
+              {{ lang.listPages.emptyBookings }}
+            </q-item-label>
+          </q-item-section>
+        </q-item>
+        <q-item
+          v-for="booking in bookings"
+          :key="booking.id"
+          clickable
+          tag="label"
+        >
+          <q-item-section side top>
+            <q-checkbox
+              v-model="selected"
+              :val="booking.id"
+              :data-testid="`label-booking-${booking.id}`"
+            />
+          </q-item-section>
+          <q-item-section>
+            <q-item-label>
+              {{ booking.customer?.firstName }}
+              {{ booking.customer?.lastName }}
+            </q-item-label>
+            <q-item-label
+              class="text-[11.5px] text-[var(--q-on-surface-variant)]"
+            >
+              {{ booking.startDate }} → {{ booking.endDate }}
+            </q-item-label>
+          </q-item-section>
+          <q-item-section side>
+            <span class="font-mono text-[11px]">{{
+              booking.pets?.length ?? 0
+            }}</span>
+          </q-item-section>
+        </q-item>
+      </q-list>
+      <template #actions>
+        <q-btn
+          outline
+          no-caps
+          data-testid="print-selected-labels"
+          :disable="!selected.length"
+          :label="lang.labelsPage.print"
+          @click="printSelected"
+        />
+      </template>
+    </section-band>
+
     <div
       v-else-if="!data?.length"
       class="q-px-6 py-10 text-center text-[12.5px] text-[var(--q-on-surface-variant)]"
@@ -68,11 +128,20 @@ import SectionBand from '../../../components/shell/SectionBand.vue'
 import { useLang } from '../../../lang/index.js'
 import { onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router'
 import { useEmployeeGetBookingLabelsQuery } from 'src/queries/employee/labels/booking'
+import { useEmployeeGetBookingsQuery } from 'src/queries/employee/booking.js'
 
 const LABEL_WIDTH = import.meta.env.VITE_LABEL_WIDTH || 62
 const LABEL_HEIGHT = import.meta.env.VITE_LABEL_HEIGHT || 62
 
 const lang = useLang()
+/** The bookings this desk may pick from, and the ones it picked: the sheet is their ids. */
+const { bookings } = useEmployeeGetBookingsQuery()
+const selected = ref<number[]>([])
+const printSelected = () => {
+  if (!selected.value.length) return
+  router.push(`/print/bookings/${selected.value.join('/')}`)
+}
+
 const route = useRoute()
 const router = useRouter()
 
