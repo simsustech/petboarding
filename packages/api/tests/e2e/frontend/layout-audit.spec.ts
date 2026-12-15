@@ -301,7 +301,7 @@ test('the drawer gives the longest nav label its full width at 375', async ({
   await page.waitForLoadState('networkidle').catch(() => {})
   await page.waitForTimeout(1500)
   // The rail's toggle is the shell's own control and is addressed by the class the shell gives it
-  // (`shell-menu-button`, MainLayout.vue:18 + its CSS at :591): the accessible name it carries is
+  // (`.raster-layout__menu`, the frame's own button)): the accessible name it carries is
   // mid-rename between `navigation.rail` and `navigation.menu` in the shell's own work, so a name is
   // not a stable anchor for this wave. The rail is the left drawer; it is already open when the
   // window was still at the desktop width, so it is opened on demand rather than toggled blind —
@@ -314,7 +314,7 @@ test('the drawer gives the longest nav label its full width at 375', async ({
         ).filter((el) => (el as HTMLElement).clientWidth > 0).length
     )
   if ((await railLabels()) === 0) {
-    await page.locator('.shell-menu-button').first().click()
+    await page.locator('.raster-layout__menu').first().click()
     await expect
       .poll(railLabels, { message: 'the rail renders its labels' })
       .toBeGreaterThan(0)

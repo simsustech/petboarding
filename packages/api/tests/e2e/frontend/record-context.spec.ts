@@ -31,7 +31,8 @@ test('a customer record contributes its own context column', async ({
   await page.goto('/admin/customers/2')
   await page.waitForLoadState('networkidle')
 
-  const context = page.getByRole('complementary', { name: 'Context' })
+  // The frame names the column with its own title ("Needs you"), which is what a person reads.
+  const context = page.getByRole('complementary', { name: /needs you/i })
   await expect(context).toBeVisible({ timeout: 20_000 })
   // The column lists the record's pets as links to their own records, and its bookings under their
   // own heading — the facts the record's band does not carry.

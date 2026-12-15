@@ -1,5 +1,8 @@
 <template>
-  <div v-if="options.length > 1" class="role-switch q-px-md q-py-sm">
+  <div
+    v-if="options.length > 1"
+    class="role-switch min-w-0 flex-grow q-px-md q-py-sm"
+  >
     <div class="role-switch__label q-mb-xs">
       {{ lang.navigation.activeRole }}
     </div>

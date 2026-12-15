@@ -83,10 +83,10 @@ const drawerIsOpen = (page: import('@playwright/test').Page) =>
 
 const openDrawer = async (page: import('@playwright/test').Page) => {
   if (await drawerIsOpen(page)) return
-  // The rail's toggle, addressed by the class the shell gives it (`shell-menu-button`,
+  // The rail's toggle, addressed by the class the shell gives it (`.raster-layout__menu`,
   // MainLayout.vue:18): its accessible name is mid-rename in the shell's own work between
   // `navigation.rail` and `navigation.menu`, so a name is not a stable anchor for this wave.
-  await page.locator('.shell-menu-button').first().click()
+  await page.locator('.raster-layout__menu').first().click()
   await page.waitForFunction(
     () => {
       const drawer = document.querySelector('.q-drawer--left')
@@ -347,7 +347,7 @@ test('the labels search field sits on the toolbar centre line', async ({
 
 /**
  * The rail rests expanded on a desktop (DESIGN.md §Navigation: "≥1024 rests it **expanded**: the
- * grouped rows are the navigation"); the bar's toggle — `.shell-menu-button` (`MainLayout.vue:18`,
+ * grouped rows are the navigation"); the bar's toggle — `.raster-layout__menu` (`MainLayout.vue:18`,
  * wired to `toggleLeftDrawer`) — collapses it to the icon rail and expands it back. Both halves of
  * that contract are asserted here, on the administrator's rail: five destinations in the two groups
  * `BACK_OFFICE` and `SETTINGS` (`navigation/destinations.ts`).
@@ -431,7 +431,7 @@ test('the rail rests expanded and the toggle collapses it, neither clipping at 1
 
   // Collapse: the bar's toggle swaps the drawer's content for the icon-only `#mini` slot
   // (MainLayout.vue:53-55 → NavigationRail.vue).
-  await page.locator('.shell-menu-button').first().click()
+  await page.locator('.raster-layout__menu').first().click()
   await expect
     .poll(async () => (await rail()).rows, {
       message: 'the toggle collapses the rail to icons'
@@ -444,7 +444,7 @@ test('the rail rests expanded and the toggle collapses it, neither clipping at 1
   ).toBeGreaterThanOrEqual(5)
 
   // Expand again: the same control, the same drawer, the labelled rows back.
-  await page.locator('.shell-menu-button').first().click()
+  await page.locator('.raster-layout__menu').first().click()
   await expect
     .poll(async () => (await rail()).rows, {
       message: 'the toggle expands the rail back'

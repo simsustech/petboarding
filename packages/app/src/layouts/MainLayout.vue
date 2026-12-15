@@ -4,156 +4,128 @@
        It renders from the first frame: a shell held back until `onMounted` is a shell the server
        never sends, so the page arrives with an empty body and the client hydrates a markup it has
        to invent — measured as "Hydration completed but contains mismatches" on every route. -->
-  <q-layout view="lHh Lpr lFf">
-    <!-- The shell has a bar at every width: it says whose account this is and holds the overflow a
-         person reaches for (language, dark mode, terms). It carries no navigation — destinations are the
-         rail's — and it states the route's title only where the page has no head band of its own, so a
-         converted page is not titled twice. -->
-    <q-header>
-      <q-toolbar>
-        <!-- The shell's own layout is decided in CSS, not in `$q.screen`: a render that branches on
-             the screen renders differently on the server (which has no viewport) than on the client,
-             and every shell route then hydrates a markup the server never sent. -->
-        <q-btn
-          class="shell-menu-button"
-          flat
-          dense
-          round
-          :aria-label="lang.navigation.menu"
-          icon="i-mdi-menu"
-          @click="toggleLeftDrawer()"
-        />
-        <q-toolbar-title
-          class="shell-toolbar-title"
-          :class="{ 'shell-toolbar-title--owned': route.meta?.pageHeader }"
-        >
-          {{ title }}
-        </q-toolbar-title>
-        <q-space />
+  <!-- The frame is the kit's: `RasterLayout` states the measure and the behaviour every Raster app
+       shares (the toggle, the rail's two widths, the always-present second column, the footer's
+       place in Quasar's layout order), and this layout supplies what only this app knows — the
+       destinations with their groups and counts, the role switch, the account's own context items,
+       and the phone projection. A shell that re-implemented the frame was one more place for the
+       server's render and the client's to disagree. -->
+  <raster-layout
+    :rail-width="232"
+    :rail-mini-width="64"
+    :context-width="320"
+    :context-title="lang.context.needsYou"
+    class="shell-frame"
+  >
+    <template #header-toolbar>
+      <q-toolbar-title
+        class="shell-toolbar-title"
+        :class="{ 'shell-toolbar-title--owned': route.meta?.pageHeader }"
+      >
+        {{ title }}
+      </q-toolbar-title>
+      <q-space />
+      <user-menu-button
+        v-if="user"
+        :aria-label="lang.account.title"
+        color="accent"
+        :user-route="userRoute"
+        :icons="{ person: 'i-mdi-person' }"
+        @sign-out="logout"
+      />
+      <login-button v-else color="accent" @click="login" />
+      <shell-more-menu v-model:locale="locale" />
+    </template>
 
-        <user-menu-button
-          v-if="user"
-          :aria-label="lang.account.title"
-          color="accent"
-          :user-route="userRoute"
-          :icons="{ person: 'i-mdi-person' }"
-          @sign-out="logout"
-        />
-        <login-button v-else color="accent" @click="login" />
-        <shell-more-menu v-model:locale="locale" />
-      </q-toolbar>
-    </q-header>
+    <!-- Above the rows: whose account this is, and which role's rail is on screen. -->
+    <template #drawer-header>
+      <role-switch
+        v-if="user"
+        :roles="user.roles"
+        :model-value="activeRole"
+        @update:model-value="setActiveRole"
+      />
+    </template>
 
-    <q-drawer
-      ref="drawerRef"
-      v-model="leftDrawerOpen"
-      :width="232"
-      :mini-width="64"
-      :mini="miniState"
-      :mini-to-overlay="false"
-      show-if-above
-      :breakpoint="1023"
-      class="raster-rail"
-    >
-      <template #mini>
-        <navigation-rail :role="signedInRole" />
-      </template>
-      <div class="column full-height no-wrap">
-        <role-switch
-          v-if="user"
-          :roles="user.roles"
-          :model-value="activeRole"
-          @update:model-value="setActiveRole"
-        />
-        <q-scroll-area class="col">
-          <q-list class="raster-rail__list">
-            <template v-for="entry in railGroups" :key="entry.group">
-              <q-item-label
-                v-if="groupLabel(entry.group)"
-                header
-                class="raster-rail__group"
-              >
-                {{ groupLabel(entry.group) }}
-              </q-item-label>
-              <q-item
-                v-for="destination in entry.destinations"
-                :key="destination.to"
-                clickable
-                :to="destination.to"
-                class="raster-rail__dest"
-                :class="{
-                  'raster-rail__dest--active': isActive(destination.to)
-                }"
-              >
-                <q-item-section avatar>
-                  <q-icon :name="destination.icon" size="16px" />
-                </q-item-section>
-                <q-item-section>
-                  <q-item-label>{{ labelOf(destination) }}</q-item-label>
-                </q-item-section>
-                <q-item-section v-if="badgeFor(destination.to)" side>
-                  <span class="raster-rail__count">{{
-                    badgeFor(destination.to)
-                  }}</span>
-                </q-item-section>
-              </q-item>
-            </template>
-          </q-list>
-        </q-scroll-area>
-        <div v-if="!configuration.HIDE_BRANDING" class="raster-rail__brand">
-          <petboarding-icon size="sm" />
-          <span>Petboarding</span>
-        </div>
+    <template #drawer>
+      <q-scroll-area class="col">
+        <q-list class="raster-rail__list">
+          <template v-for="entry in railGroups" :key="entry.group">
+            <q-item-label
+              v-if="groupLabel(entry.group)"
+              header
+              class="raster-rail__group"
+            >
+              {{ groupLabel(entry.group) }}
+            </q-item-label>
+            <q-item
+              v-for="destination in entry.destinations"
+              :key="destination.to"
+              clickable
+              :to="destination.to"
+              class="raster-rail__dest"
+              :class="{
+                'raster-rail__dest--active': isActive(destination.to)
+              }"
+            >
+              <q-item-section avatar>
+                <q-icon :name="destination.icon" size="16px" />
+              </q-item-section>
+              <q-item-section>
+                <q-item-label>{{ labelOf(destination) }}</q-item-label>
+              </q-item-section>
+              <q-item-section v-if="badgeFor(destination.to)" side>
+                <span class="raster-rail__count">{{
+                  badgeFor(destination.to)
+                }}</span>
+              </q-item-section>
+            </q-item>
+          </template>
+        </q-list>
+      </q-scroll-area>
+      <div v-if="!configuration.HIDE_BRANDING" class="raster-rail__brand">
+        <petboarding-icon size="sm" />
+        <span>Petboarding</span>
       </div>
-    </q-drawer>
+    </template>
 
-    <!-- The frame's second column: what the person is being asked to decide. Always present on a
-         desktop (a column that disappears is one nobody learns to read), a route that has nothing
-         to ask says so. Raster styles `q-drawer--right`, so the markup stays Quasar's.
-         The server renders it closed and `onMounted` opens it from the real screen, so the two
-         renders agree (see the `contextOpen` comment). -->
-    <q-drawer
-      v-model="contextOpen"
-      side="right"
-      :width="320"
-      :breakpoint="1024"
-      show-if-above
-      aria-label="Context"
-    >
+    <!-- The icon-only projection of the same rail, which the frame shows when it is collapsed. -->
+    <template #drawer-mini>
+      <navigation-rail :role="signedInRole" />
+    </template>
+
+    <!-- The frame prints the column's title; this supplies the body. A route may name a
+         `context` component of its own — then that screen's facts replace the shell's list. -->
+    <template #context>
       <context-column
+        headless
         :title="lang.context.needsYou"
         :empty="lang.context.nothingNeedsYou"
         :items="needsYou"
         :own-body="ownContextBody"
       >
-        <!-- A route may name a `context` component of its own: the column then says what that
-             screen needs, and the shell stops guessing at it. Every other route keeps the shell's
-             list (or the customer's own items), so the column is never a second copy of the page. -->
         <router-view v-if="hasRouteContext" name="context" />
         <customer-context-items
           v-else-if="activeRole === 'customer'"
           :empty="lang.context.nothingNeedsYou"
         />
       </context-column>
-    </q-drawer>
+    </template>
 
-    <!-- The phone projection of the rail: the active role's first three destinations plus More.
-         Declared before the page container, which is the order Quasar's own layouts document
-         (QLayout's default slot: QHeader, QFooter, QDrawer, QPageContainer). `QLayout` counts a
-         footer into its height and `QPage` reads that height for its inline `min-height`: a footer
-         after the container registered its 50px only once the page had hydrated, so the server sent
-         calc(100vh - 100px) while the client expected calc(100vh - 50px) on every route that wears
-         the shell. -->
-    <q-footer class="lt-md raster-phone-footer">
-      <navigation-bar
-        :role="signedInRole"
-        :account-roles="user?.roles as Role[] | undefined"
-      />
-    </q-footer>
+    <!-- The phone projection of the rail: the active role's destinations plus More. A footer only
+         exists on a phone; above the breakpoint the rail is already on screen. -->
+    <template #footer>
+      <div class="lt-md raster-phone-footer">
+        <navigation-bar
+          :role="signedInRole"
+          :account-roles="user?.roles as Role[] | undefined"
+        />
+      </div>
+    </template>
 
-    <q-page-container>
-      <!-- Pages that render <page-header> declare meta.pageHeader and own the h1;
-           every other route keeps this one, so a route has exactly one. -->
+    <template #heading>
+      <!-- Pages that render <page-header> declare meta.pageHeader and own the h1; every other
+           route keeps this one, so a route has exactly one. -->
       <h1
         v-if="
           !route.meta?.pageHeader && (route.meta?.lang || route.path === '/')
@@ -162,23 +134,23 @@
       >
         {{ title }}
       </h1>
-      <router-view />
-      <!-- One polite live region for the shell; pages feed it with `announce()` after a write. -->
-      <status-region :message="announcement" />
-    </q-page-container>
-  </q-layout>
+    </template>
+
+    <router-view />
+    <!-- One polite live region for the shell; pages feed it with `announce()` after a write. -->
+    <status-region :message="announcement" />
+  </raster-layout>
 </template>
 
 <script setup lang="ts">
 import { ref, onMounted, watch, computed } from 'vue'
-import { onClickOutside } from '@vueuse/core'
 import { useQuasar } from 'quasar'
 import {
   LoginButton,
   UserMenuButton
 } from '@simsustech/quasar-components/authentication'
 import { QLanguageSelect } from '@simsustech/quasar-components'
-import { Md3Layout } from '@simsustech/quasar-components/md3'
+import { RasterLayout } from '@simsustech/quasar-components/raster'
 import { useOAuthClient, userRouteKey, user, oAuthClient } from '../oauth.js'
 import { useRoute, useRouter } from 'vue-router'
 import { useLang, loadLang } from '../lang/index.js'
@@ -224,45 +196,9 @@ const route = useRoute()
 const lang = useLang()
 const $q = useQuasar()
 
-// The rail's open/mini state. The kit's layout used to own this; the shell owns it now, with the
-// same behaviour a person expects: desktop keeps the rail visible and the toggle expands it over the
-// page, below 1023px the drawer is Quasar's own overlay with a backdrop.
-const drawerRef = ref()
-const leftDrawerOpen = ref(false)
-// The rail opens collapsed to icons and expands on the bar's toggle: it is a persistent rail, and a
-// 244px column of labels past the page's first screenful is a column nobody reads. The value starts
-// `false` because that is what the server renders; `onMounted` collapses it from the real screen,
-// so the two renders agree and only the client is mini (`q-drawer` swaps its content slot on a
-// mini switch, which a hydration pass cannot diff).
-const miniState = ref(false)
-
-const toggleLeftDrawer = (value?: boolean) => {
-  if (!$q.screen.gt.sm) {
-    leftDrawerOpen.value = value ?? !leftDrawerOpen.value
-    miniState.value = false
-    return
-  }
-  leftDrawerOpen.value = true
-  if (value === true) miniState.value = false
-  else if (value === false) miniState.value = true
-  else miniState.value = !miniState.value
-}
-
-onClickOutside(drawerRef, () => {
-  // A collapse on any outside click is a trap: the rail must collapse only when asked.
-  if (!$q.screen.gt.sm) leftDrawerOpen.value = false
-})
-
-// The right column is the frame's second column at every width (it has always been the design:
-// a column that appears only above 1024px is one nobody learns to read); below its breakpoint
-// Quasar keeps it off-screen until the page opens it as an overlay.
-// The right column is open by default on a desktop; below its breakpoint Quasar keeps it off-screen
-// and `q-drawer--on-top` overlays it when the page opens it. A drawer initialised open on a phone is
-// an overlay the person did not ask for (proven in the layout PoC, 2026-12-04).
-// The initial value is the one the server also renders — closed — and `onMounted` opens it from the
-// real screen. `$q.screen` at setup time has no viewport on the server, so initialising from it here
-// made the two renders disagree and the drawer hydrate into a different tree.
-const contextOpen = ref(false)
+// The frame — the rail's open/mini state, the second column's own open state, the toggle and the
+// measure — belongs to `RasterLayout` in the kit. The shell keeps only what the frame cannot know:
+// what the rail lists, which role is active, and what the second column says.
 
 /**
  * Whether the current route contributes the column's body. Read from the matched record once, so
@@ -287,18 +223,6 @@ const groupLabel = (group: NavGroup): string => {
   if (!key) return ''
   return String(labelFor(lang.value as unknown as Record<string, unknown>, key))
 }
-
-onMounted(() => {
-  // The rail is present on a desktop from the first frame; it is collapsed, not absent, so the page
-  // reserves its 64px rather than a hidden drawer's zero. `mini-to-overlay` stays off for the same
-  // reason: an overlay rail is drawn over a page that reserved nothing.
-  if ($q.screen.gt.sm) leftDrawerOpen.value = true
-  // The rail rests expanded on a desktop: the labels are the navigation, and an icon-only rail
-  // that must be opened to recall what a glyph meant is a rail of guesses. The bar's toggle
-  // collapses it to icons for a person who wants the width back.
-  // The context column follows the screen too, and only after hydration.
-  if ($q.screen.gt.sm) contextOpen.value = true
-})
 
 const labelOf = (destination: Destination) =>
   labelFor(
@@ -545,7 +469,19 @@ onMounted(async () => {
  * is a role from the style (rule height, body size, radii) rather than a value of its own; the two
  * widths are the shell's only literals and are stated once.
  */
-.raster-rail {
+/* The frame's head row holds the close control and whatever the app puts beside it (here the role
+   switch). It lays them out and lets the app's block shrink: a fixed-width child beside a 28px
+   button clipped by three pixels at 1440 (measured). */
+.raster-layout__head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 4px 4px 8px;
+}
+.raster-layout__head > * {
+  min-width: 0;
+}
+.raster-layout__rail {
   background: var(--q-surface-container-low, transparent);
 }
 .raster-rail__list {
@@ -591,6 +527,15 @@ onMounted(async () => {
   font: 500 11px/1.2 var(--q-font-family, system-ui);
   color: var(--q-on-surface-variant, currentColor);
 }
+/* The frame's footer element is Quasar's own; it exists only where a phone can see it. */
+.raster-layout__footer {
+  display: none;
+}
+@media (max-width: 1023.98px) {
+  .raster-layout__footer {
+    display: block;
+  }
+}
 .raster-phone-footer {
   border-top: 1px solid var(--q-outline-variant, currentColor);
 }
@@ -605,6 +550,9 @@ onMounted(async () => {
    600–1023 rail with no way to open at all. Its box is 44px because the hit-area rule is ≥44px at
    ≤1023 (contract §4.1) and a 28px dense round button fails the phone guard on its own.
    lt-md (< 1024px) sets the route's title in the bar; at md+ a page with its own head band owns it. */
+/* The frame's toggle, which the kit renders as `raster-layout__menu`: 44px at ≤1023 so the phone's
+   only way into the rail is a target a thumb can hit. */
+.raster-layout__menu,
 .shell-menu-button {
   min-width: 44px;
   min-height: 44px;

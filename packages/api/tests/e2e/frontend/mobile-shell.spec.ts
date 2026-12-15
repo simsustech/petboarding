@@ -98,12 +98,12 @@ test.describe('mobile shell at 375px', () => {
     // click can land while the shell is still hydrating and be swallowed (it passes alone and
     // failed in the seven-file run), so the toggle is pressed until the drawer answers — a second
     // press when the first worked closes it again, so each attempt is followed by a visibility read.
-    await expect(page.locator('.shell-menu-button').first()).toHaveClass(
+    await expect(page.locator('.raster-layout__menu').first()).toHaveClass(
       /q-btn--actionable/,
       { timeout: 20_000 }
     )
     for (let attempt = 0; attempt < 3; attempt++) {
-      await page.locator('.shell-menu-button').first().click()
+      await page.locator('.raster-layout__menu').first().click()
       if (await rail.isVisible().catch(() => false)) break
       await page.waitForTimeout(1200)
     }

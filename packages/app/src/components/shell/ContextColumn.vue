@@ -4,7 +4,14 @@
        nothing to ask leaves it saying so, which is a fact worth reading rather than an empty box.
        No classes of its own: the drawer is `q-drawer--right`, and Raster styles that. -->
   <div class="column full-height">
-    <q-item-label header tag="div" class="q-px-md q-pt-sm q-pb-xs">
+    <!-- The frame may render the column's own header (the kit's layout does), in which case this
+         component supplies the body alone: a title printed twice is a title nobody reads. -->
+    <q-item-label
+      v-if="!headless"
+      header
+      tag="div"
+      class="q-px-md q-pt-sm q-pb-xs"
+    >
       {{ title }}
     </q-item-label>
     <slot v-if="ownBody" />
@@ -42,5 +49,7 @@ defineProps<{
   items: ContextItem[]
   /** The slot renders the whole body, so no list and no empty line of the column's own. */
   ownBody?: boolean
+  /** The caller already renders the column's header (the frame does), so this prints only body. */
+  headless?: boolean
 }>()
 </script>
