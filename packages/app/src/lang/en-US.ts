@@ -855,6 +855,17 @@ const lang: Language = {
     accountCreated: (email: string) => `The account for ${email} is created.`,
     passwordReset: 'The new password is set.'
   },
+  openingTimes: { title: 'Opening times' },
+  integrations: {
+    title: 'Integrations',
+    connected: 'Connected',
+    failed: 'Connection failed',
+    notDeployed: 'Not configured on this deployment',
+    disconnect: 'Disconnect',
+    disconnectConfirm:
+      'Remove the link to this service? Its account here can be asked again, but nothing is removed on the other side.',
+    disconnected: 'The link is removed.'
+  },
   labelsPage: {
     title: 'Labels',
     print: 'Print',
