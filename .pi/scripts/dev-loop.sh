@@ -32,6 +32,18 @@ export OIDC_COOKIES_KEYS="$oidc" OTP_SECRET="$otp" OTP_VALIDITY_SECONDS=3600
 export EMAIL_FOOTER='Petboarding dev'
 export MAIL_HOST=localhost MAIL_PORT=1025 MAIL_FROM=dev@petboarding.local MAIL_SECURE=false
 export VITE_LANG=en-US
+# SlimFact, run from source behind a local caddy (see .pi/notes/slimfact-live.md):
+# `SLIMFACT_HOST` is what the app turns into `https://<host>`, and `SLIMFACT_COMPANY_ID` is the
+# company the seeded invoices belong to.
+# Off by default. `setup.ts` registers an OIDC client for SlimFact at boot, and its discovery call
+# throws when the local SlimFact (API on 3001 + caddy on 24443) is not running — that is a dev server
+# that never answers, not a SlimFact failure. Export `SLIMFACT_HOST=slimfact.localhost:24443` to
+# enable the integration for a session that has the stack up (`.pi/notes/slimfact-live.md`).
+export SLIMFACT_HOST="${SLIMFACT_HOST:-}"
+if [ -n "$SLIMFACT_HOST" ]; then
+  export SLIMFACT_COMPANY_ID="${SLIMFACT_COMPANY_ID:-1}"
+  export VITE_SLIMFACT_HOST="$SLIMFACT_HOST"
+fi
 
 cd packages/api
 exec pnpm exec vitrify dev -m fastify --port 3100
