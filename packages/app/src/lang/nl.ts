@@ -832,6 +832,10 @@ const lang: Language = {
     contactPersonDeleted: 'Contactpersoon verwijderd.',
     deleteContactPerson: 'Contactpersoon verwijderen',
     editContactPerson: 'Contactpersoon bewerken',
+    deleteCustomerDetails: 'Verwijder mijn gegevens',
+    deleteCustomerDetailsConfirm:
+      'Je klantgegevens bij deze winkel verwijderen? Dieren en boekingen moeten eerst weg zijn — de winkel houdt die voor haar administratie.',
+    customerDetailsDeleted: 'Je gegevens zijn verwijderd.',
     deleteContactPersonConfirm: (name) =>
       `{0} verwijderen? Dit kan niet worden teruggedraaid.`.replace(
         '{0}',

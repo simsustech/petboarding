@@ -1,9 +1,11 @@
 import { TRPCError } from '@trpc/server'
+import * as z from 'zod'
 import { t } from '../index.js'
 import { contactPerson } from '../../zod/contactperson.js'
 import { findCustomer } from '../../repositories/customer.js'
 import {
   createContactPerson,
+  deleteContactPerson,
   findContactPeople,
   updateContactPerson
 } from '../../repositories/contactPerson.js'
@@ -84,5 +86,30 @@ export const userContactPeopleRoutes = ({
         }
       }
       throw new TRPCError({ code: 'BAD_REQUEST' })
+    }),
+  /**
+   * A person the customer added themselves. The record is looked up first and its owner compared
+   * with the caller's own customer row, so an id from another account answers NOT_FOUND instead of
+   * removing somebody else's contact — the same shape the pet delete uses.
+   */
+  deleteContactPerson: procedure
+    .input(z.object({ id: z.number() }))
+    .mutation(async ({ input, ctx }) => {
+      if (!ctx.account?.id) throw new TRPCError({ code: 'UNAUTHORIZED' })
+      const customer = await findCustomer({
+        criteria: { accountId: Number(ctx.account.id) }
+      })
+      if (!customer?.id) throw new TRPCError({ code: 'BAD_REQUEST' })
+
+      const existing = await findContactPeople({
+        criteria: { id: input.id },
+        select: ['customerId']
+      })
+      const person = existing?.at(0)
+      if (!person || person.customerId !== customer.id)
+        throw new TRPCError({ code: 'NOT_FOUND' })
+
+      await deleteContactPerson({ id: input.id })
+      return true
     })
 })

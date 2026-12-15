@@ -19,3 +19,14 @@ export const useAccountUpdateCustomerMutation = () => {
     ...rest
   }
 }
+
+/**
+ * Erasing the account's own customer record. The API refuses while pets or bookings still point at
+ * it, and the refusal is the sentence the notification shows.
+ */
+export const useAccountDeleteCustomerMutation = () => {
+  const { ...rest } = useMutation({
+    mutation: () => trpc.user.deleteCustomer.mutate()
+  })
+  return { ...rest }
+}

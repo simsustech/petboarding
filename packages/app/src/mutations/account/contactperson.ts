@@ -21,3 +21,14 @@ export const useAccountUpdateContactPersonMutation = () => {
     ...rest
   }
 }
+
+/**
+ * Removing a person the customer added. The API checks that the record is the caller's own, so the
+ * dialog's answer is the only thing this page has to render.
+ */
+export const useAccountDeleteContactPersonMutation = () => {
+  const { ...rest } = useMutation({
+    mutation: (id: number) => trpc.user.deleteContactPerson.mutate({ id })
+  })
+  return { ...rest }
+}

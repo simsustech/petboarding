@@ -16,6 +16,16 @@
           "
           @click="customerData ? openUpdateDialog() : openCreateDialog()"
         />
+        <q-btn
+          v-if="customerData"
+          flat
+          no-caps
+          icon="i-mdi-delete-outline"
+          data-testid="delete-customer-details"
+          :label="lang.listPages.deleteCustomerDetails"
+          :loading="removing"
+          @click="confirmDelete"
+        />
       </template>
     </page-header>
 
@@ -96,6 +106,7 @@ import { announce } from '../../../announce.js'
 import { useAccountGetCustomerQuery } from '../../../queries/account/customer.js'
 import {
   useAccountCreateCustomerMutation,
+  useAccountDeleteCustomerMutation,
   useAccountUpdateCustomerMutation
 } from '../../../mutations/account/customer'
 
@@ -120,6 +131,32 @@ const { mutateAsync: createCustomerMutation } =
   useAccountCreateCustomerMutation()
 const { mutateAsync: updateCustomerMutation } =
   useAccountUpdateCustomerMutation()
+const { mutateAsync: removeCustomer, isLoading: removing } =
+  useAccountDeleteCustomerMutation()
+
+/**
+ * Removing the details is asked first, in one sentence that says what it means, and the API's
+ * refusal — pets or bookings still pointing at the record — is shown as the sentence it is.
+ */
+const confirmDelete = () => {
+  $q.dialog({
+    title: lang.value.listPages.deleteCustomerDetails,
+    message: lang.value.listPages.deleteCustomerDetailsConfirm,
+    cancel: true,
+    persistent: false
+  }).onOk(async () => {
+    try {
+      await removeCustomer()
+      announce(lang.value.listPages.customerDetailsDeleted)
+      await executeCustomer()
+    } catch (error) {
+      announce(
+        error instanceof Error ? error.message : String(error),
+        'negative'
+      )
+    }
+  })
+}
 
 const updateCustomerFormRef = ref<typeof CustomerForm>()
 const createCustomerFormRef = ref<typeof CustomerForm>()

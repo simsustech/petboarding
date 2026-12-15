@@ -3,11 +3,13 @@ import { initializeAndLogin, waitForAppReady } from '../setup'
 import type { Page } from '@playwright/test'
 
 /**
- * Three capabilities the inventory called `missing` and which now exist:
+ * Record actions the inventory called `missing` and which now exist:
  *
  * - the agenda prints (its own sheet, `/print/agenda/<date>`, with a control on the screen),
- * - the desk edits a contact person (it could only add one),
- * - a customer deletes their own pet, behind a prompt that names it.
+ * - the desk creates and edits a contact person (it could only add one),
+ * - a customer deletes their own pet, behind a prompt that names it,
+ * - a customer deletes a contact person they added, and their own details — with the refusal
+ *   stated as a sentence while pets still point at them.
  */
 const ADMIN = { email: 'admin@petboarding.app', password: 'qjiNWdT8L' }
 const CUSTOMER = { email: 'test2@petboarding.app', password: 'qjiNWdT8L' }
@@ -149,5 +151,75 @@ test.describe('Desk and customer record actions', () => {
     await expect(
       page.locator('.q-notification').filter({ hasText: /Pet deleted/i })
     ).toBeVisible({ timeout: 15_000 })
+  })
+})
+
+test.describe('A customer removes what they added', () => {
+  test('a contact person they added goes behind a prompt that names them', async ({
+    browser
+  }) => {
+    const page = await initializeAndLogin({ browser, ...CUSTOMER })
+    await page.goto('/account/contactpeople')
+    await waitForAppReady(page)
+    await page.waitForLoadState('networkidle')
+
+    // The leg creates the person it removes, so a seeded fixture cannot be the thing that vanished.
+    const name = `Removable ${Date.now()}`
+    await page.getByTestId('create-contact-person').click()
+    const dialog = page.locator('.q-dialog:visible')
+    await expect(dialog).toBeVisible({ timeout: 20_000 })
+    const fields = dialog.locator('.q-field')
+    await fields.nth(0).locator('input').fill('Removable')
+    await fields.nth(1).locator('input').fill(name.split(' ')[1])
+    await fields.nth(2).locator('input').fill('0612345678')
+    // The kit's responsive dialog submits from its own toolbar, whose button is named "Submit".
+    await dialog
+      .getByRole('button', { name: /submit|opslaan/i })
+      .first()
+      .click()
+    await expect(dialog).toHaveCount(0, { timeout: 20_000 })
+    await expect(page.getByText(name, { exact: false }).first()).toBeVisible({
+      timeout: 20_000
+    })
+
+    const card = page
+      .getByTestId('contact-person-card')
+      .filter({ hasText: name })
+      .first()
+    await card.getByTestId('delete-button').click()
+    const prompt = page.locator('.q-dialog:visible')
+    await expect(prompt).toBeVisible({ timeout: 20_000 })
+    await expect(prompt).toContainText('Delete contact person')
+    await expect(prompt).toContainText(name)
+    await prompt.getByRole('button', { name: 'OK', exact: true }).click()
+    await expect(prompt).toHaveCount(0, { timeout: 20_000 })
+    await expect(page.getByText(name, { exact: false })).toHaveCount(0, {
+      timeout: 20_000
+    })
+  })
+
+  test('their own details refuse while pets point at them, and say what to remove', async ({
+    browser
+  }) => {
+    const page = await initializeAndLogin({ browser, ...CUSTOMER })
+    await page.goto('/account/customer')
+    await waitForAppReady(page)
+    await page.waitForLoadState('networkidle')
+
+    const remove = page.getByTestId('delete-customer-details')
+    await expect(remove).toBeVisible({ timeout: 20_000 })
+    await remove.click()
+    const prompt = page.locator('.q-dialog:visible')
+    await expect(prompt).toBeVisible({ timeout: 20_000 })
+    await prompt.getByRole('button', { name: 'OK', exact: true }).click()
+    await expect(prompt).toHaveCount(0, { timeout: 20_000 })
+
+    // A refusal is a sentence, not a 500: the notification names what still points at the record.
+    const notice = page.locator('.q-notification')
+    await expect(notice).toBeVisible({ timeout: 20_000 })
+    await expect(notice).toContainText(/pet/i)
+    await expect(notice).toContainText(/book/i)
+    // The record itself is still there, which is what the refusal means.
+    await expect(page.getByTestId('delete-customer-details')).toBeVisible()
   })
 })

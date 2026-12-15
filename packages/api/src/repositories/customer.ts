@@ -249,3 +249,19 @@ export async function searchCustomers(searchPhrase: string) {
     return []
   }
 }
+
+/**
+ * Remove a customer row the account owns. Scoped by `accountId` rather than by id alone: the caller
+ * never names somebody else's record, and a row that is not theirs deletes nothing.
+ */
+export async function deleteCustomer(criteria: {
+  id: number
+  accountId: number
+}) {
+  const result = await db
+    .deleteFrom('customers')
+    .where('id', '=', criteria.id)
+    .where('accountId', '=', criteria.accountId)
+    .executeTakeFirst()
+  return Number(result.numDeletedRows ?? 0) > 0
+}

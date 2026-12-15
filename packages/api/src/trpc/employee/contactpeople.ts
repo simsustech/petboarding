@@ -46,7 +46,10 @@ export const employeeContactPeopleRoutes = ({
     .input(contactPerson.omit({ customerId: true }).required({ id: true }))
     .mutation(async ({ input }) => {
       const { id, ...rest } = input
-      const existing = await findContactPeople({ criteria: { id } })
+      const existing = await findContactPeople({
+        criteria: { id },
+        select: ['customerId']
+      })
       const person = existing?.at(0)
       if (!person) throw new TRPCError({ code: 'NOT_FOUND' })
       return updateContactPerson(
@@ -57,7 +60,10 @@ export const employeeContactPeopleRoutes = ({
   deleteContactPerson: procedure
     .input(z.object({ id: z.number() }))
     .mutation(async ({ input }) => {
-      const existing = await findContactPeople({ criteria: { id: input.id } })
+      const existing = await findContactPeople({
+        criteria: { id: input.id },
+        select: ['customerId']
+      })
       if (!existing?.length) throw new TRPCError({ code: 'NOT_FOUND' })
       return deleteContactPerson({ id: input.id })
     }),

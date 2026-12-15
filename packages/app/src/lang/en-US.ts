@@ -814,6 +814,10 @@ const lang: Language = {
     contactPersonDeleted: 'Contact person deleted.',
     deleteContactPerson: 'Delete contact person',
     editContactPerson: 'Edit contact person',
+    deleteCustomerDetails: 'Delete my details',
+    deleteCustomerDetailsConfirm:
+      'Remove your customer details from this shop? Pets and bookings have to be gone first — the shop keeps them for its records.',
+    customerDetailsDeleted: 'Your details are removed.',
     deleteContactPersonConfirm: (name) =>
       `Delete {0}? This cannot be undone.`.replace('{0}', name),
     savedBooking: 'Booking saved.',

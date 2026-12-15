@@ -66,6 +66,7 @@
           v-for="contactPerson in data"
           :key="contactPerson.id"
           :model-value="contactPerson"
+          :on-delete="deleteContactPerson"
           @update="openUpdateDialog"
         />
       </div>
@@ -126,6 +127,7 @@ import { useAccountGetCustomerQuery } from 'src/queries/account/customer.js'
 import { useAccountGetContactPeopleQuery } from 'src/queries/account/contactperson.js'
 import {
   useAccountCreateContactPersonMutation,
+  useAccountDeleteContactPersonMutation,
   useAccountUpdateContactPersonMutation
 } from 'src/mutations/account/contactperson.js'
 
@@ -148,6 +150,38 @@ const { mutateAsync: createContactPersonMutation } =
   useAccountCreateContactPersonMutation()
 const { mutateAsync: updateContactPersonMutation } =
   useAccountUpdateContactPersonMutation()
+const { mutateAsync: removeContactPerson } =
+  useAccountDeleteContactPersonMutation()
+
+/**
+ * A delete is a decision, so it is asked in the deployment's words and names the person — not a
+ * stray tap on a card. The band refetches after the answer and states the outcome.
+ */
+const deleteContactPerson: InstanceType<
+  typeof ContactPersonCard
+>['$props']['onDelete'] = ({ data, done }) => {
+  $q.dialog({
+    title: lang.value.listPages.deleteContactPerson,
+    message: lang.value.listPages.deleteContactPersonConfirm(
+      `${data.firstName} ${data.lastName}`
+    ),
+    cancel: true,
+    persistent: false
+  }).onOk(async () => {
+    try {
+      await removeContactPerson(Number(data.id))
+      announce(lang.value.listPages.contactPersonDeleted)
+      await execute()
+      done(true)
+    } catch (error) {
+      announce(
+        error instanceof Error ? error.message : String(error),
+        'negative'
+      )
+      done(false)
+    }
+  })
+}
 
 /**
  * Two requests own this page — the customer profile decides whether the band can list anything,
