@@ -1,6 +1,7 @@
 <template>
   <q-styled-card
     v-bind="attrs"
+    data-testid="pet-card"
     :class="{
       'bg-surface-container-high text-on-surface-variant': modelValue.deceased
     }"
