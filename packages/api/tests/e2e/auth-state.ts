@@ -50,7 +50,10 @@ export interface AuthState {
    * Session-scoped tokens, which Playwright's `storageState` never serialises. A dev build keeps
    * the OIDC tokens in `sessionStorage` (packages/app/src/oauth.ts), so without this field a saved
    * login replays every cookie and no token — the app renders signed out and every spec that asserts
-   * a signed-in shell fails at its first line.
+   * a signed-in shell fails at its first line. The built image keeps the same tokens in
+   * `localStorage` instead (measured 2026-12-15: `localStorage` holds `<origin>/oidc-…-accessToken`,
+   * `sessionStorage` holds only `vue-router:scroll`), which `storageState` does carry — so both
+   * places are searched and both are replayed.
    */
   sessionStorage?: { name: string; value: string }[]
 }
@@ -83,7 +86,12 @@ export function authStateIsFresh(
   state: AuthState,
   marginSeconds = 300
 ): boolean {
-  const tokens = state.sessionStorage ?? []
+  // The dev build stores the tokens in sessionStorage, the built image in localStorage, so a
+  // freshness check that read only one of them answered "stale" for the other's captures.
+  const tokens = [
+    ...(state.sessionStorage ?? []),
+    ...(state.origins ?? []).flatMap((origin) => origin.localStorage ?? [])
+  ]
   const expires = tokens
     .filter((item) => {
       try {
@@ -133,13 +141,15 @@ export async function saveAuthState(browser: Browser, email: string) {
   // those files aged out while only the admin's was refreshed.
   await page.waitForFunction(
     () =>
-      Object.keys(sessionStorage).some((key) => {
-        try {
-          return atob(key).endsWith('accessToken')
-        } catch {
-          return false
-        }
-      }),
+      Object.keys(sessionStorage)
+        .concat(Object.keys(localStorage))
+        .some((key) => {
+          try {
+            return atob(key).endsWith('accessToken')
+          } catch {
+            return false
+          }
+        }),
     undefined,
     { timeout: 30_000 }
   )
