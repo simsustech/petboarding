@@ -197,8 +197,8 @@ importers:
         specifier: 8.4.2
         version: 8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(yaml@2.9.1)
       vitrify:
-        specifier: ^0.34.0
-        version: 0.34.0(fb44d879b7bb962f5569567442aa742a)
+        specifier: ^0.35.0
+        version: 0.35.0(fb44d879b7bb962f5569567442aa742a)
       vue:
         specifier: 3.5.47
         version: 3.5.47(typescript@6.0.3)
@@ -360,8 +360,8 @@ importers:
         specifier: ^5.1.2
         version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(happy-dom@21.0.4)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(yaml@2.9.1))
       vitrify:
-        specifier: 0.34.0
-        version: 0.34.0(fb44d879b7bb962f5569567442aa742a)
+        specifier: 0.35.0
+        version: 0.35.0(fb44d879b7bb962f5569567442aa742a)
       vue:
         specifier: 3.5.47
         version: 3.5.47(typescript@6.0.3)
@@ -6063,8 +6063,8 @@ packages:
       jsdom:
         optional: true
 
-  vitrify@0.34.0:
-    resolution: {integrity: sha512-rcgb5D7VQn1JS65cnx7lliKBVWmnb2jv47Hkl4dArDBXH2+OSDn6jQuQyPp6C1h/4AeCqhm4qiZ7VDGSKB8AIg==}
+  vitrify@0.35.0:
+    resolution: {integrity: sha512-niszZ2CF06NQBJBn0TcwVnJ6NgnQ3LuzYHqn2IO926mprGR5m6+b4cX7HbbddwhK0XTqZncwzlKW2jv0WOFhug==}
     engines: {node: '>=24.0.0'}
     hasBin: true
     peerDependencies:
@@ -12080,7 +12080,7 @@ snapshots:
     transitivePeerDependencies:
       - msw
 
-  vitrify@0.34.0(fb44d879b7bb962f5569567442aa742a):
+  vitrify@0.35.0(fb44d879b7bb962f5569567442aa742a):
     dependencies:
       '@fastify/middie': 9.4.0
       '@fastify/one-line-logger': 2.2.1

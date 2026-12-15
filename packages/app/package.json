@@ -94,7 +94,7 @@
     "vite": "8.4.2",
     "vite-plugin-pwa": "2.0.0",
     "vitest": "^5.1.2",
-    "vitrify": "0.34.0",
+    "vitrify": "0.35.0",
     "vue": "3.5.47",
     "vue-router": "5.6.1",
     "vue-tsc": "3.4.1",
