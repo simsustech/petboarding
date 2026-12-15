@@ -17,6 +17,16 @@
       @change-date="onChangeDate"
     >
       <template #navigation>
+        <q-btn
+          flat
+          dense
+          no-caps
+          icon="i-mdi-printer"
+          data-testid="print-agenda"
+          :aria-label="lang.print"
+          :label="lang.print"
+          :to="`/print/agenda/${agendaDate}`"
+        />
         <booking-status-select
           v-model="status"
           dense
@@ -51,6 +61,11 @@ import { usePublicGetOpeningTimesQuery } from 'src/queries/public'
 
 const lang = useLang()
 const agendaComponentRef = ref<typeof AgendaComponent>()
+
+/** The day the calendar is showing, so the print control opens the sheet for what is on screen. */
+const agendaDate = computed(
+  () => startDate.value || new Date().toISOString().slice(0, 10)
+)
 // const route = useRoute()
 const router = useRouter()
 onBeforeRouteUpdate((to) => {

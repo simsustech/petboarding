@@ -1,9 +1,16 @@
 import { TRPCError } from '@trpc/server'
 import { t } from '../index.js'
+import * as z from 'zod'
 import { pet } from '../../zod/pet.js'
 import sharp from 'sharp'
 import { PET_IMAGE_SIZE } from '../../zod/pet.js'
-import { findPets, createPet, updatePet } from '../../repositories/pet.js'
+import {
+  findPets,
+  findPet,
+  createPet,
+  updatePet,
+  deletePet
+} from '../../repositories/pet.js'
 import { createVaccination as createVaccinationRecord } from '../../repositories/vaccination.js'
 import type { Pet } from '../../repositories/pet.js'
 import type { FastifyInstance } from 'fastify'
@@ -222,5 +229,23 @@ export const userPetRoutes = ({
         }
       }
       throw new TRPCError({ code: 'BAD_REQUEST' })
+    }),
+  // A pet the customer added themselves; the ownership check is the customer's own record, so an id
+  // from another account answers NOT_FOUND rather than deleting somebody's dog.
+  deletePet: procedure
+    .input(z.object({ id: z.number() }))
+    .mutation(async ({ input, ctx }) => {
+      if (!ctx.account?.id) throw new TRPCError({ code: 'UNAUTHORIZED' })
+      const customer = await findCustomer({
+        criteria: { accountId: Number(ctx.account.id) }
+      })
+      if (!customer?.id) throw new TRPCError({ code: 'BAD_REQUEST' })
+
+      const pet = await findPet({ criteria: { id: input.id } })
+      if (!pet || pet.customerId !== customer.id)
+        throw new TRPCError({ code: 'NOT_FOUND' })
+
+      await deletePet(input.id)
+      return true
     })
 })

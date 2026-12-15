@@ -440,6 +440,10 @@ const routes: RouteRecordRaw[] = [
         component: () => import('../pages/print/OverviewPage.vue')
       },
       {
+        path: 'agenda/:date',
+        component: () => import('../pages/print/AgendaPage.vue')
+      },
+      {
         path: 'termsandconditions',
         component: () => import('../pages/TermsAndConditions.vue'),
         alias: ['algemenevoorwaarden'],

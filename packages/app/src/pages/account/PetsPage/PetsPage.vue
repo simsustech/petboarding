@@ -60,7 +60,9 @@
           :model-value="pet"
           :categories="categories"
           show-add-vaccination
+          allow-delete
           @update="openUpdateDialog"
+          @delete="deletePet"
           @add:vaccination="openVaccinationDialog"
         />
       </div>
@@ -146,11 +148,13 @@ import {
 } from 'src/mutations/account/pet.js'
 import { useUserCreateVaccinationMutation } from 'src/mutations/account/vaccination.js'
 import { useAccountGetCustomerQuery } from 'src/queries/account/customer.js'
+import { useAccountDeletePetMutation } from 'src/mutations/account/pet.js'
 
 const lang = useLang()
 const $q = useQuasar()
 
 const { customer: customerData } = useAccountGetCustomerQuery()
+const { mutateAsync: deletePetMutation } = useAccountDeletePetMutation()
 
 const {
   pets: data,
@@ -257,6 +261,31 @@ const update: InstanceType<
     execute()
   }
   updatePetFormRef.value?.functions.submit({ done: afterUpdate })
+}
+
+/**
+ * Removing a pet is a prompt, not a bare click: the pet's vaccinations and bookings hang off it, the
+ * API refuses an id that is not the customer's own, and the record has no undo.
+ */
+const deletePet: InstanceType<typeof PetCard>['$props']['onDelete'] = ({
+  data,
+  done
+}) => {
+  $q.dialog({
+    title: lang.value.listPages.deletePet,
+    message: lang.value.listPages.deletePetConfirm(data.name),
+    cancel: true,
+    persistent: true
+  }).onOk(async () => {
+    try {
+      await deletePetMutation({ id: data.id })
+      done?.()
+      await execute()
+      $q.notify({ type: 'positive', message: lang.value.listPages.petDeleted })
+    } catch {
+      $q.notify({ type: 'negative', message: lang.value.serverError })
+    }
+  })
 }
 
 const create: InstanceType<

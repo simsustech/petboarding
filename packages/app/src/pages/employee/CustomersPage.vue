@@ -89,6 +89,8 @@
             v-for="contactPerson in contactPeople"
             :key="contactPerson.id"
             :model-value="contactPerson"
+            @update="openUpdateContactPersonDialog"
+            @delete="confirmDeleteContactPerson"
           />
           <q-item v-if="!contactPeople.length">
             <q-item-section
@@ -264,6 +266,20 @@
   </responsive-dialog>
 
   <responsive-dialog
+    ref="updateContactPersonDialogRef"
+    padding
+    :icons="{ close: 'i-mdi-close' }"
+    persistent
+    @submit="submitUpdateContactPerson"
+  >
+    <template #title>{{ lang.listPages.editContactPerson }}</template>
+    <contact-person-form
+      ref="updateContactPersonFormRef"
+      @submit="updateContactPerson"
+    ></contact-person-form>
+  </responsive-dialog>
+
+  <responsive-dialog
     ref="createBookingDialogRef"
     padding
     :icons="{ close: 'i-mdi-close' }"
@@ -350,7 +366,11 @@ import {
 import { useEmployeeCreateBookingMutation } from 'src/mutations/employee/booking.js'
 import { useEmployeeCreateDaycareDatesMutation } from 'src/mutations/employee/daycareDate.js'
 import { useEmployeeUpdateCustomerMutation } from 'src/mutations/employee/customer.js'
-import { useEmployeeCreateContactPersonMutation } from 'src/mutations/employee/contactPerson.js'
+import {
+  useEmployeeCreateContactPersonMutation,
+  useEmployeeUpdateContactPersonMutation,
+  useEmployeeDeleteContactPersonMutation
+} from 'src/mutations/employee/contactPerson.js'
 import { useEmployeeUpdateCustomerDaycareSubscriptionMutation } from 'src/mutations/employee/customerDaycareSubscription.js'
 
 const configuration = useConfiguration()
@@ -413,8 +433,14 @@ const { mutateAsync: updateCustomerMutation } =
   useEmployeeUpdateCustomerMutation()
 const { mutateAsync: createContactPersonMutation } =
   useEmployeeCreateContactPersonMutation()
+const { mutateAsync: updateContactPersonMutation } =
+  useEmployeeUpdateContactPersonMutation()
+const { mutateAsync: deleteContactPersonMutation } =
+  useEmployeeDeleteContactPersonMutation()
 
 const createContactPersonDialogRef = ref<typeof ResponsiveDialog>()
+const updateContactPersonDialogRef = ref<typeof ResponsiveDialog>()
+const updateContactPersonFormRef = ref<typeof ContactPersonForm>()
 const createContactPersonFormRef = ref<typeof ContactPersonForm>()
 const openCreateContactPersonDialog = () => {
   createContactPersonDialogRef.value?.functions.open()
@@ -440,6 +466,64 @@ const createContactPerson: InstanceType<
     done(false)
     $q.notify({ type: 'negative', message: lang.value.serverError })
   }
+}
+
+/** The row the edit dialog is holding, so `update` writes that record and no other. */
+const editingContactPerson = ref<ContactPerson | null>(null)
+
+const openUpdateContactPersonDialog = ({ data }: { data: ContactPerson }) => {
+  editingContactPerson.value = data
+  updateContactPersonDialogRef.value?.functions.open()
+  nextTick(() => {
+    updateContactPersonFormRef.value?.functions.setValue(data)
+  })
+}
+
+const submitUpdateContactPerson: InstanceType<
+  typeof ResponsiveDialog
+>['$props']['onSubmit'] = ({ done }) => {
+  updateContactPersonFormRef.value?.functions.submit({ done })
+}
+
+const updateContactPerson: InstanceType<
+  typeof ContactPersonForm
+>['$props']['onSubmit'] = async ({ contactPerson, done }) => {
+  const record = editingContactPerson.value
+  if (!record?.id) {
+    done(false)
+    return
+  }
+  try {
+    await updateContactPersonMutation({ ...record, ...contactPerson })
+    done()
+    updateContactPersonDialogRef.value?.functions.close()
+    await execute()
+  } catch {
+    done(false)
+    $q.notify({ type: 'negative', message: lang.value.serverError })
+  }
+}
+
+/**
+ * Deleting a contact person is a prompt, not a bare click: the person is who the shop calls when
+ * something happens to the pet, and the record has no undo.
+ */
+const confirmDeleteContactPerson = ({ data }: { data: ContactPerson }) => {
+  $q.dialog({
+    title: lang.value.listPages.deleteContactPerson,
+    message: lang.value.listPages.deleteContactPersonConfirm(
+      `${data.firstName} ${data.lastName}`
+    ),
+    cancel: true,
+    persistent: true
+  }).onOk(async () => {
+    try {
+      await deleteContactPersonMutation({ id: data.id })
+      await execute()
+    } catch {
+      $q.notify({ type: 'negative', message: lang.value.serverError })
+    }
+  })
 }
 
 const { mutateAsync: updateDaycareSubscriptionMutation } =

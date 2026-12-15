@@ -32,12 +32,13 @@
             <q-tooltip>{{ lang.customer.title }}</q-tooltip>
           </q-btn>
           <q-btn
-            v-if="onDelete && allowDelete"
+            v-if="allowDelete"
             outline
             rounded
             color="icon-rejected"
             icon="i-mdi-delete"
             :aria-label="lang.delete"
+            :data-testid="`delete-pet-${modelValue.id}`"
             @click="deletePet(modelValue)"
           />
         </div>

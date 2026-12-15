@@ -139,9 +139,17 @@ export interface Language {
     }
     messages: {
       addCustomerDetails: string
+      edit: string
+      delete: string
+      deleteConfirm: (name: string) => string
     }
   }
   pet: {
+    messages: {
+      delete: string
+      deleteConfirm: (name: string) => string
+      deleted: string
+    }
     editTitle: string
     addTitle: string
     title: string
@@ -715,6 +723,13 @@ export interface Language {
     savedCustomer: string
     savedContactPerson: string
     savedPet: string
+    petDeleted: string
+    deletePet: string
+    deletePetConfirm: (name: string) => string
+    contactPersonDeleted: string
+    deleteContactPerson: string
+    deleteContactPersonConfirm: (name: string) => string
+    editContactPerson: string
     savedBooking: string
     cancelledBooking: string
     savedDaycare: string

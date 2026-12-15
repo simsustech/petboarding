@@ -70,6 +70,18 @@ export async function createContactPerson(contactPerson: NewContactPerson) {
     .executeTakeFirstOrThrow()
 }
 
+/**
+ * Remove a contact person. The band the desk reads is the whole record, so a delete is a delete: a
+ * customer's own delete goes through the same repository and stops at their own rows.
+ */
+export async function deleteContactPerson(criteria: Partial<ContactPerson>) {
+  let query = db.deleteFrom('contactPeople')
+  if (criteria.id) query = query.where('id', '=', criteria.id)
+  if (criteria.customerId)
+    query = query.where('customerId', '=', criteria.customerId)
+  return query.executeTakeFirst()
+}
+
 export async function updateContactPerson(
   criteria: Partial<ContactPerson>,
   updateWith: ContactPersonUpdate

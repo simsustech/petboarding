@@ -178,10 +178,20 @@ const lang: Language = {
       fieldRequired: 'Field is required'
     },
     messages: {
-      addCustomerDetails: 'Please enter your customer details first.'
+      addCustomerDetails: 'Please enter your customer details first.',
+      edit: 'Edit contact person',
+      delete: 'Delete contact person',
+      deleteConfirm: (name) =>
+        `Delete {0}? This cannot be undone.`.replace('{0}', name)
     }
   },
   pet: {
+    messages: {
+      delete: 'Delete pet',
+      deleteConfirm: (name) =>
+        `Delete ${name}? Their vaccinations and bookings go with them.`,
+      deleted: 'Pet deleted.'
+    },
     editTitle: 'Edit pet',
     addTitle: 'Add pet',
     title: 'Pets',
@@ -798,6 +808,18 @@ const lang: Language = {
     savedCustomer: 'Your details were saved.',
     savedContactPerson: 'Contact person saved.',
     savedPet: 'Pet saved.',
+    petDeleted: 'Pet deleted.',
+    deletePet: 'Delete pet',
+    deletePetConfirm: (name) =>
+      `Delete {0}? Their vaccinations and bookings go with them.`.replace(
+        '{0}',
+        name
+      ),
+    contactPersonDeleted: 'Contact person deleted.',
+    deleteContactPerson: 'Delete contact person',
+    editContactPerson: 'Edit contact person',
+    deleteContactPersonConfirm: (name) =>
+      `Delete {0}? This cannot be undone.`.replace('{0}', name),
     savedBooking: 'Booking saved.',
     cancelledBooking: 'Booking cancelled.',
     savedDaycare: 'Daycare dates saved.',

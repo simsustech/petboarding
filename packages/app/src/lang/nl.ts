@@ -178,10 +178,23 @@ const lang: Language = {
       fieldRequired: 'Veld is vereist'
     },
     messages: {
-      addCustomerDetails: 'Vul a.u.b. eerst uw klantgegevens in '
+      addCustomerDetails: 'Vul a.u.b. eerst uw klantgegevens in.',
+      edit: 'Contactpersoon bewerken',
+      delete: 'Contactpersoon verwijderen',
+      deleteConfirm: (name) =>
+        `{0} verwijderen? Dit kan niet worden teruggedraaid.`.replace(
+          '{0}',
+          name
+        )
     }
   },
   pet: {
+    messages: {
+      delete: 'Dier verwijderen',
+      deleteConfirm: (name) =>
+        `${name} verwijderen? De vaccinaties en boekingen gaan mee.`,
+      deleted: 'Dier verwijderd.'
+    },
     editTitle: 'Dier bewerken',
     addTitle: 'Dier toevoegen',
     title: 'Huisdieren',
@@ -813,6 +826,21 @@ const lang: Language = {
     savedCustomer: 'Je gegevens zijn opgeslagen.',
     savedContactPerson: 'Contactpersoon opgeslagen.',
     savedPet: 'Dier opgeslagen.',
+    petDeleted: 'Dier verwijderd.',
+    deletePet: 'Dier verwijderen',
+    deletePetConfirm: (name) =>
+      `{0} verwijderen? De vaccinaties en boekingen gaan mee.`.replace(
+        '{0}',
+        name
+      ),
+    contactPersonDeleted: 'Contactpersoon verwijderd.',
+    deleteContactPerson: 'Contactpersoon verwijderen',
+    editContactPerson: 'Contactpersoon bewerken',
+    deleteContactPersonConfirm: (name) =>
+      `{0} verwijderen? Dit kan niet worden teruggedraaid.`.replace(
+        '{0}',
+        name
+      ),
     savedBooking: 'Boeking opgeslagen.',
     cancelledBooking: 'Boeking geannuleerd.',
     savedDaycare: 'Opvangdata opgeslagen.',

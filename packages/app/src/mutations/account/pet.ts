@@ -19,3 +19,10 @@ export const useAccountUpdatePetMutation = () => {
     ...rest
   }
 }
+
+export const useAccountDeletePetMutation = () => {
+  const { mutateAsync, ...rest } = useMutation({
+    mutation: ({ id }: { id: number }) => trpc.user.deletePet.mutate({ id })
+  })
+  return { mutateAsync, ...rest }
+}
