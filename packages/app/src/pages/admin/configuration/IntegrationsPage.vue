@@ -38,7 +38,7 @@
               {{ integration.state }}
             </q-item-label>
           </q-item-section>
-          <q-item-section side>
+          <q-item-section side class="row items-center">
             <q-form
               v-if="integration.needsLink"
               id="slimFactForm"
@@ -49,6 +49,15 @@
                 <template #icon> </template>
               </login-button>
             </q-form>
+            <q-btn
+              v-else-if="integration.linked"
+              data-testid="slimfact-disconnect"
+              no-caps
+              flat
+              :label="lang.integrations.disconnect"
+              :loading="disconnecting"
+              @click="confirmDisconnect"
+            />
           </q-item-section>
         </q-item>
       </q-list>
@@ -58,11 +67,15 @@
 
 <script setup lang="ts">
 import { computed, onMounted } from 'vue'
+import { useQuasar } from 'quasar'
 import { LoginButton } from '@simsustech/quasar-components/authentication'
 import PageHeader from 'src/components/shell/PageHeader.vue'
 import PageState from 'src/components/States/PageState.vue'
 import SectionBand from 'src/components/shell/SectionBand.vue'
-import { useAdminSlimfactHealthCheckQuery } from 'src/queries/admin/slimfact.js'
+import {
+  useAdminSlimfactDisconnectMutation,
+  useAdminSlimfactHealthCheckQuery
+} from 'src/queries/admin/slimfact.js'
 import { useLang } from 'src/lang/index.js'
 import { INTEGRATION_NAMES } from 'src/configuration.js'
 
@@ -72,6 +85,9 @@ const NOT_LINKED = 'UNAUTHORIZED'
 const RENEW_WITHIN_SECONDS = 604800
 
 const lang = useLang()
+const { $q } = useQuasar()
+const { mutateAsync: disconnect, isLoading: disconnecting } =
+  useAdminSlimfactDisconnectMutation()
 
 const {
   data: slimfactData,
@@ -101,11 +117,30 @@ const errorMessage = computed(() =>
     : undefined
 )
 
+async function confirmDisconnect() {
+  // Severing the link is not reversible by the same click: it removes the stored token, and the
+  // other side has to be asked again. So it is asked first, in the deployment's own words.
+  $q.dialog({
+    title: lang.value.integrations.disconnect,
+    message: lang.value.integrations.disconnectConfirm,
+    cancel: true,
+    persistent: false
+  }).onOk(async () => {
+    await disconnect()
+    $q.notify({
+      type: 'positive',
+      message: lang.value.integrations.disconnected
+    })
+    await refetchSlimfactHealthCheck()
+  })
+}
+
 const integrations = computed(() => {
-  // One word for the state: connected, or the connection needs fixing — the row's control says which
-  // fix (nothing when the deployment does not serve SlimFact at all).
-  const state =
-    notConfigured.value || notLinked.value || renewSoon.value
+  // One word for the state, and it is the truth rather than the nearest failure: a deployment that
+  // does not serve this service at all has nothing to fix, so it is not a failed connection.
+  const state = notConfigured.value
+    ? lang.value.integrations.notDeployed
+    : notLinked.value || renewSoon.value
       ? lang.value.integrations.failed
       : lang.value.integrations.connected
   return [
@@ -113,7 +148,10 @@ const integrations = computed(() => {
       name: INTEGRATION_NAMES.slimfact,
       icon: 'i-mdi-swap-horizontal',
       state,
-      needsLink: notLinked.value || renewSoon.value
+      needsLink: notLinked.value || renewSoon.value,
+      // A healthy, current link is the only state that offers the severing control; the other two
+      // offer the login that fixes them.
+      linked: !notConfigured.value && !notLinked.value && !renewSoon.value
     }
   ]
 })

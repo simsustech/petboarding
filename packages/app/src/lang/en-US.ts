@@ -780,7 +780,9 @@ const lang: Language = {
     }
   },
   overview: {
-    title: 'Overview'
+    title: 'Overview',
+    period: 'Period',
+    periodDays: (days: number) => `Last ${days} days`
   },
   // Search-first pages still name the search until something is selected.
   listPages: {
@@ -822,12 +824,27 @@ const lang: Language = {
   },
 
   administration: { title: 'Administration' },
+  needsAttention: {
+    title: 'Needs attention',
+    nothingWaiting: 'Nothing is waiting for a decision.',
+    approvals: (n: number) =>
+      `${n} booking${n === 1 ? '' : 's'} await approval`,
+    daycare: (n: number) =>
+      `${n} daycare date${n === 1 ? '' : 's'} await confirmation`,
+    review: (n: number) => `Review ${n} booking${n === 1 ? '' : 's'}`,
+    openDaycare: 'Open the daycare calendar'
+  },
   accounts: { title: 'Accounts' },
   openingTimes: { title: 'Opening times' },
   integrations: {
     title: 'Integrations',
     connected: 'Connected',
-    failed: 'Connection failed'
+    failed: 'Connection failed',
+    notDeployed: 'Not configured on this deployment',
+    disconnect: 'Disconnect',
+    disconnectConfirm:
+      'Remove the link to this service? Its account here can be asked again, but nothing is removed on the other side.',
+    disconnected: 'The link is removed.'
   },
   labelsPage: {
     title: 'Labels',

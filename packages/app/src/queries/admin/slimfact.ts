@@ -1,4 +1,4 @@
-import { defineQuery, useQuery } from '@pinia/colada'
+import { defineQuery, useMutation, useQuery } from '@pinia/colada'
 import { trpc } from '../../trpc.js'
 import { user } from '../../oauth.js'
 import { computed } from 'vue'
@@ -19,3 +19,14 @@ export const useAdminSlimfactHealthCheckQuery = defineQuery(() => {
     ...rest
   }
 })
+
+/**
+ * Severing the link changes what the health check answers, so the page refetches it after the
+ * mutation: the row then states "not linked" and offers the login control, without a reload.
+ */
+export const useAdminSlimfactDisconnectMutation = () => {
+  const { ...rest } = useMutation({
+    mutation: () => trpc.admin.slimfactDisconnect.mutate()
+  })
+  return { ...rest }
+}

@@ -798,7 +798,9 @@ const lang: Language = {
     }
   },
   overview: {
-    title: 'Overzicht'
+    title: 'Overzicht',
+    period: 'Periode',
+    periodDays: (days: number) => `Laatste ${days} dagen`
   },
   listPages: {
     searchCustomers: 'Typ om klanten te zoeken...',
@@ -843,12 +845,28 @@ const lang: Language = {
   },
 
   administration: { title: 'Administratie' },
+  needsAttention: {
+    title: 'Vraagt aandacht',
+    nothingWaiting: 'Er wacht niets op een beslissing.',
+    approvals: (n: number) =>
+      `${n} boeking${n === 1 ? '' : 'en'} wacht op goedkeuring`,
+    daycare: (n: number) =>
+      `${n} opvangdatum${n === 1 ? '' : 's'} wacht op bevestiging`,
+    review: (n: number) => `Beoordeel ${n} boeking${n === 1 ? '' : 'en'}`,
+    openDaycare: 'Open de opvangkalender'
+  },
+
   accounts: { title: 'Accounts' },
   openingTimes: { title: 'Openingstijden' },
   integrations: {
     title: 'Integraties',
     connected: 'Verbonden',
-    failed: 'Verbinding mislukt'
+    failed: 'Verbinding mislukt',
+    notDeployed: 'Niet ingesteld op deze installatie',
+    disconnect: 'Verbreek verbinding',
+    disconnectConfirm:
+      'De koppeling met deze dienst verwijderen? Het account hier kan opnieuw gevraagd worden, aan de andere kant wordt niets verwijderd.',
+    disconnected: 'De koppeling is verwijderd.'
   },
   labelsPage: {
     title: 'Labels',

@@ -4,7 +4,22 @@
        and the header alone on the page read as broken. The period is the band's own title now, and
        the zero case says what it means. -->
   <q-page class="q-page--flush">
-    <page-header :title="lang.overview.title" :context="lang.financial.title" />
+    <page-header :title="lang.overview.title" :context="lang.financial.title">
+      <template #actions>
+        <q-select
+          v-model="days"
+          data-testid="unpaid-period"
+          dense
+          outlined
+          emit-value
+          map-options
+          :options="periodOptions"
+          :label="lang.overview.period"
+          :aria-label="lang.overview.period"
+          class="min-w-[190px]"
+        />
+      </template>
+    </page-header>
 
     <page-state
       v-if="failed"
@@ -54,6 +69,15 @@ import { useAdminFinancialGetUnpaidBookingsQuery } from 'src/queries/admin/finan
 const router = useRouter()
 
 const lang = useLang()
+
+// The period the unpaid list covers. The sentence in the band title states it, so the control and
+// the title cannot disagree: both read `days`, and changing the select refetches the list.
+const periodOptions = computed(() => [
+  { label: lang.value.overview.periodDays(30), value: 30 },
+  { label: lang.value.overview.periodDays(90), value: 90 },
+  { label: lang.value.overview.periodDays(180), value: 180 },
+  { label: lang.value.overview.periodDays(365), value: 365 }
+])
 
 const {
   bookings: unpaidBookings,
