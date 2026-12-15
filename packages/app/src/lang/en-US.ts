@@ -841,17 +841,19 @@ const lang: Language = {
     review: (n: number) => `Review ${n} booking${n === 1 ? '' : 's'}`,
     openDaycare: 'Open the daycare calendar'
   },
-  accounts: { title: 'Accounts' },
-  openingTimes: { title: 'Opening times' },
-  integrations: {
-    title: 'Integrations',
-    connected: 'Connected',
-    failed: 'Connection failed',
-    notDeployed: 'Not configured on this deployment',
-    disconnect: 'Disconnect',
-    disconnectConfirm:
-      'Remove the link to this service? Its account here can be asked again, but nothing is removed on the other side.',
-    disconnected: 'The link is removed.'
+  accounts: {
+    title: 'Accounts',
+    create: 'Create account',
+    resetPassword: 'Reset a password',
+    email: 'Email address',
+    name: 'Name',
+    password: 'Password',
+    rolesLabel: 'Roles',
+    account: 'Account',
+    required: 'This field is needed.',
+    passwordRule: 'At least eight characters.',
+    accountCreated: (email: string) => `The account for ${email} is created.`,
+    passwordReset: 'The new password is set.'
   },
   labelsPage: {
     title: 'Labels',

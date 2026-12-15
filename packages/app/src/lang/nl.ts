@@ -863,17 +863,20 @@ const lang: Language = {
     openDaycare: 'Open de opvangkalender'
   },
 
-  accounts: { title: 'Accounts' },
-  openingTimes: { title: 'Openingstijden' },
-  integrations: {
-    title: 'Integraties',
-    connected: 'Verbonden',
-    failed: 'Verbinding mislukt',
-    notDeployed: 'Niet ingesteld op deze installatie',
-    disconnect: 'Verbreek verbinding',
-    disconnectConfirm:
-      'De koppeling met deze dienst verwijderen? Het account hier kan opnieuw gevraagd worden, aan de andere kant wordt niets verwijderd.',
-    disconnected: 'De koppeling is verwijderd.'
+  accounts: {
+    title: 'Accounts',
+    create: 'Account aanmaken',
+    resetPassword: 'Wachtwoord opnieuw instellen',
+    email: 'E-mailadres',
+    name: 'Naam',
+    password: 'Wachtwoord',
+    rolesLabel: 'Rollen',
+    account: 'Account',
+    required: 'Dit veld is nodig.',
+    passwordRule: 'Minstens acht tekens.',
+    accountCreated: (email: string) =>
+      `Het account voor ${email} is aangemaakt.`,
+    passwordReset: 'Het nieuwe wachtwoord is ingesteld.'
   },
   labelsPage: {
     title: 'Labels',

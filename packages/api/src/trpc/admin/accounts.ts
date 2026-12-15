@@ -9,6 +9,13 @@ import {
   updateAccount
 } from '../../repositories/account.js'
 import type { FastifyInstance } from 'fastify'
+import { hashPassword } from '@vitrify/tools/scrypt'
+import { db } from '../../kysely/index.js'
+
+const passwordSchema = z
+  .string()
+  .min(8, 'A password needs at least eight characters.')
+  .max(72, 'A password may hold at most 72 characters.')
 
 export const adminAccountRoutes = ({
   // fastify,
@@ -178,5 +185,100 @@ export const adminAccountRoutes = ({
         return true
       }
       throw new TRPCError({ code: 'BAD_REQUEST' })
+    }),
+  /**
+   * An account an administrator creates for a colleague. The credential is written the way the seed
+   * writes one — the native authentication method with a scrypt hash — so the person can sign in at
+   * once; a duplicate email is a CONFLICT with the sentence that says which field clashed, not a
+   * database error on the page.
+   */
+  createAccount: procedure
+    .input(
+      z.object({
+        email: z.string().email(),
+        name: z.string().trim().min(1),
+        roles: z.array(z.enum(PETBOARDING_ACCOUNT_ROLES)).default([]),
+        password: passwordSchema
+      })
+    )
+    .mutation(async ({ input }) => {
+      const email = input.email.toLowerCase()
+      try {
+        const account = await db
+          .insertInto('accounts')
+          .values({
+            email,
+            name: input.name,
+            // `accounts.roles` is NOT NULL in this schema: an account with no roles is the empty
+            // list, written the way the seed writes one (`["customer"]`), not null.
+            roles: JSON.stringify(input.roles)
+          })
+          .returning(['id', 'email', 'name', 'roles'])
+          .executeTakeFirstOrThrow()
+
+        await db
+          .insertInto('authenticationMethods')
+          .values({
+            accountId: account.id,
+            provider: 'native',
+            password: await hashPassword(input.password)
+          })
+          .executeTakeFirstOrThrow()
+
+        return account
+      } catch (error) {
+        if ((error as { code?: string })?.code === '23505') {
+          throw new TRPCError({
+            code: 'CONFLICT',
+            message: `An account with the email address ${email} already exists.`
+          })
+        }
+        throw error
+      }
+    }),
+  /**
+   * A new credential for an existing account. This is the reset an administrator performs at the
+   * desk: the row's own sign-in method is replaced, and a person who could not get in can.
+   */
+  resetAccountPassword: procedure
+    .input(
+      z.object({
+        email: z.string().email(),
+        password: passwordSchema
+      })
+    )
+    .mutation(async ({ input }) => {
+      // The account is named by its address, which is what the desk has in front of it: a picker
+      // limited to the visible page of the table could not reach an account that was not on it.
+      const email = input.email.toLowerCase()
+      const account = await findAccount({ criteria: { email } })
+      if (!account?.id) throw new TRPCError({ code: 'NOT_FOUND' })
+
+      const hashed = await hashPassword(input.password)
+      const existing = await db
+        .selectFrom('authenticationMethods')
+        .select('accountId')
+        .where('accountId', '=', account.id)
+        .where('provider', '=', 'native')
+        .executeTakeFirst()
+
+      if (existing) {
+        await db
+          .updateTable('authenticationMethods')
+          .set({ password: hashed })
+          .where('accountId', '=', account.id)
+          .where('provider', '=', 'native')
+          .execute()
+      } else {
+        await db
+          .insertInto('authenticationMethods')
+          .values({
+            accountId: account.id,
+            provider: 'native',
+            password: hashed
+          })
+          .execute()
+      }
+      return true
     })
 })
