@@ -455,16 +455,16 @@ const formatDate = (date: string | null) => {
   return '-'
 }
 
-/**
- * The page that owns the record decides what a delete means: a prop handler answers where one is
- * supplied (the customer's own pets page asks first), and the emit stays for a consumer that
- * prefers an event. A card with neither renders no control at all.
+/** The page that owns the record decides what a delete means; the card only asks.
+ *
+ * `onDelete` is a declared prop, and Vue maps a `@delete` listener onto it — so the card answers the
+ * prop and nothing else. Emitting `delete` as well called the same handler twice (two dialogs, the
+ * second closing the first) on the desk page, which listens with the listener spelling.
  */
 const requestDelete = (pet: Pet) => {
   const done = () => {}
   if (!pet.id) return
-  if (props.onDelete) props.onDelete({ data: pet, done })
-  emit('delete', { data: pet, done })
+  props.onDelete?.({ data: pet, done })
 }
 
 const configuration = useConfiguration()

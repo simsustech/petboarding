@@ -22,6 +22,7 @@ const routes: RouteRecordRaw[] = [
         }
       },
       {
+        name: 'information',
         path: 'information',
         alias: ['informatie'],
         component: () => import('../pages/InformationPage.vue'),

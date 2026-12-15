@@ -13,6 +13,16 @@
   >
     <q-menu>
       <q-list>
+        <!-- The shop's notices: the page was reachable by typing its URL and by nothing else. -->
+        <q-item :to="{ name: 'information' }">
+          <q-item-section avatar>
+            <q-icon name="i-mdi-information-outline" />
+          </q-item-section>
+          <q-item-section>
+            <q-item-label>{{ lang.information.title }}</q-item-label>
+          </q-item-section>
+        </q-item>
+
         <q-item clickable href="/print/termsandconditions" target="_blank">
           <q-item-section avatar>
             <q-icon name="i-mdi-document" />
