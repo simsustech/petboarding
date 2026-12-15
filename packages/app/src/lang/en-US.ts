@@ -869,6 +869,7 @@ const lang: Language = {
     connected: 'Connected',
     failed: 'Connection failed',
     notDeployed: 'Not configured on this deployment',
+    backToIntegrations: 'Back to integrations',
     disconnect: 'Disconnect',
     disconnectConfirm:
       'Remove the link to this service? Its account here can be asked again, but nothing is removed on the other side.',

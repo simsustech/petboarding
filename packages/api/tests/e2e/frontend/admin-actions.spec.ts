@@ -136,3 +136,26 @@ test.describe('An integration states its link', () => {
     }
   })
 })
+
+test.describe('A federated round-trip ends somewhere', () => {
+  test('the landing names the service in one h1 and offers the way back', async ({
+    browser
+  }) => {
+    const page = await initializeAndLogin({ browser, ...ADMIN })
+    await page.goto('/redirect/slimfact')
+    await page.waitForLoadState('networkidle')
+
+    // One heading, and it names the service the slug stands for rather than the slug itself.
+    await expect(page.locator('h1')).toHaveCount(1, { timeout: 20_000 })
+    await expect(page.getByTestId('redirect-service')).toContainText(
+      /SlimFact/i
+    )
+
+    // A person who connected an integration lands here mid-task; the way back is the page they came
+    // from, not the browser's back button.
+    await page.getByTestId('redirect-back').click()
+    await expect(page).toHaveURL(/\/admin\/configuration\/integrations/, {
+      timeout: 20_000
+    })
+  })
+})

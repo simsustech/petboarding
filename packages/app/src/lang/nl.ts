@@ -893,6 +893,7 @@ const lang: Language = {
     connected: 'Verbonden',
     failed: 'Verbinding mislukt',
     notDeployed: 'Niet ingesteld op deze installatie',
+    backToIntegrations: 'Terug naar integraties',
     disconnect: 'Verbreek verbinding',
     disconnectConfirm:
       'De koppeling met deze dienst verwijderen? Het account hier kan opnieuw gevraagd worden, aan de andere kant wordt niets verwijderd.',
