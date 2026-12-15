@@ -3,7 +3,21 @@
        The page had been a bare list on the padding with no title, and with no ids in the route it had
        nothing to list at all — it read as a blank page. -->
   <q-page class="q-page--flush">
-    <page-header :title="lang.booking.title" />
+    <page-header :title="lang.booking.title">
+      <!-- A booking taken at the desk is a booking a customer phoned in: the person is named first,
+           because the pets and the dates belong to that record. -->
+      <template #actions>
+        <q-btn
+          unelevated
+          no-caps
+          color="primary"
+          icon="i-mdi-add"
+          data-testid="create-booking"
+          :label="lang.booking.addTitle"
+          @click="openCreateDialog"
+        />
+      </template>
+    </page-header>
 
     <!-- A rejected request is a fact about the page, not an empty day: it takes the list's place
          and offers the retry. Loading and the two empty answers follow it, in that order. -->
@@ -111,6 +125,39 @@
     </section-band>
 
     <responsive-dialog
+      ref="createDialogRef"
+      padding
+      :icons="{ close: 'i-mdi-close' }"
+      persistent
+      @submit="create"
+    >
+      <template #title>{{ lang.booking.addTitle }}</template>
+      <div class="column gap-3">
+        <customer-select
+          v-model="newCustomerId"
+          :label="lang.customer.customer"
+          :filtered-options="filteredCustomers"
+          @filter="onFilterCustomers"
+        />
+        <div
+          v-if="!newCustomerId"
+          class="text-[12.5px] text-[var(--q-on-surface-variant)]"
+        >
+          {{ lang.listPages.emptyCustomers }}
+        </div>
+        <booking-form
+          v-else
+          ref="createBookingFormRef"
+          :pets="newCustomerPets"
+          :services="servicesData"
+          allow-hidden-services
+          ignore-terms-and-conditions
+          allow-past-dates
+          @submit="createBooking"
+        ></booking-form>
+      </div>
+    </responsive-dialog>
+    <responsive-dialog
       ref="updateDialogRef"
       padding
       :icons="{ close: 'i-mdi-close' }"
@@ -150,7 +197,7 @@ export default {
 </script>
 
 <script setup lang="ts">
-import { ref, onMounted, nextTick, computed } from 'vue'
+import { ref, onMounted, nextTick, computed, watch } from 'vue'
 import { onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router'
 import BookingExpansionItem, {
   type OpenCustomerHandler,
@@ -179,6 +226,9 @@ import {
 } from 'src/mutations/employee/booking.js'
 import { useEmployeeGetBookingServiceQuery } from 'src/queries/employee/bookingService.js'
 import { usePublicGetServicesQuery } from 'src/queries/public.js'
+import CustomerSelect from '../../components/employee/CustomerSelect.vue'
+import { useEmployeeSearchCustomersQuery } from 'src/queries/employee/customer.js'
+import { useEmployeeCreateBookingMutation } from 'src/mutations/employee/booking.js'
 
 const lang = useLang()
 const route = useRoute()
@@ -216,6 +266,63 @@ const { mutateAsync: cancelBookingMutation } =
 
 const { mutateAsync: updateBookingInvoiceMutation } =
   useEmployeeUpdateBookingInvoiceMutation()
+
+const { mutateAsync: createBookingMutation } =
+  useEmployeeCreateBookingMutation()
+
+/**
+ * A booking taken at the desk: the customer is named first, and the form that follows offers that
+ * customer's own pets. The id is the one the list already uses, so the dialog and the page cannot
+ * disagree about which customer a booking belongs to.
+ */
+const { customers: filteredCustomers, searchPhrase } =
+  useEmployeeSearchCustomersQuery()
+const newCustomerId = ref<number | null>(null)
+/** The desk's customer field asks the list for whatever was typed; the list answers with rows. */
+const onFilterCustomers = (value: string) => {
+  searchPhrase.value = value
+}
+
+const createDialogRef = ref<typeof ResponsiveDialog>()
+const createBookingFormRef = ref<typeof BookingForm>()
+const { pets: newCustomerPets, customerId: newCustomerPetsCustomerId } =
+  useEmployeeGetPetsByCustomerId()
+
+watch(newCustomerId, (value) => {
+  newCustomerPetsCustomerId.value = value ? Number(value) : null
+})
+
+const openCreateDialog = () => {
+  newCustomerId.value = null
+  createDialogRef.value?.functions.open()
+}
+
+const create: InstanceType<typeof ResponsiveDialog>['$props']['onSubmit'] = ({
+  done
+}) => {
+  createBookingFormRef.value?.functions.submit({ done: afterCreate })
+}
+
+const afterCreate = (success?: boolean) => {
+  execute()
+}
+
+const createBooking: InstanceType<
+  typeof BookingForm
+>['$props']['onSubmit'] = async ({ data, done }) => {
+  try {
+    await createBookingMutation({
+      ...data,
+      customerId: Number(newCustomerId.value)
+    })
+    announce(lang.value.booking.messages.submitted)
+    done()
+    await execute()
+  } catch (error) {
+    announce(error instanceof Error ? error.message : String(error), 'negative')
+    done(false)
+  }
+}
 
 ids.value = ((route.params.ids as string[]) || []).map((id) => Number(id))
 onBeforeRouteUpdate((to) => {

@@ -301,6 +301,7 @@ const lang: Language = {
   },
   booking: {
     title: 'Reserveringen',
+    addTitle: 'Boeking opnemen',
     booking: 'Reservering',
     from: 'vanaf',
     until: 'tot en met',

@@ -298,6 +298,7 @@ const lang: Language = {
   },
   booking: {
     title: 'Bookings',
+    addTitle: 'Take a booking',
     booking: 'Booking',
     from: 'from',
     until: 'until',
