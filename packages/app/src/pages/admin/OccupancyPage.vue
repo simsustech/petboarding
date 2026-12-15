@@ -104,6 +104,47 @@
         </template>
       </q-calendar-month>
     </section-band>
+
+    <!-- A month total says how busy; this says where. Two columns, one per kind of stay, and a
+         building with nobody in it is a zero the reader can trust because it was counted. -->
+    <section-band
+      v-if="ready"
+      :title="lang.occupancy.byBuilding(selectedDate)"
+      data-testid="occupancy-by-building"
+    >
+      <div class="grid grid-cols-1 gap-3 p-3 md:grid-cols-2">
+        <div
+          v-for="column in buildingColumns"
+          :key="column.kind"
+          class="rounded-[6px] border border-[var(--q-outline-variant)]"
+        >
+          <div
+            class="border-b border-[var(--q-outline-variant)] px-3 py-2 text-[12px] font-500 text-[var(--q-on-surface-variant)]"
+          >
+            {{ column.title }}
+          </div>
+          <q-list separator>
+            <q-item v-if="!column.rows.length">
+              <q-item-section>
+                <q-item-label
+                  class="text-[12.5px] text-[var(--q-on-surface-variant)]"
+                >
+                  {{ lang.occupancy.nobody }}
+                </q-item-label>
+              </q-item-section>
+            </q-item>
+            <q-item v-for="row in column.rows" :key="row.key">
+              <q-item-section>
+                <q-item-label>{{ row.building }}</q-item-label>
+              </q-item-section>
+              <q-item-section side>
+                <span class="font-mono text-[12px]">{{ row.pets }}</span>
+              </q-item-section>
+            </q-item>
+          </q-list>
+        </div>
+      </div>
+    </section-band>
   </q-page>
 </template>
 
@@ -114,7 +155,7 @@ export default {
 </script>
 
 <script setup lang="ts">
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useQueryCache } from '@pinia/colada'
 import { useLang } from '../../lang/index.js'
 import PageHeader from '../../components/shell/PageHeader.vue'
@@ -124,7 +165,10 @@ import { QCalendarMonth } from '@quasar/quasar-ui-qcalendar/QCalendarMonth'
 import { onBeforeRouteUpdate, useRouter } from 'vue-router'
 import { useRoute } from 'vue-router'
 import { date as dateUtil, useQuasar } from 'quasar'
-import { useAdminGetOccupancyQuery } from 'src/queries/admin/occupancy.js'
+import {
+  useAdminGetDayOccupancyByBuildingQuery,
+  useAdminGetOccupancyQuery
+} from 'src/queries/admin/occupancy.js'
 
 const MAX_OCCUPANCY = Number(import.meta.env.MAX_OCCUPANCY) || 50
 
@@ -190,6 +234,36 @@ const getClasses = (date: string) => {
 }
 
 const getMonthYear = (date: string) => dateUtil.formatDate(date, 'MMMM YYYY')
+
+/**
+ * The day the per-building band describes: the calendar's own selected date, in the same shape the
+ * procedure takes. The calendar reads a `YYYY-MM-DD`, so the band cannot describe a different day.
+ */
+const { bookingsByBuilding, daycareByBuilding } =
+  useAdminGetDayOccupancyByBuildingQuery({ date: selectedDate })
+
+const buildingRows = (
+  rows: { building: string | null; pets: number }[] | undefined,
+  kind: string
+) =>
+  (rows ?? []).map((row) => ({
+    key: `${kind}-${row.building ?? 'none'}`,
+    building: row.building ?? lang.value.occupancy.unassigned,
+    pets: row.pets
+  }))
+
+const buildingColumns = computed(() => [
+  {
+    kind: 'booking',
+    title: lang.value.booking.title,
+    rows: buildingRows(bookingsByBuilding.value, 'booking')
+  },
+  {
+    kind: 'daycare',
+    title: lang.value.daycare.title,
+    rows: buildingRows(daycareByBuilding.value, 'daycare')
+  }
+])
 
 onMounted(async () => {
   await execute()

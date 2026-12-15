@@ -1,6 +1,6 @@
 import { defineQuery, useQuery } from '@pinia/colada'
 import { trpc } from '../../trpc.js'
-import { ref } from 'vue'
+import { ref, type Ref } from 'vue'
 import {
   BOOKING_STATUS,
   DAYCARE_DATE_STATUS
@@ -42,3 +42,42 @@ export const useAdminGetOccupancyQuery = defineQuery(() => {
     ...rest
   }
 })
+
+/**
+ * The selected day split by building, for both kinds of stay. A month total answers "how busy",
+ * this answers "where" — the question a manager has when one building is full and the other is not.
+ * The key carries both the date and the kind, so switching the day refetches the pairs together.
+ */
+export const useAdminGetDayOccupancyByBuildingQuery = (options: {
+  date: Ref<string>
+}) => {
+  const { data: bookingsByBuilding } = useQuery({
+    enabled: !import.meta.env.SSR,
+    key: () => [
+      'adminGetDayOccupancyByBuilding',
+      options.date.value,
+      'booking'
+    ],
+    query: () =>
+      trpc.admin.getDayOccupancyByBuilding.query({
+        date: options.date.value,
+        kind: 'booking'
+      })
+  })
+
+  const { data: daycareByBuilding } = useQuery({
+    enabled: !import.meta.env.SSR,
+    key: () => [
+      'adminGetDayOccupancyByBuilding',
+      options.date.value,
+      'daycare'
+    ],
+    query: () =>
+      trpc.admin.getDayOccupancyByBuilding.query({
+        date: options.date.value,
+        kind: 'daycare'
+      })
+  })
+
+  return { bookingsByBuilding, daycareByBuilding }
+}

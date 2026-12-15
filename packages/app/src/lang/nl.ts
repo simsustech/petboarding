@@ -500,7 +500,10 @@ const lang: Language = {
     title: 'Bezetting',
     labels: {
       date: 'Datum'
-    }
+    },
+    byBuilding: (date: string) => `Per gebouw op ${date}`,
+    unassigned: 'Geen kennel toegewezen',
+    nobody: 'Op die dag verblijft hier niemand.'
   },
   openingTime: {
     fields: {

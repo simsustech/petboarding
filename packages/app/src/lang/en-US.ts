@@ -491,7 +491,10 @@ const lang: Language = {
     title: 'Occupancy',
     labels: {
       date: 'Date'
-    }
+    },
+    byBuilding: (date: string) => `By building on ${date}`,
+    unassigned: 'Unassigned kennel',
+    nobody: 'Nobody stays here that day.'
   },
   openingTime: {
     fields: {
