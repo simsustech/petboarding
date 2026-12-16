@@ -108,6 +108,7 @@ test.describe('Kennel picker dialog', () => {
         selfKennel: 1,
         name: 'name4',
         color: 'bg-orange-500',
+        paint: 'rgb(249, 115, 22)',
         rating: '3',
         band: 'Fair'
       },
@@ -117,6 +118,7 @@ test.describe('Kennel picker dialog', () => {
         kennel: 3,
         name: 'name1',
         color: 'bg-green-400',
+        paint: 'rgb(74, 222, 128)',
         rating: '8',
         band: 'Good'
       },
@@ -126,6 +128,7 @@ test.describe('Kennel picker dialog', () => {
         kennel: 2,
         name: 'name3',
         color: 'bg-red-600',
+        paint: 'rgb(220, 38, 38)',
         rating: '1',
         band: 'Poor'
       },
@@ -135,6 +138,7 @@ test.describe('Kennel picker dialog', () => {
         kennel: 2,
         name: 'name1',
         color: 'bg-emerald-600',
+        paint: 'rgb(5, 150, 105)',
         rating: '10',
         band: 'Great'
       }
@@ -191,6 +195,16 @@ test.describe('Kennel picker dialog', () => {
         ),
         `chip must carry the exact class ${w.color}`
       ).toBe(true)
+      // The class has to *paint*: a class the preset's theme cannot resolve is
+      // still in the markup, and only the computed colour proves it reached CSS.
+      // Nine of these ten steps emitted nothing once the preset spread its bare
+      // palette names over the engine's stepped records (rating 2 painted white).
+      expect(
+        await occupantChip.evaluate(
+          (el) => getComputedStyle(el).backgroundColor
+        ),
+        `${w.color} must paint ${w.paint}`
+      ).toBe(w.paint)
       await expect(occupantChip).toContainText(w.name)
       // The rating is a number + band word — never colour or number alone.
       await expect(occupantChip).toContainText(w.rating)
