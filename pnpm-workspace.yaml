@@ -29,7 +29,7 @@ minimumReleaseAgeExclude:
   - '@rolldown/binding-win32-x64-msvc@1.2.12'
   - '@simsustech/quasar-components@0.12.12 || 0.12.13 || 0.13.1 || 0.14.0 || 0.14.1'
   - '@simsustech/quasar-components-preset@0.13.1'
-  - '@vitrify/tools@0.5.5'
+  - '@vitrify/tools@0.5.5 || 0.5.8'
   - pg-boss@12.35.1 || 12.37.0
   - pg-cloudflare@1.4.1
   - pg-connection-string@2.14.1

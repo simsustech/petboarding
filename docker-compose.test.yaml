@@ -69,6 +69,7 @@ services:
         linked-quasar-components: >-
           ${LINKED_QUASAR_COMPONENTS_PATH:-.docker/empty}
         linked-vitrify: ${LINKED_VITRIFY_PATH:-.docker/empty}
+        linked-vitrify-tools: ${LINKED_VITRIFY_TOOLS_PATH:-.docker/empty}
         linked-unocss-preset-quasar: >-
           ${LINKED_UNOCSS_PRESET_QUASAR_PATH:-.docker/empty}
         linked-modular-api-api: ${LINKED_MODULAR_API_API_PATH:-.docker/empty}

@@ -442,21 +442,11 @@ import { QLanguageSelect } from '@simsustech/quasar-components'
 import { Md3Layout } from '@simsustech/quasar-components/md3'
 import { useOAuthClient, userRouteKey, user, oAuthClient } from '../oauth.js'
 import { useRoute, useRouter } from 'vue-router'
-import { useLang, loadLang } from '../lang/index.js'
-import {
-  useConfiguration,
-  languageImports,
-  languageLocales,
-  quasarLanguageMap
-} from '../configuration.js'
+import { useLang } from '../lang/index.js'
+import { useConfiguration, languageLocales } from '../configuration.js'
+import { useLocale } from '../i18n.js'
 import PetboardingIcon from '../components/PetboardingIcon.vue'
-import {
-  loadLang as loadComponentsFormLang,
-  type Locales
-} from '@simsustech/quasar-components/form'
-import { loadLang as loadModularApiQuasarComponentsCheckoutLang } from '@modular-api/quasar-components/checkout'
 import NavigationTabs from './NavigationTabs.vue'
-
 import { useAdminGetBookingsCount } from '../queries/admin/booking.js'
 import { useAdminGetDaycareCount } from '../queries/admin/daycare.js'
 import { useAdminSlimfactHealthCheckQuery } from 'src/queries/admin/slimfact.js'
@@ -494,25 +484,9 @@ const title = computed(() => {
   return configuration.value.TITLE
 })
 
-const locale = ref<Locales>($q.lang.isoName as Locales)
-const updateLocale = (val: Locales) => {
-  locale.value = val
-  $q.localStorage.set('locale', val)
-}
-
-watch(locale, (newVal, oldVal) => {
-  const quasarLang = quasarLanguageMap[newVal]
-  if (quasarLang && newVal !== oldVal) {
-    loadLang(quasarLang)
-    loadComponentsFormLang(quasarLang)
-    loadModularApiQuasarComponentsCheckoutLang(quasarLang)
-
-    // @ts-expect-error string
-    languageImports.value[quasarLang]().then((lang) => {
-      $q.lang.set(lang.default)
-    })
-  }
-})
+// The language ref, seeded from the deployment and updated by the toolbar's select; `bootstrap.ts`
+// has already loaded the strings for it before the first render.
+const { locale, updateLocale } = useLocale($q)
 
 const accountExpansionItemRef = ref()
 const employeeExpansionItemRef = ref()
@@ -550,9 +524,6 @@ onMounted(async () => {
   if (__IS_PWA__) {
     await import('../pwa.js')
   }
-
-  if ($q.localStorage.getItem('locale'))
-    locale.value = $q.localStorage.getItem('locale') as Locales
 
   if (!import.meta.env.SSR) {
     await useOAuthClient()

@@ -4,7 +4,7 @@ import {
   createWebHistory
 } from 'vue-router'
 import routes from './routes'
-import { bootstrap } from '../bootstrap.js'
+import { bootstrap } from '../boot/bootstrap.js'
 
 export default function createRouter() {
   const router = _createRouter({

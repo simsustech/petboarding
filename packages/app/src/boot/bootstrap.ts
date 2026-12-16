@@ -1,6 +1,6 @@
-import { ref } from 'vue'
-import { configuration, loadConfiguration } from './configuration.js'
-import { initializeTRPCClient } from './trpc.js'
+import { configuration, loadConfiguration } from '../configuration.js'
+import { applyLocale } from '../i18n.js'
+import { initializeTRPCClient } from '../trpc.js'
 
 let booted: Promise<void> | undefined
 
@@ -19,7 +19,10 @@ let booted: Promise<void> | undefined
 export const bootstrap = () =>
   (booted ??= (async () => {
     try {
-      await loadConfiguration(ref(configuration.value.LANG))
+      await loadConfiguration()
+      // The deployment's language has to be in place before the first render, server side too, and
+      // the guard is the only place an await runs that early.
+      await applyLocale(configuration.value.LANG)
       const apiHost = configuration.value.API_HOST
       if (apiHost) await initializeTRPCClient(apiHost)
     } catch (err) {
