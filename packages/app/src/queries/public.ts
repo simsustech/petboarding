@@ -85,7 +85,7 @@ export const usePublicGetAnnouncementsQuery = defineQuery(() => {
     enabled: !import.meta.env.SSR,
     key: () => ['publicGetAnnouncementsQuery'],
     query: () => trpc.public.getAnnouncements.query(),
-    placeholderData: () => []
+    placeholderData: import.meta.env.SSR ? undefined : () => []
   })
 
   return {
@@ -99,7 +99,7 @@ export const usePublicGetUrgentAnnouncementsQuery = defineQuery(() => {
     enabled: !import.meta.env.SSR,
     key: () => ['publicGetUrgentAnnouncements'],
     query: () => trpc.public.getUrgentAnnouncements.query(),
-    placeholderData: () => []
+    placeholderData: import.meta.env.SSR ? undefined : () => []
   })
 
   return {
@@ -144,7 +144,7 @@ export const usePublicGetStartDateOpeningTimesQuery = defineQuery(() => {
       trpc.public.getOpeningTimesByDate.query({
         date: date.value
       }),
-    placeholderData: () => []
+    placeholderData: import.meta.env.SSR ? undefined : () => []
   })
 
   return {
@@ -164,7 +164,7 @@ export const usePublicGetEndDateOpeningTimesQuery = defineQuery(() => {
       trpc.public.getOpeningTimesByDate.query({
         date: date.value
       }),
-    placeholderData: () => []
+    placeholderData: import.meta.env.SSR ? undefined : () => []
   })
 
   return {
