@@ -50,7 +50,7 @@ export const useEmployeeSearchPetsQuery = defineQuery(() => {
     enabled: !import.meta.env.SSR,
     key: () => ['employeeSearchPets', searchPhrase.value],
     query: () => trpc.employee.searchPets.query(searchPhrase.value),
-    placeholderData: () => []
+    placeholderData: import.meta.env.SSR ? undefined : () => []
   })
 
   return {
@@ -70,7 +70,7 @@ export const useEmployeeGetPetsByCustomerId = defineQuery(() => {
       trpc.employee.getPetsByCustomerId.query({
         customerId: customerId.value
       }),
-    placeholderData: () => []
+    placeholderData: import.meta.env.SSR ? undefined : () => []
   })
 
   return {

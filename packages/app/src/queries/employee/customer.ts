@@ -142,7 +142,7 @@ export const useEmployeeSearchCustomersQuery = defineQuery(() => {
         ids: customerIds.value,
         searchPhrase: searchPhrase.value
       }),
-    placeholderData: () => []
+    placeholderData: import.meta.env.SSR ? undefined : () => []
   })
 
   return {

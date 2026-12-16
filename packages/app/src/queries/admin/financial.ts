@@ -82,7 +82,7 @@ export const useAdminFinancialGetUnpaidBookingsQuery = defineQuery(() => {
       trpc.admin.getUnpaidBookings.query({
         days: days.value
       }),
-    placeholderData: () => []
+    placeholderData: import.meta.env.SSR ? undefined : () => []
   })
 
   return {

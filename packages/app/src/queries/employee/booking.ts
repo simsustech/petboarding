@@ -50,7 +50,7 @@ export const useEmployeeGetBookingsByIdsQuery = defineQuery(() => {
       trpc.employee.getBookingsByIds.query({
         ids: ids.value
       }),
-    placeholderData: () => []
+    placeholderData: import.meta.env.SSR ? undefined : () => []
   })
 
   return {

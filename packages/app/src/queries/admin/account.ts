@@ -28,7 +28,7 @@ export const useAdminGetAccountsQuery = defineQuery(() => {
         criteria: criteria.value,
         pagination: pagination.value
       }),
-    placeholderData: () => []
+    placeholderData: import.meta.env.SSR ? undefined : () => []
   })
 
   const { data: count, ...restCount } = useQuery({
@@ -38,7 +38,7 @@ export const useAdminGetAccountsQuery = defineQuery(() => {
       trpc.admin.getAccountsCount.query({
         criteria: criteria.value
       }),
-    placeholderData: () => 0
+    placeholderData: import.meta.env.SSR ? undefined : () => 0
   })
 
   const rest = {
@@ -67,7 +67,7 @@ export const useAdminFindAccountsQuery = defineQuery(() => {
       trpc.admin.findAccounts.query({
         email: email.value
       }),
-    placeholderData: () => []
+    placeholderData: import.meta.env.SSR ? undefined : () => []
   })
 
   return {
