@@ -38,7 +38,17 @@ test('the information page is reachable from the bar, and answers the four quest
     await rows.count(),
     'the four notices are on the page'
   ).toBeGreaterThanOrEqual(4)
-  await expect(
-    page.locator('a[href*="termsandconditions"]').first()
-  ).toBeVisible({ timeout: 20_000 })
+  const terms = page.locator('a[href*="termsandconditions"]').first()
+  await expect(terms).toBeVisible({ timeout: 20_000 })
+
+  // "Open the terms" is the link doing something, not the link existing: the notice states where a
+  // person can read the agreement, so the leg follows it and reads the page it lands on.
+  const [notice] = await Promise.all([
+    page.waitForEvent('popup'),
+    terms.click()
+  ])
+  await notice.waitForLoadState('networkidle')
+  await expect(notice).toHaveURL(/\/print\/termsandconditions/)
+  await expect(notice.locator('h1')).toBeVisible({ timeout: 20_000 })
+  await notice.close()
 })
