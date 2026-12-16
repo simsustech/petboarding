@@ -1,4 +1,5 @@
 import { read, required } from './index.js'
+import { resolveLocale } from '../lang/index.js'
 
 export const appConfig = {
   apiHost: required('API_HOST'),
@@ -26,7 +27,8 @@ export const appConfig = {
   sourceColor: read('SOURCE_COLOR'),
 
   licenseKey: read('LICENSE_KEY'),
-  lang: read('VITE_LANG') || 'en-US',
+  // A full supported locale, or a startup error naming the ones it may be.
+  lang: resolveLocale(read('VITE_LANG')),
   country: read('COUNTRY') || 'NL',
   title: read('TITLE') || 'Petboarding',
   allowedSpecies: read('ALLOWED_SPECIES')?.split(','),

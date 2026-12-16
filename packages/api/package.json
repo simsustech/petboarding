@@ -70,7 +70,7 @@
     "@simsustech/quasar-components": "0.14.1",
     "@trpc/client": "^11.36.8",
     "@trpc/server": "^11.36.8",
-    "@vitrify/tools": "^0.5.5",
+    "@vitrify/tools": "^0.5.8",
     "bcryptjs": "^3.0.3",
     "compress-tag": "^3.0.0",
     "date-fns": "^4.4.0",

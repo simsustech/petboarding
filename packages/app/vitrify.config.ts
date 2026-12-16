@@ -171,7 +171,11 @@ export default async function ({
         : env.VITE_LANG?.split('-').at(0),
       productName: 'Petboarding',
       hooks: {
-        onSetup: [new URL('src/setup.ts', import.meta.url)]
+        onSetup: [new URL('src/boot/setup.ts', import.meta.url)],
+        // The rendered template's `<html lang>`, which Quasar otherwise leaves at its default.
+        onTemplateRenderedFiles: [
+          new URL('src/boot/on-template-rendered.ts', import.meta.url)
+        ]
       },
       ssr: {
         serverModules: []

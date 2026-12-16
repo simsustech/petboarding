@@ -88,8 +88,8 @@ importers:
         specifier: ^11.36.8
         version: 11.36.8(@types/express@5.0.6)(@types/ws@8.18.2)(fastify@5.12.8)(typescript@6.0.3)
       '@vitrify/tools':
-        specifier: ^0.5.5
-        version: 0.5.5
+        specifier: ^0.5.8
+        version: 0.5.8
       bcryptjs:
         specifier: ^3.0.3
         version: 3.0.3
@@ -2657,8 +2657,8 @@ packages:
   '@vitest/spy@5.1.2':
     resolution: {integrity: sha512-PQl0/3+p9GaY71+MHywN6oyHfLhVDD5kcbm7oNRldA2F0ExMU3S8RQdnpteJ9gFAdK5P6KCgE6LqCpUgy57KzA==}
 
-  '@vitrify/tools@0.5.5':
-    resolution: {integrity: sha512-pVVJXE7U0p3EEX4gtCIVrODwc0OODC6eONoQtb43HSlFrPTNdn+PdemdcUgGXzwYGHQCfCFnWmsHCcGl1kacgg==}
+  '@vitrify/tools@0.5.8':
+    resolution: {integrity: sha512-sBs1xXTG2+mYD7xemPtyceN01VSj4GFrr3dC1bEvgqOocJecY9WkBx+xVFlBTKit1+hYyIFeImlkTETxk0Xiiw==}
     engines: {node: '>=24.0.0'}
 
   '@volar/language-core@2.4.33':
@@ -7445,7 +7445,7 @@ snapshots:
       '@fastify/cookie': 11.1.5
       '@fastify/middie': 9.4.0
       '@fastify/static': 10.1.12
-      '@vitrify/tools': 0.5.5
+      '@vitrify/tools': 0.5.8
       fastify-plugin: 6.0.1
       kysely: 0.29.9
 
@@ -7454,7 +7454,7 @@ snapshots:
       '@fastify/cookie': 11.1.5
       '@fastify/middie': 9.4.0
       '@fastify/static': 10.1.12
-      '@vitrify/tools': 0.5.5
+      '@vitrify/tools': 0.5.8
       fastify-plugin: 6.0.1
       kysely: 0.29.9
       mollie-api-typescript: 1.13.1
@@ -7468,7 +7468,7 @@ snapshots:
       '@fastify/cookie': 11.1.5
       '@fastify/middie': 9.4.0
       '@modular-api/oidc-interactions': 0.7.28(@fastify/static@10.1.12)(fastify@5.12.8)
-      '@vitrify/tools': 0.5.5
+      '@vitrify/tools': 0.5.8
       bcryptjs: 3.0.3
       fastify-plugin: 6.0.1
       handlebars: 4.7.10
@@ -7488,7 +7488,7 @@ snapshots:
       '@fastify/cookie': 11.1.5
       '@fastify/middie': 9.4.0
       '@modular-api/oidc-interactions': 0.7.28(@fastify/static@11.0.0)(fastify@5.12.8)
-      '@vitrify/tools': 0.5.5
+      '@vitrify/tools': 0.5.8
       bcryptjs: 3.0.3
       fastify-plugin: 6.0.1
       handlebars: 4.7.10
@@ -8462,7 +8462,7 @@ snapshots:
 
   '@vitest/spy@5.1.2': {}
 
-  '@vitrify/tools@0.5.5':
+  '@vitrify/tools@0.5.8':
     dependencies:
       handlebars: 4.7.10
 

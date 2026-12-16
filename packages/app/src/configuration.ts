@@ -1,4 +1,4 @@
-import { ref, type Ref } from 'vue'
+import { ref } from 'vue'
 import { Notify } from 'quasar'
 import { useLang } from './lang/index.js'
 import type { Pet } from '@petboarding/api/zod'
@@ -334,16 +334,19 @@ const fetchConfiguration = async () => {
   throw lastError
 }
 
-export const loadConfiguration = async (locale: Ref<string>) => {
+export const loadConfiguration = async () => {
   // No overlay: this runs in the router's first navigation and during the server render, before the
   // app is mounted, and Quasar's Loading plugin builds its child app from a parent that does not
   // exist yet — `createChildApp(undefined).config` threw on every boot, on every route (measured on
   // the dev server, where the guard runs before `app.use(Quasar)`). The server-rendered shell is
   // already on screen while the configuration arrives.
+  //
+  // It takes no ref: it used to assign the deployment's `LANG` into one, and the caller that moved
+  // this out of the layouts handed it a throwaway `ref(...)`, so the shell never learned the
+  // deployment's language (`.pi/notes/vite-lang-ignored.md`). Callers read `configuration.value`.
   return fetchConfiguration()
     .then((res) => {
       configuration.value = { ...configuration.value, ...res }
-      if (configuration.value.LANG) locale.value = configuration.value.LANG
     })
     .catch(() => {
       // Notify needs a mounted app too, and a throw here aborts the initial navigation, which
@@ -388,4 +391,19 @@ export const languageImports = ref({
 export const quasarLanguageMap: Partial<Record<Locales, string>> = {
   'en-US': 'en-US',
   'nl-NL': 'nl'
+}
+
+/**
+ * A deployment's `LANG` as the app's own locale key.
+ *
+ * The value arrives in whatever bcp47 shape the deployment wrote — `nl`, `nl-NL`, `en`, `en-US` —
+ * and the app and Quasar each carry one file per language (`nl.ts`/`nl.js`, `en-US.ts`/`en-US.js`).
+ * A lookup keyed by the full code answered nothing for a short one, so `VITE_LANG=nl` loaded no
+ * language at all and the page stayed English.
+ */
+export const toQuasarLocale = (isoName?: string): Locales | undefined => {
+  const prefix = isoName?.trim().toLowerCase().slice(0, 2)
+  if (prefix === 'nl') return 'nl-NL'
+  if (prefix === 'en') return 'en-US'
+  return undefined
 }

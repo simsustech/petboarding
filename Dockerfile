@@ -31,6 +31,7 @@ COPY --from=tools-build /build/packages/tools/dist ./packages/tools/dist
 # build can import them.
 COPY --from=linked-quasar-components ./ /build/packages/quasar-components/
 COPY --from=linked-vitrify ./ /build/packages/vitrify/
+COPY --from=linked-vitrify-tools ./ /build/packages/vitrify-tools/
 COPY --from=linked-unocss-preset-quasar ./ /build/packages/unocss-preset-quasar/
 COPY --from=linked-modular-api-api ./ /build/packages/modular-api-api/
 COPY --from=linked-modular-api-fastify-oidc ./ /build/packages/modular-api-fastify-oidc/
