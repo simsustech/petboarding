@@ -71,9 +71,3 @@ interface Props {
 
 defineProps<Props>()
 </script>
-
-<style>
-.page-header__title {
-  min-width: 0;
-}
-</style>

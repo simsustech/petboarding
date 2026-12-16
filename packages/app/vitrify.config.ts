@@ -17,6 +17,11 @@ import presetWind4 from '@unocss/preset-wind4'
 import { Raster } from 'unocss-preset-quasar/styles'
 import { loadEnv } from 'vite'
 import { PET_ALERT_CONDITIONS } from '@petboarding/tools/constants'
+// The app's own rules: the selectors a utility cannot express, keyed on the classes the templates
+// write, plus the two document-level declarations. See the file for why each one is there. It is
+// JavaScript on purpose — this config is transpiled alone and imported, so a `.ts` sibling cannot
+// resolve here (no bundling step).
+import { appPreflights, appRules } from './uno-rules.mjs'
 // The kit's class names (`q-location__map`, `.phone-input-field`, …) never appear
 // in this app's sources — its components render from the package — so the preset
 // points the scan at the kit's own build and carries the rules its templates
@@ -234,6 +239,9 @@ export default async function ({
         // names Quasar composes into classes at runtime, which the content scan
         // cannot see — without it they would silently paint nothing.
         theme: { colors: themeTokenColors },
+        // The app's rules read the same tokens the presets emit, so they come after them.
+        rules: appRules,
+        preflights: appPreflights,
         safelist: tokenSafelist,
         content: {
           pipeline: {

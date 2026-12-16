@@ -20,7 +20,9 @@
     <template #header-toolbar>
       <q-toolbar-title
         class="shell-toolbar-title"
-        :class="{ 'shell-toolbar-title--owned': route.meta?.pageHeader }"
+        :class="{
+          'shell-toolbar-title--owned md:hidden': route.meta?.pageHeader
+        }"
       >
         {{ title }}
       </q-toolbar-title>
@@ -57,12 +59,12 @@
 
     <template #drawer>
       <q-scroll-area class="col">
-        <q-list class="raster-rail__list">
+        <q-list class="raster-rail__list pt-[4px]! pb-[8px]!">
           <template v-for="entry in railGroups" :key="entry.group">
             <q-item-label
               v-if="groupLabel(entry.group)"
               header
-              class="raster-rail__group"
+              class="raster-rail__group px-[14px]! pt-[10px]! pb-[4px]! min-h-0! tracking-[0.12em] uppercase [font:600_10px/1.6_var(--q-font-family,system-ui)] text-[var(--q-on-surface-variant,currentColor)]"
             >
               {{ groupLabel(entry.group) }}
             </q-item-label>
@@ -71,9 +73,10 @@
               :key="destination.to"
               clickable
               :to="destination.to"
-              class="raster-rail__dest"
+              class="raster-rail__dest min-h-[30px]! px-[12px]! mx-[6px]! rounded-[var(--q-radius-sm,3px)] [font:500_13px/1_var(--q-font-family,system-ui)] text-[var(--q-on-surface,currentColor)]"
               :class="{
-                'raster-rail__dest--active': isActive(destination.to)
+                'raster-rail__dest--active bg-[var(--q-surface,transparent)] shadow-[inset_2px_0_0_0_var(--q-primary)]':
+                  isActive(destination.to)
               }"
             >
               <q-item-section avatar>
@@ -83,15 +86,19 @@
                 <q-item-label>{{ labelOf(destination) }}</q-item-label>
               </q-item-section>
               <q-item-section v-if="badgeFor(destination.to)" side>
-                <span class="raster-rail__count">{{
-                  badgeFor(destination.to)
-                }}</span>
+                <span
+                  class="raster-rail__count tabular-nums [font:600_11px/1_var(--q-font-family,system-ui)] text-[var(--q-on-surface-variant,currentColor)]"
+                  >{{ badgeFor(destination.to) }}</span
+                >
               </q-item-section>
             </q-item>
           </template>
         </q-list>
       </q-scroll-area>
-      <div v-if="!configuration.HIDE_BRANDING" class="raster-rail__brand">
+      <div
+        v-if="!configuration.HIDE_BRANDING"
+        class="raster-rail__brand flex items-center gap-[8px] px-[16px] pt-[10px] pb-[14px] [font:500_11px/1.2_var(--q-font-family,system-ui)] text-[var(--q-on-surface-variant,currentColor)]"
+      >
         <petboarding-icon size="sm" />
         <span>Petboarding</span>
       </div>
@@ -450,93 +457,3 @@ onMounted(async () => {
   initActiveRole()
 })
 </script>
-
-<style>
-/*
- * Layering is owned upstream now — unocss-preset-quasar ADR 0007 orders
- * marginals 2000 < overlay drawer 3000 (scrim 2999) < menus/dialogs 6000, so an
- * open drawer dims the app bar rather than sitting under it (ADR 0007, amended
- * 2026-10-05). Do not re-add z-index overrides here; a conflict belongs upstream.
- */
-
-/*
- * Geometry, not layering: at mobile the drawer renders open and spans 0..812, so
- * start it below the 50px app bar to keep both rows reachable (MD3: top app bar
- * above the navigation drawer).
- */
-@media (max-width: 599px) {
-  .q-drawer--fixed {
-    top: 50px !important;
-  }
-}
-
-/* ------------------------------------------------------------------ the rail
- *
- * Raster's own measure, not the kit's: a 244px rail that collapses to 64px, 30px rows, the group
- * label in the overline voice, and a 2px inset marker for the current destination. Every number here
- * is a role from the style (rule height, body size, radii) rather than a value of its own; the two
- * widths are the shell's only literals and are stated once.
- */
-/* Raster's rail content, not its geometry: the kit's RasterLayout states the frame (grounds, hairlines,
-   40px head row, 44px targets) in utilities of its own template. What stays here is this app's
-   knowledge — 30px rows, the overline group label, the current destination's inset marker. */
-.raster-rail__list {
-  padding: 4px 0 8px;
-}
-.raster-rail__group {
-  padding: 10px 14px 4px;
-  font: 600 10px/1.6 var(--q-font-family, system-ui);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--q-on-surface-variant, currentColor);
-  min-height: 0;
-}
-.raster-rail__dest {
-  min-height: 30px;
-  padding: 0 12px;
-  margin: 0 6px;
-  border-radius: var(--q-radius-sm, 3px);
-  font: 500 13px/1 var(--q-font-family, system-ui);
-  color: var(--q-on-surface, currentColor);
-}
-.raster-rail__dest .q-item__section--avatar {
-  min-width: 22px;
-  color: var(--q-on-surface-variant, currentColor);
-}
-.raster-rail__dest--active {
-  background: var(--q-surface, transparent);
-  box-shadow: inset 2px 0 0 0 var(--q-primary);
-}
-.raster-rail__dest--active .q-item__section--avatar {
-  color: var(--q-primary);
-}
-.raster-rail__count {
-  font: 600 11px/1 var(--q-font-family, system-ui);
-  font-variant-numeric: tabular-nums;
-  color: var(--q-on-surface-variant, currentColor);
-}
-.raster-rail__brand {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 16px 14px;
-  font: 500 11px/1.2 var(--q-font-family, system-ui);
-  color: var(--q-on-surface-variant, currentColor);
-}
-</style>
-
-<style>
-/* The shell's responsive chrome, stated as CSS so the server's render and the client's hydration
-   agree: `$q.screen` has no viewport on the server, and a render that branches on it mismatches on
-   every route that wears the shell.
-   The rail's toggle is in the bar at every width: above its breakpoint it expands the mini rail, and
-   below it the drawer becomes Quasar's own overlay. A toggle that only exists on a phone leaves the
-   600–1023 rail with no way to open at all. Its box is 44px because the hit-area rule is ≥44px at
-   ≤1023 (contract §4.1) and a 28px dense round button fails the phone guard on its own.
-   lt-md (< 1024px) sets the route's title in the bar; at md+ a page with its own head band owns it. */
-@media (min-width: 1024px) {
-  .shell-toolbar-title--owned {
-    display: none;
-  }
-}
-</style>

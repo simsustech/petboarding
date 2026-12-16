@@ -1,20 +1,24 @@
 <template>
-  <nav class="phone-bar">
+  <nav class="phone-bar flex flex-row flex-nowrap items-stretch h-full w-full">
     <q-btn
       v-for="destination in slots"
       :key="destination.to"
       :to="destination.to"
       flat
       no-caps
-      class="phone-bar__item"
+      class="phone-bar__item flex-[1_1_0] min-w-0 min-h-[44px]! h-full px-[2px]!"
       :class="
         route.path.startsWith(destination.to) ? 'text-primary' : undefined
       "
       :aria-label="labelOf(destination)"
     >
-      <div class="phone-bar__content">
+      <div
+        class="phone-bar__content flex flex-col items-center justify-center w-full h-full"
+      >
         <q-icon :name="destination.icon" size="20px" />
-        <span class="phone-bar__label">
+        <span
+          class="phone-bar__label block w-full max-w-full overflow-hidden whitespace-nowrap text-ellipsis text-center text-[11px] leading-[1.1]"
+        >
           {{ barLabel(destination) }}
         </span>
       </div>
@@ -23,12 +27,16 @@
       v-if="more"
       flat
       no-caps
-      class="phone-bar__item"
+      class="phone-bar__item flex-[1_1_0] min-w-0 min-h-[44px]! h-full px-[2px]!"
       :aria-label="lang.navigation.more"
     >
-      <div class="phone-bar__content">
+      <div
+        class="phone-bar__content flex flex-col items-center justify-center w-full h-full"
+      >
         <q-icon name="i-mdi-dots-horizontal" size="20px" />
-        <span class="phone-bar__label">
+        <span
+          class="phone-bar__label block w-full max-w-full overflow-hidden whitespace-nowrap text-ellipsis text-center text-[11px] leading-[1.1]"
+        >
           {{ lang.navigation.more }}
         </span>
       </div>
@@ -127,45 +135,3 @@ const more = computed(
   () => bar.value.more || rest.value.length > 0 || otherRoles.value.length > 0
 )
 </script>
-
-<style>
-/*
- * Three labels plus More in 375px: q-route-tab's own padding and 2px indicator
- * were what overflowed. flex:1 1 0 with min-width:0 lets every slot shrink
- * equally and the ellipsis absorbs a long Dutch label.
- */
-.phone-bar {
-  display: flex;
-  flex-direction: row;
-  flex-wrap: nowrap;
-  align-items: stretch;
-  height: 100%;
-  width: 100%;
-}
-.phone-bar__item {
-  flex: 1 1 0;
-  min-width: 0;
-  min-height: 44px;
-  height: 100%;
-  padding: 0 2px;
-}
-.phone-bar__content {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  height: 100%;
-}
-.phone-bar__label {
-  display: block;
-  width: 100%;
-  max-width: 100%;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  text-align: center;
-  font-size: 11px;
-  line-height: 1.1;
-}
-</style>

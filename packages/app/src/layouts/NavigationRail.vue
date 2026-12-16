@@ -38,19 +38,22 @@ const list = computed(() => {
     mini drawer, so the avatar column's own 56px minimum is dropped; otherwise the item's content
     is wider than the rail and clips.
   -->
-  <q-list class="navigation-rail">
+  <q-list class="navigation-rail py-[4px]!">
     <q-item
       v-for="destination in list"
       :key="destination.to"
       clickable
       :to="destination.to"
-      class="navigation-rail__item items-center justify-center"
+      class="navigation-rail__item items-center justify-center min-h-[40px]! px-[8px]! rounded-[var(--q-radius-sm,3px)]"
       :class="
         route.path.startsWith(destination.to) ? 'text-primary' : undefined
       "
       :aria-label="labelOf(destination)"
     >
-      <q-item-section avatar class="navigation-rail__avatar">
+      <q-item-section
+        avatar
+        class="navigation-rail__avatar min-w-0! w-full! justify-center text-inherit"
+      >
         <q-icon :name="destination.icon" size="20px" />
       </q-item-section>
       <q-tooltip anchor="center right" self="center left" :offset="[8, 0]">
@@ -59,20 +62,3 @@ const list = computed(() => {
     </q-item>
   </q-list>
 </template>
-
-<style scoped>
-.navigation-rail {
-  padding: 4px 0;
-}
-.navigation-rail__item {
-  min-height: 40px;
-  padding: 0 8px;
-  border-radius: var(--q-radius-sm, 3px);
-}
-.navigation-rail__item :deep(.q-item__section--avatar) {
-  min-width: 0;
-  width: 100%;
-  justify-content: center;
-  color: inherit;
-}
-</style>

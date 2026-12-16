@@ -3,7 +3,9 @@
     v-if="options.length > 1"
     class="role-switch min-w-0 flex-grow q-px-md q-py-sm"
   >
-    <div class="role-switch__label q-mb-xs">
+    <div
+      class="role-switch__label q-mb-xs [font:var(--q-label-small,500_11px/1.4_inherit)] text-[var(--q-on-surface-variant,currentColor)]"
+    >
       {{ lang.navigation.activeRole }}
     </div>
     <q-select
@@ -49,10 +51,3 @@ const options = computed(() =>
   )
 )
 </script>
-
-<style>
-.role-switch__label {
-  font: var(--q-label-small, 500 11px/1.4 inherit);
-  color: var(--q-on-surface-variant, currentColor);
-}
-</style>

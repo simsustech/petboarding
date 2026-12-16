@@ -16,8 +16,14 @@
     </div>
 
     <div v-else-if="state === 'error'" class="page-state__message">
-      <div class="page-state__title">{{ lang.pageState.errorTitle }}</div>
-      <div class="page-state__body q-mt-xs">
+      <div
+        class="page-state__title [font:var(--q-title-medium,500_15px/1.3_inherit)]"
+      >
+        {{ lang.pageState.errorTitle }}
+      </div>
+      <div
+        class="page-state__body q-mt-xs [font:var(--q-body-small,400_12px/1.45_inherit)] text-[var(--q-on-surface-variant,currentColor)]"
+      >
         {{ error ?? lang.serverError }}
       </div>
       <q-btn
@@ -34,12 +40,16 @@
       <q-icon
         name="i-mdi-plus-circle-outline"
         size="48px"
-        class="page-state__icon"
+        class="page-state__icon text-[var(--q-on-surface-variant,currentColor)] opacity-[0.55]"
       />
-      <div class="page-state__title q-mt-sm">
+      <div
+        class="page-state__title q-mt-sm [font:var(--q-title-medium,500_15px/1.3_inherit)]"
+      >
         {{ lang.pageState.emptyFirstTitle }}
       </div>
-      <div class="page-state__body">
+      <div
+        class="page-state__body [font:var(--q-body-small,400_12px/1.45_inherit)] text-[var(--q-on-surface-variant,currentColor)]"
+      >
         {{ lang.pageState.emptyFirstBody }}
       </div>
       <q-btn
@@ -57,12 +67,18 @@
       <q-icon
         name="i-mdi-filter-off-outline"
         size="48px"
-        class="page-state__icon"
+        class="page-state__icon text-[var(--q-on-surface-variant,currentColor)] opacity-[0.55]"
       />
-      <div class="page-state__title q-mt-sm">
+      <div
+        class="page-state__title q-mt-sm [font:var(--q-title-medium,500_15px/1.3_inherit)]"
+      >
         {{ lang.pageState.emptyTitle }}
       </div>
-      <div class="page-state__body">{{ lang.pageState.emptyBody }}</div>
+      <div
+        class="page-state__body [font:var(--q-body-small,400_12px/1.45_inherit)] text-[var(--q-on-surface-variant,currentColor)]"
+      >
+        {{ lang.pageState.emptyBody }}
+      </div>
       <q-btn
         color="primary"
         no-caps
@@ -137,18 +153,3 @@ onBeforeUnmount(() => {
   clearTimeout(holdTimer)
 })
 </script>
-
-<style>
-.page-state__title {
-  font: var(--q-title-medium, 500 15px/1.3 inherit);
-}
-
-.page-state__icon {
-  color: var(--q-on-surface-variant, currentColor);
-  opacity: 0.55;
-}
-.page-state__body {
-  font: var(--q-body-small, 400 12px/1.45 inherit);
-  color: var(--q-on-surface-variant, currentColor);
-}
-</style>
