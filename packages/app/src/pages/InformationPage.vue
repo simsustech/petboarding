@@ -23,12 +23,16 @@
           />
           <a
             v-if="notice.href"
-            class="q-link notice__text"
+            class="q-link notice__text [font:var(--q-body-large)] text-[var(--q-on-surface)] min-w-0"
             :href="notice.href"
             target="_blank"
             >{{ notice.text }}</a
           >
-          <span v-else class="notice__text">{{ notice.text }}</span>
+          <span
+            v-else
+            class="notice__text [font:var(--q-body-large)] text-[var(--q-on-surface)] min-w-0"
+            >{{ notice.text }}</span
+          >
         </div>
       </div>
     </div>
@@ -71,12 +75,3 @@ const notices = computed(() => [
   }
 ])
 </script>
-
-<style scoped>
-/* Raster's body voice, stated once for every row. */
-.notice__text {
-  font: var(--q-body-large);
-  color: var(--q-on-surface);
-  min-width: 0;
-}
-</style>

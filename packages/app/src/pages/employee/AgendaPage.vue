@@ -4,6 +4,7 @@
          nothing booked, so the failure takes the grid's place and offers the retry. -->
     <page-state
       v-if="failed"
+      class="flex flex-1 flex-col justify-center min-h-0"
       state="error"
       :error="errorMessage"
       @retry="refetch"
@@ -165,15 +166,3 @@ onMounted(async () => {
   await executeOpeningTimes()
 })
 </script>
-
-<style scoped>
-/* PageState's root is a block; here it is a column that owns the page's remaining height, so a
-   failed request does not leave a short message on an otherwise empty page. */
-.page-state {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  justify-content: center;
-  min-height: 0;
-}
-</style>

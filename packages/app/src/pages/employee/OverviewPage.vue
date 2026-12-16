@@ -15,7 +15,7 @@
              grown `col` measured 587px at 1440, over the 28rem the print-controls spec caps it at. -->
         <date-input
           ref="dateInputRef"
-          class="overview-date"
+          class="overview-date flex-none max-[599.98px]:flex-auto max-[599.98px]:max-w-full"
           data-testid="date-input"
           :model-value="selectedDate"
           hide-bottom-space
@@ -369,16 +369,3 @@ onMounted(async () => {
   }
 })
 </script>
-
-<style scoped>
-/* The phone gives the field the line it is given; above 600px it keeps its intrinsic width. */
-.overview-date {
-  flex: 0 0 auto;
-}
-@media (max-width: 599.98px) {
-  .overview-date {
-    flex: 1 1 0%;
-    max-width: 100%;
-  }
-}
-</style>

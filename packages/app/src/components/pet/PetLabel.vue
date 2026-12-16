@@ -1,6 +1,6 @@
 <template>
   <div
-    class="text-[13px] label"
+    class="text-[13px] label print:break-after-page"
     :style="{
       width: width + 'mm',
       height: height + 'mm'
@@ -28,7 +28,7 @@
           :filled="false"
           stack-label
           dense
-          class="col-span-6"
+          class="col-span-6 sheet-field"
         >
           <template #control>
             <div
@@ -43,7 +43,7 @@
         <q-field
           :label="lang.pet.fields.breed"
           :filled="false"
-          class="col-span-18"
+          class="col-span-18 sheet-field"
           stack-label
           dense
         >
@@ -61,7 +61,7 @@
           :label="lang.pet.fields.color"
           stack-label
           :filled="false"
-          class="col-span-8"
+          class="col-span-8 sheet-field"
           dense
         >
           <template #control>
@@ -78,7 +78,7 @@
           :label="lang.pet.fields.medicines"
           stack-label
           :filled="false"
-          class="col-span-16"
+          class="col-span-16 sheet-field"
           dense
         >
           <template #control>
@@ -109,7 +109,7 @@
         :label="lang.pet.fields.food"
         stack-label
         :filled="false"
-        class="col-span-24"
+        class="col-span-24 sheet-field"
       >
         <template #control>
           <div
@@ -129,7 +129,7 @@
         :label="lang.pet.fields.particularities"
         stack-label
         :filled="false"
-        class="col-span-24"
+        class="col-span-24 sheet-field"
       >
         <template #control>
           <div
@@ -194,12 +194,3 @@ const qrSvg = ref(
   renderSVG(`${window.location.origin}/employee/pets/${modelValue.id}`)
 )
 </script>
-
-<style scoped>
-/* A display variant this app chose (transparent standard-field control), not a
-   Quasar defect — making standard controls transparent by default would change every
-   consumer of the preset. */
-:deep(.q-field--standard) .q-field__control {
-  background: transparent;
-}
-</style>

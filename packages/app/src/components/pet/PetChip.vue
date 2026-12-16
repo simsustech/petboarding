@@ -2,7 +2,7 @@
   <q-chip
     :class="{
       'q-mb-md': $slots['bottom-badge'],
-      'pet-chip--compact': compact
+      'pet-chip--compact h-auto! min-h-0! pt-[2px]! pb-[2px]!': compact
     }"
     :style="
       compact
@@ -16,14 +16,23 @@
       :style="{
         'white-space': 'normal !important'
       }"
-      :class="compact ? 'pet-chip__row' : ''"
+      :class="
+        compact
+          ? 'pet-chip__row flex flex-wrap items-center gap-x-[0.125em] gap-y-[0.125em] min-w-0 max-w-full'
+          : ''
+      "
     >
       <div
-        :class="compact ? 'pet-chip__identity' : 'pet-chip__identity--plain'"
+        :class="
+          compact
+            ? 'pet-chip__identity flex items-center gap-[0.25em] min-w-0 max-w-full'
+            : 'pet-chip__identity--plain contents'
+        "
       >
         <div
           v-if="overline"
           class="pet-chip__overline text-[12px] font-500 uppercase tracking-[2px] text-[var(--q-on-surface-variant)]"
+          :class="compact ? 'flex-none' : undefined"
         >
           {{ overline }}
         </div>
@@ -32,7 +41,7 @@
              button is a target a finger cannot hit without taking the row above or below. -->
         <div
           v-if="isNameControl"
-          class="pet-chip__name-link"
+          class="pet-chip__name-link relative flex-[0_1_auto] min-w-0 max-w-full cursor-pointer"
           role="link"
           tabindex="0"
           :title="label"
@@ -40,11 +49,19 @@
           @keydown.enter.prevent="onNameClick?.()"
           @keydown.space.prevent="onNameClick?.()"
         >
-          <div class="pet-chip__name">{{ label }}</div>
+          <div
+            class="pet-chip__name flex-[0_1_auto] min-w-0 overflow-hidden whitespace-nowrap text-ellipsis block w-full"
+          >
+            {{ label }}
+          </div>
         </div>
         <div
           v-else
-          :class="compact ? 'pet-chip__name' : ''"
+          :class="
+            compact
+              ? 'pet-chip__name flex-[0_1_auto] min-w-0 overflow-hidden whitespace-nowrap text-ellipsis'
+              : ''
+          "
           :title="compact ? label : undefined"
         >
           {{ label }}
@@ -64,7 +81,11 @@
       </div>
       <div
         v-if="showBadge || $slots['badge']"
-        :class="compact ? 'pet-chip__badges' : 'row items-center q-gutter-xs'"
+        :class="
+          compact
+            ? 'pet-chip__badges flex items-center gap-[0.125em] flex-none'
+            : 'row items-center q-gutter-xs'
+        "
       >
         <q-badge
           v-if="modelValue.food?.timesADay > 2"
@@ -190,86 +211,6 @@
     </q-badge>
   </q-chip>
 </template>
-
-<style lang="sass">
-// Dense variant for list contexts (kennel-picker rows). The page variant is a
-// multi-line card-scale chip; here the same identity reads on one line so an
-// occupied row keeps the list's rhythm instead of doubling it.
-.pet-chip--compact
-  height: auto !important
-  min-height: 0
-  padding-top: 2px
-  padding-bottom: 2px
-
-.pet-chip--compact .q-chip__content
-  align-items: center
-
-// A compact row carries identity, the time and the badges on one line. The name is the fact and
-// the time and badges are its attributes, so the name is the only element that yields: the
-// time-and-name group never breaks, the name shrinks inside it, and when a column cannot hold the
-// badges too they move to a second line rather than the name to an ellipsis.
-.pet-chip--compact .pet-chip__row
-  display: flex
-  flex-wrap: wrap
-  align-items: center
-  column-gap: 0.125em
-  row-gap: 0.125em
-  min-width: 0
-  max-width: 100%
-
-.pet-chip--compact .pet-chip__identity
-  display: flex
-  align-items: center
-  gap: 0.25em
-  min-width: 0
-  max-width: 100%
-
-// The page chip has no row of its own: the wrapper must not create one.
-.pet-chip__identity--plain
-  display: contents
-
-.pet-chip--compact .pet-chip__overline
-  flex: none
-
-.pet-chip--compact .pet-chip__name
-  flex: 0 1 auto
-  min-width: 0
-  overflow: hidden
-  white-space: nowrap
-  text-overflow: ellipsis
-
-// The control keeps its text div ellipsizing inside a box that can carry the target:
-// `overflow: hidden` on the text would clip the hit area along with it.
-.pet-chip--compact .pet-chip__name-link
-  position: relative
-  flex: 0 1 auto
-  min-width: 0
-  max-width: 100%
-  cursor: pointer
-
-.pet-chip--compact .pet-chip__name-link .pet-chip__name
-  display: block
-  width: 100%
-
-// The preset's own hit-area idiom applied horizontally: a name is one line tall, so the target
-// grows sideways to 44px and never overlaps the row above or below it.
-.pet-chip--compact .pet-chip__name-link:after
-  content: ''
-  position: absolute
-  top: 50%
-  left: 0
-  right: 0
-  height: 100%
-  min-width: var(--q-control-target)
-  margin-inline: calc((var(--q-control-target) - 100%) / -2)
-  transform: translateY(-50%)
-
-.pet-chip--compact .pet-chip__badges
-  display: flex
-  align-items: center
-  gap: 0.125em
-  flex: none
-</style>
 
 <script setup lang="ts">
 import type {

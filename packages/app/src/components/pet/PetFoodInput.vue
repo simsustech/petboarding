@@ -1,8 +1,13 @@
 <template>
   <q-field :label="lang.pet.fields.food" stack-label class="pet-food-input">
     <template #control>
-      <div class="pet-food-row">
-        <div class="pet-food-cell" style="flex: 1; min-width: 0">
+      <div
+        class="pet-food-row flex items-stretch gap-[4px] h-[calc(var(--q-field-control-height-labeled,48px)_-_22px)]"
+      >
+        <div
+          class="pet-food-cell min-w-0 flex items-center"
+          style="flex: 1; min-width: 0"
+        >
           <input
             :value="modelValue.timesADay"
             type="number"
@@ -10,12 +15,15 @@
             inputmode="numeric"
             :aria-label="lang.pet.food.fields.timesADay"
             :placeholder="lang.pet.food.fields.timesADay"
-            class="pet-food-native pet-food-number"
+            class="pet-food-native pet-food-number text-right w-full h-full bg-transparent [border-top:0] [border-right:0] [border-left:0] [border-bottom:1px_solid_rgba(0,0,0,0.24)] text-inherit [font:inherit] py-[2px] px-0"
             @input="onTimesPerDay"
           />
-          <span class="pet-food-suffix">x</span>
+          <span class="pet-food-suffix flex-none">x</span>
         </div>
-        <div class="pet-food-cell" style="flex: 2; min-width: 0">
+        <div
+          class="pet-food-cell min-w-0 flex items-center"
+          style="flex: 2; min-width: 0"
+        >
           <input
             :value="modelValue.amount"
             type="number"
@@ -23,15 +31,18 @@
             inputmode="numeric"
             :aria-label="lang.pet.food.fields.amount"
             :placeholder="lang.pet.food.fields.amount"
-            class="pet-food-native pet-food-number"
+            class="pet-food-native pet-food-number text-right w-full h-full bg-transparent [border-top:0] [border-right:0] [border-left:0] [border-bottom:1px_solid_rgba(0,0,0,0.24)] text-inherit [font:inherit] py-[2px] px-0"
             @input="onAmount"
           />
         </div>
-        <div class="pet-food-cell" style="flex: 2; min-width: 0">
+        <div
+          class="pet-food-cell min-w-0 flex items-center"
+          style="flex: 2; min-width: 0"
+        >
           <select
             :value="modelValue.amountUnit"
             :aria-label="lang.pet.food.fields.amountUnit"
-            class="pet-food-native"
+            class="pet-food-native w-full h-full bg-transparent [border-top:0] [border-right:0] [border-left:0] [border-bottom:1px_solid_rgba(0,0,0,0.24)] text-inherit [font:inherit] py-[2px] px-0"
             @change="onAmountUnit"
           >
             <option
@@ -43,12 +54,15 @@
             </option>
           </select>
         </div>
-        <div class="pet-food-cell" style="flex: 7; min-width: 0">
+        <div
+          class="pet-food-cell min-w-0 flex items-center"
+          style="flex: 7; min-width: 0"
+        >
           <input
             :value="modelValue.kind"
             :aria-label="lang.pet.food.fields.kind"
             :placeholder="lang.pet.food.fields.kind"
-            class="pet-food-native pet-food-kind"
+            class="pet-food-native pet-food-kind text-left w-full h-full bg-transparent [border-top:0] [border-right:0] [border-left:0] [border-bottom:1px_solid_rgba(0,0,0,0.24)] text-inherit [font:inherit] py-[2px] px-0"
             @input="onKind"
           />
         </div>
@@ -119,66 +133,3 @@ const onAmountUnit = (event: Event) =>
 const onKind = (event: Event) =>
   updateKey('kind', (event.target as HTMLInputElement).value)
 </script>
-
-<style scoped>
-/* One component's compact inline number+select combo. The stacked-label band (22px)
-   plus the row sums to the field control's own measured height — the Raster labelled
-   control token, 48px — so the composite matches a sibling input without a height
-   override. The four controls are native inputs; nothing here restates a Quasar rule
-   except the two geometry values that make the composite fit. */
-.pet-food-input :deep(.q-field__control-container) {
-  padding-top: 22px;
-}
-
-.pet-food-input :deep(.q-field__native) {
-  padding-top: 0;
-  padding-bottom: 0;
-}
-
-.pet-food-row {
-  display: flex;
-  align-items: stretch;
-  gap: 4px;
-  height: calc(var(--q-field-control-height-labeled, 48px) - 22px);
-}
-
-.pet-food-cell {
-  min-width: 0;
-  display: flex;
-  align-items: center;
-}
-
-.pet-food-suffix {
-  flex: none;
-}
-
-.pet-food-native {
-  width: 100%;
-  height: 100%;
-  background: transparent;
-  border: 0;
-  border-bottom: 1px solid rgba(0, 0, 0, 0.24);
-  color: inherit;
-  font: inherit;
-  padding: 2px 0;
-}
-
-.pet-food-number {
-  text-align: right;
-}
-
-.pet-food-kind {
-  text-align: left;
-}
-
-/* Hide the native number spinners; they overlap the suffix and the underline. */
-.pet-food-number::-webkit-outer-spin-button,
-.pet-food-number::-webkit-inner-spin-button {
-  appearance: none;
-  margin: 0;
-}
-
-.pet-food-number {
-  -moz-appearance: textfield;
-}
-</style>

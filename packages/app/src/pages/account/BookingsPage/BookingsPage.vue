@@ -43,9 +43,10 @@
               class="shrink-0 text-[var(--q-icon-standby)]"
               size="20px"
             />
-            <span class="notice__text">{{
-              lang.information.messages.missingVaccinations
-            }}</span>
+            <span
+              class="notice__text [font:var(--q-body-large)] text-[var(--q-on-surface)] min-w-0"
+              >{{ lang.information.messages.missingVaccinations }}</span
+            >
           </div>
           <div
             class="flex items-start gap-3 px-4 py-3 border border-solid border-[var(--q-outline-variant)] rounded-[3px]"
@@ -56,7 +57,9 @@
               size="20px"
               class="shrink-0"
             />
-            <span class="notice__text">
+            <span
+              class="notice__text [font:var(--q-body-large)] text-[var(--q-on-surface)] min-w-0"
+            >
               {{ lang.booking.messages.changeDaycareToBooking }}
               <br />
               {{ lang.booking.messages.editBooking }}
@@ -422,12 +425,3 @@ onMounted(async () => {
   await execute()
 })
 </script>
-
-<style scoped>
-/* Raster's body voice, stated once for every notice line. */
-.notice__text {
-  font: var(--q-body-large);
-  color: var(--q-on-surface);
-  min-width: 0;
-}
-</style>
