@@ -1,5 +1,9 @@
 node_modules
 dist
+# A bare `node_modules` matches only the context root; the workspace packages keep their own,
+# and `RUN rm -rf node_modules` in the Dockerfile never reached those.
+**/node_modules
+**/dist
 .git
 devdatabase
 .worktrees

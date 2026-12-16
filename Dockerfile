@@ -15,9 +15,16 @@ RUN --mount=type=secret,id=SIMSUSTECH_NPM_TOKEN printf "@modular-api:registry=ht
 
 WORKDIR /build
 RUN npm install -g pnpm
+
+# Manifests only, so the install layer survives any source edit: a `COPY . .` here would make
+# every commit re-download the whole workspace graph (~1271 entries). The workspace packages'
+# own `node_modules` never enter the context (`.dockerignore`), and the sources arrive after.
+COPY pnpm-workspace.yaml pnpm-lock.yaml package.json ./
+COPY packages/app/package.json ./packages/app/
+COPY packages/api/package.json ./packages/api/
+COPY packages/tools/package.json ./packages/tools/
+COPY scripts/inject-link-overrides.mjs ./scripts/
 COPY --from=tools-build /build/packages/tools/dist ./packages/tools/dist
-COPY . .
-RUN rm -rf node_modules
 
 # Copy local packages inside the packages/* workspace glob so the workspace
 # install resolves their dependencies (unocss, fastify, etc.) and the app
@@ -38,9 +45,19 @@ COPY --from=linked-modular-api-quasar-components ./ /build/packages/modular-api-
 # --no-frozen-lockfile is only used when linked packages are present, so the
 # lockfile records the link: entries (and the linked package's own deps) and
 # pnpm deploy can resolve them.
+#
+# The two manifests the install rewrote are kept aside: the source copy below would otherwise
+# restore the committed ones and leave `pnpm deploy` resolving against a lockfile the install
+# already replaced (only a linked build rewrites them, but both cases stay correct).
 RUN rm -f /tmp/has-linked \
   && node scripts/inject-link-overrides.mjs pnpm-workspace.yaml /build/packages \
-  && if [ -f /tmp/has-linked ]; then pnpm install --no-frozen-lockfile; else pnpm install --frozen-lockfile; fi
+  && if [ -f /tmp/has-linked ]; then pnpm install --no-frozen-lockfile; else pnpm install --frozen-lockfile; fi \
+  && mkdir -p /tmp/install-manifests \
+  && cp pnpm-workspace.yaml pnpm-lock.yaml /tmp/install-manifests/
+
+# Sources last: this layer changes on every commit, the install above does not.
+COPY . .
+RUN cp /tmp/install-manifests/pnpm-workspace.yaml /tmp/install-manifests/pnpm-lock.yaml ./
 
 FROM install-stage AS build-stage
 

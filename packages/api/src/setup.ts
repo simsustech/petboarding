@@ -1,4 +1,5 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
+import { existsSync } from 'node:fs'
 import rateLimit from '@fastify/rate-limit'
 import modularapiPlugin from '@modular-api/api'
 import { createAccountMethods } from '@modular-api/fastify-oidc/kysely'
@@ -319,15 +320,24 @@ export default async function (
   // does it (rooted at packages/app, where the Vue app lives). That server is the page's module
   // graph, so its HMR socket has to ride the port fastify listens on — the plugin shares fastify's
   // server rather than opening a side port, which is what collided with the outer server's.
+  //
+  // The workspace sibling is what a dev server must read: the injected copy in node_modules holds
+  // only `dist/`, so the plugin's default appDir finds no `vitrify.config.ts` there. A built api
+  // resolves this URL under its own dist root instead (`/app/app` in the image, which ships only
+  // the injected package), so production takes the app dir from the package's own entry.
+  const workspaceAppDir = new URL('../../app/', import.meta.url)
+  const appDir = existsSync(new URL('vitrify.config.ts', workspaceAppDir))
+    ? workspaceAppDir
+    : new URL(
+        '../../../',
+        import.meta.resolve('@petboarding/app/fastify-ssr-plugin')
+      )
+
   await fastify.register(appSsrPlugin, {
     host,
     port: options?.port,
     mode: options?.mode,
-    // The app package is injected into node_modules (`injectWorkspacePackages`), so the plugin's
-    // default appDir — resolved relative to its own module — points at the injected copy, which
-    // holds only `dist/` and therefore no `vitrify.config.ts`. Naming the workspace package keeps
-    // the dev server reading the real config.
-    appDir: new URL('../../app/', import.meta.url),
+    appDir,
     onAppRendered: hooks.appOnAppRendered
   })
 

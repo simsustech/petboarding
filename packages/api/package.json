@@ -67,7 +67,7 @@
     "@petboarding/app": "workspace:*",
     "@petboarding/tools": "workspace:*",
     "@pinia/colada": "2.0.1",
-    "@simsustech/quasar-components": "0.13.1",
+    "@simsustech/quasar-components": "0.14.1",
     "@trpc/client": "^11.36.8",
     "@trpc/server": "^11.36.8",
     "@vitrify/tools": "^0.5.5",
@@ -108,7 +108,7 @@
     "unocss": "^66.14.0",
     "unocss-preset-quasar": "^0.9.1",
     "vite": "8.4.2",
-    "vitrify": "link:../../../../../vitrify/packages/vitrify",
+    "vitrify": "^0.35.0",
     "vue": "3.5.47",
     "vue-router": "5.6.1"
   },
