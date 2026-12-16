@@ -25,15 +25,23 @@
         {{ title }}
       </q-toolbar-title>
       <q-space />
+      <!-- The frame's targets, stated by the app that places the controls: 44px at every width,
+           because a phone reaches the bar with a thumb and the kit's buttons paint 28px. -->
       <user-menu-button
         v-if="user"
+        class="min-h-11! min-w-11!"
         :aria-label="lang.account.title"
         color="accent"
         :user-route="userRoute"
         :icons="{ person: 'i-mdi-person' }"
         @sign-out="logout"
       />
-      <login-button v-else color="accent" @click="login" />
+      <login-button
+        v-else
+        class="min-h-11! min-w-11!"
+        color="accent"
+        @click="login"
+      />
       <shell-more-menu v-model:locale="locale" />
     </template>
 
@@ -115,7 +123,7 @@
     <!-- The phone projection of the rail: the active role's destinations plus More. A footer only
          exists on a phone; above the breakpoint the rail is already on screen. -->
     <template #footer>
-      <div class="lt-md raster-phone-footer">
+      <div class="lt-md">
         <navigation-bar
           :role="signedInRole"
           :account-roles="user?.roles as Role[] | undefined"
@@ -469,21 +477,9 @@ onMounted(async () => {
  * is a role from the style (rule height, body size, radii) rather than a value of its own; the two
  * widths are the shell's only literals and are stated once.
  */
-/* The frame's head row holds the close control and whatever the app puts beside it (here the role
-   switch). It lays them out and lets the app's block shrink: a fixed-width child beside a 28px
-   button clipped by three pixels at 1440 (measured). */
-.raster-layout__head {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 4px 4px 4px 8px;
-}
-.raster-layout__head > * {
-  min-width: 0;
-}
-.raster-layout__rail {
-  background: var(--q-surface-container-low, transparent);
-}
+/* Raster's rail content, not its geometry: the kit's RasterLayout states the frame (grounds, hairlines,
+   40px head row, 44px targets) in utilities of its own template. What stays here is this app's
+   knowledge — 30px rows, the overline group label, the current destination's inset marker. */
 .raster-rail__list {
   padding: 4px 0 8px;
 }
@@ -527,18 +523,6 @@ onMounted(async () => {
   font: 500 11px/1.2 var(--q-font-family, system-ui);
   color: var(--q-on-surface-variant, currentColor);
 }
-/* The frame's footer element is Quasar's own; it exists only where a phone can see it. */
-.raster-layout__footer {
-  display: none;
-}
-@media (max-width: 1023.98px) {
-  .raster-layout__footer {
-    display: block;
-  }
-}
-.raster-phone-footer {
-  border-top: 1px solid var(--q-outline-variant, currentColor);
-}
 </style>
 
 <style>
@@ -550,27 +534,9 @@ onMounted(async () => {
    600–1023 rail with no way to open at all. Its box is 44px because the hit-area rule is ≥44px at
    ≤1023 (contract §4.1) and a 28px dense round button fails the phone guard on its own.
    lt-md (< 1024px) sets the route's title in the bar; at md+ a page with its own head band owns it. */
-/* The frame's toggle, which the kit renders as `raster-layout__menu`: 44px at ≤1023 so the phone's
-   only way into the rail is a target a thumb can hit. */
-.raster-layout__menu,
-.shell-menu-button {
-  min-width: 44px;
-  min-height: 44px;
-  width: 44px;
-  height: 44px;
-}
 @media (min-width: 1024px) {
   .shell-toolbar-title--owned {
     display: none;
-  }
-}
-
-/* A touch screen reaches a control with a thumb: every header control is a 44px target there,
-   whatever its visual box (contract §4.1's rule, applied where the bar is the only chrome). */
-@media (max-width: 599.98px) {
-  .q-header .q-btn {
-    min-height: 44px;
-    min-width: 44px;
   }
 }
 </style>
