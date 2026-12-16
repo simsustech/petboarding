@@ -162,14 +162,17 @@ const rules = [
     /^pet-food-input$/,
     function* (_match, { symbols }) {
       const at = (suffix) => (selector) => `${selector}${suffix}`
+      // `!important` is load-bearing: Quasar's own `.q-field--labeled .q-field__control-container`
+      // states 24px at the same specificity and wins the cascade, so the composite measured 50px
+      // against its sibling's 48px until the padding won.
       yield {
         [symbols.selector]: at(' .q-field__control-container'),
-        'padding-top': '22px'
+        'padding-top': '22px !important'
       }
       yield {
         [symbols.selector]: at(' .q-field__native'),
-        'padding-top': '0',
-        'padding-bottom': '0'
+        'padding-top': '0 !important',
+        'padding-bottom': '0 !important'
       }
     }
   ],
