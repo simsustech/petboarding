@@ -59,6 +59,8 @@ function sourceIndex() {
     'packages/app/src',
     'packages/api/src',
     'packages/api/tests',
+    // The gate's own rules are evidence too: a rule that refuses a defect is a check a row may cite.
+    'packages/api/scripts',
     'packages/tools',
     '.pi/scripts'
   ]
@@ -131,7 +133,7 @@ const warn = (rule, where, message) => warnings.push({ rule, where, message })
 const indexText = readFileSync(indexPath, 'utf8')
 const lines = indexText.split('\n')
 const header = indexText.match(
-  /^Rows:\s*(\d+)\s*·\s*present\s*(\d+)\s*·\s*partial\s*(\d+)\s*·\s*untested\s*(\d+)(?:\s*·\s*gated\s*(\d+))?(?:\s*·\s*n\/a\s*(\d+))?\s*·\s*missing\s*(\d+)\s*·\s*orphan\s*(\d+)$/m
+  /^Rows:\s*(\d+)\s*·\s*present\s*(\d+)\s*·\s*partial\s*(\d+)\s*·\s*untested\s*(\d+)(?:\s*·\s*gated\s*(\d+))?(?:\s*·\s*n\/a\s*(\d+))?(?:\s*·\s*unverified\s*(\d+))?\s*·\s*missing\s*(\d+)\s*·\s*orphan\s*(\d+)$/m
 )
 if (!header)
   deny(
@@ -154,7 +156,8 @@ for (const line of lines) {
       'gated',
       'missing',
       'orphan',
-      'n/a'
+      'n/a',
+      'unverified'
     ].includes(m[4].trim())
   )
     continue
@@ -183,8 +186,9 @@ if (header) {
     untested: Number(header[4]),
     gated: Number(header[5] ?? 0),
     'n/a': Number(header[6] ?? 0),
-    missing: Number(header[7]),
-    orphan: Number(header[8])
+    unverified: Number(header[7] ?? 0),
+    missing: Number(header[8]),
+    orphan: Number(header[9])
   }
   if (Number(header[1]) !== rows.length) {
     deny(
@@ -194,7 +198,7 @@ if (header) {
     )
   }
   for (const key of Object.keys(expected)) {
-    if (expected[key] !== counted[key]) {
+    if ((expected[key] ?? 0) !== (counted[key] ?? 0)) {
       deny(
         'C1',
         'header',
@@ -447,7 +451,7 @@ for (const file of walkVue(join(repoRoot, 'packages/app/src'))) {
 }
 
 // --- the verdict -----------------------------------------------------------------------------------
-const summary = `capability-gate: ${rows.length} rows · present ${counted.present} · partial ${counted.partial} · untested ${counted.untested} · gated ${counted.gated ?? 0} · n/a ${counted['n/a'] ?? 0} · missing ${counted.missing} · orphan ${counted.orphan} · milestones ${milestones.length}`
+const summary = `capability-gate: ${rows.length} rows · present ${counted.present} · partial ${counted.partial} · untested ${counted.untested} · gated ${counted.gated ?? 0} · n/a ${counted['n/a'] ?? 0} · unverified ${counted.unverified ?? 0} · missing ${counted.missing} · orphan ${counted.orphan} · milestones ${milestones.length}`
 console.log(summary)
 if (warnings.length && strict)
   for (const w of warnings) defects.push({ ...w, rule: w.rule + ' (strict)' })

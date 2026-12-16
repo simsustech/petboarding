@@ -107,11 +107,21 @@ const visit = async (page, routes) => {
     if (!state.font.startsWith('Geist')) {
       failures.push(`${route}: h1 is not Geist (${state.font})`)
     }
+    // The title's place is the head band, not the body: a page whose h1 floats in its content is a
+    // page a person cannot find the name of at the frame's top edge. `/no-access` is the exception the
+    // capability gate also records: RoleGate *is* that page's frame, and a PageHeader would be a
+    // second h1 over the same sentence.
+    if (!state.inBand && route !== '/no-access') {
+      failures.push(`${route}: the h1 is not in its head band`)
+    }
   }
   return failures
 }
 
 test('admin and employee routes are on the frame', async ({ browser }) => {
+  // Thirty-five routes, one navigation each, on a host that spends 15-20 s transforming a page: the
+  // default budget is a third of what this leg needs.
+  test.setTimeout(240_000)
   const page = await initializePage({ browser })
   await login({ page, email: ADMIN.email, password: ADMIN.password })
   await page.setViewportSize({ width: 1440, height: 900 })
