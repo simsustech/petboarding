@@ -596,7 +596,8 @@ const lang: Language = {
   categoryPrice: {
     fields: {
       date: 'Date',
-      listPrice: 'Price'
+      listPrice: 'Price',
+      expirationDate: 'Expiration date'
     },
     labels: {
       addPrice: 'Add price'

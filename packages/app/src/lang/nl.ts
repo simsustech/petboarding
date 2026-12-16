@@ -610,7 +610,8 @@ const lang: Language = {
   categoryPrice: {
     fields: {
       date: 'Datum',
-      listPrice: 'Prijs'
+      listPrice: 'Prijs',
+      expirationDate: 'Vervaldatum'
     },
     labels: {
       addPrice: 'Prijs toevoegen'
@@ -641,7 +642,8 @@ const lang: Language = {
       description: 'Omschrijving',
       numberOfDays: 'Aantal dagen',
       validityPeriod: 'Geldigheidsduur',
-      listPrice: 'Prijs'
+      listPrice: 'Prijs',
+      expirationDate: 'Vervaldatum'
     },
     labels: {
       year: 'Jaar',

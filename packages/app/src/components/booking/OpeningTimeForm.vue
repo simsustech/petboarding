@@ -32,7 +32,12 @@
             >
               <q-time v-model="modelValue.startTime" format24h>
                 <div class="row q-col-gutter-sm items-center justify-end">
-                  <q-btn v-close-popup label="Close" color="primary" flat />
+                  <q-btn
+                    v-close-popup
+                    :label="lang.close"
+                    color="primary"
+                    flat
+                  />
                 </div>
               </q-time>
             </q-popup-proxy>
@@ -57,7 +62,12 @@
             >
               <q-time v-model="modelValue.endTime" format24h>
                 <div class="row q-col-gutter-sm items-center justify-end">
-                  <q-btn v-close-popup label="Close" color="primary" flat />
+                  <q-btn
+                    v-close-popup
+                    :label="lang.close"
+                    color="primary"
+                    flat
+                  />
                 </div>
               </q-time>
             </q-popup-proxy>

@@ -40,6 +40,11 @@ const args = parseArgs(process.argv.slice(2))
 // pin itself: the 27 rows that owed a reason were the only class, and drift now fails instead of
 // printing.
 const strict = process.argv.includes('--strict')
+// `--complete` is the finish line: a row may be `present`, `gated` (needs an integration) or `n/a`
+// (the product does not do this, with the rule beside it). `partial`, `untested` and `orphan` are
+// work that has not been finished, so they fail the gate and are printed as the worklist.
+const complete = process.argv.includes('--complete')
+const OUTSTANDING = new Set(['partial', 'untested', 'orphan'])
 const indexPath = resolve(
   args.index ?? join(repoRoot, '.pi', 'notes', 'capability-index.md')
 )
@@ -274,7 +279,10 @@ const NOT_PRESENT = new Set([
 ])
 for (const row of rows) {
   if (!NOT_PRESENT.has(row.status)) continue
-  const reason = row.evidence.split('—').slice(1).join('—').trim()
+  // A reason may follow an em dash after the citation, or be the whole cell when the row states it
+  // in prose (`a daycare pack is not cancellable`).
+  const afterDash = row.evidence.split('—').slice(1).join('—').trim()
+  const reason = afterDash.length ? afterDash : row.evidence.trim()
   const words = reason.split(/\s+/).filter(Boolean)
   if (words.length >= 4) continue
   // `partial` and `gated` claim something specific (which half, which condition) and must say it; a
@@ -320,6 +328,24 @@ for (const line of milestones) {
       id,
       'closed without a proof (spec, command, index row or commit)'
     )
+}
+
+if (complete) {
+  for (const row of rows) {
+    if (OUTSTANDING.has(row.status)) {
+      deny(
+        'C8',
+        row.id,
+        `${row.status}: ${row.capability} — a leg to write, or a decision to record (\`n/a\` / \`gated\` with its reason)`
+      )
+    }
+  }
+  const left = rows.filter((row) => OUTSTANDING.has(row.status))
+  console.log(
+    left.length
+      ? `capability-gate: ${left.length} row(s) still to finish — ${[...new Set(left.map((r) => r.status))].join(', ')}`
+      : 'capability-gate: no row is partial, untested or orphan'
+  )
 }
 
 // --- the pages, against the design ---------------------------------------------------------------
@@ -391,6 +417,33 @@ for (const page of pageComponents) {
     deny('C7', page.path || rel, `${rel}: a <style> block`)
   if (/q-fab|\bfab\b/.test(source))
     deny('C7', page.path || rel, `${rel}: a floating button`)
+}
+
+// --- labels, against the languages ---------------------------------------------------------------
+/**
+ * C9: no template writes a control's label as a literal. Every label comes from `lang`, so a
+ * hardcoded English word is invisible to a Dutch reader — and it shipped twice (`label="Close"` in a
+ * date popover and in an opening-times form) before this rule existed. A bound prop (`:label=`), an
+ * icon (`i-mdi-…`) and a Quasar prop name (`column-options-label`) are not labels.
+ */
+const LABEL_LITERAL =
+  /(^|\s)(?:label|title|submit-label)="([A-Za-z][^"]*[a-z][^"]*)"/g
+const walkVue = (dir, files = []) => {
+  for (const entry of readdirSync(dir).sort()) {
+    const full = join(dir, entry)
+    if (statSync(full).isDirectory()) walkVue(full, files)
+    else if (entry.endsWith('.vue')) files.push(full)
+  }
+  return files
+}
+for (const file of walkVue(join(repoRoot, 'packages/app/src'))) {
+  const rel = relative(repoRoot, file).replace(/^packages\/app\/src\//, '')
+  const source = readFileSync(file, 'utf8')
+  for (const m of source.matchAll(LABEL_LITERAL)) {
+    if (m[0].includes('column-options-label')) continue
+    if (/^i-mdi/.test(m[2])) continue
+    deny('C9', rel, `${rel}: a hardcoded label "${m[2]}" — it belongs in lang`)
+  }
 }
 
 // --- the verdict -----------------------------------------------------------------------------------

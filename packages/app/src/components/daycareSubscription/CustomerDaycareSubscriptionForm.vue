@@ -6,7 +6,7 @@
       class="col-span-12"
       type="date"
       required
-      label="Expiration date"
+      :label="lang.daycareSubscription.fields.expirationDate"
       name="expirationDate"
     />
   </q-form>
@@ -19,6 +19,9 @@ export default {
 </script>
 
 <script setup lang="ts">
+import { useLang } from '../../lang/index.js'
+
+const lang = useLang()
 import { ref } from 'vue'
 import { useDirtyGuard } from '../../dirty-guard.js'
 import { QForm, QFormProps, QInputProps, extend } from 'quasar'
