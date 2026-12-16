@@ -36,6 +36,10 @@ const here = dirname(fileURLToPath(import.meta.url))
 // This script lives in `packages/api/scripts`, three levels below the worktree root.
 const repoRoot = resolve(here, '..', '..', '..')
 const args = parseArgs(process.argv.slice(2))
+// `--strict` turns every warning into a defect. A list that is clean today (no warning at all) can
+// pin itself: the 27 rows that owed a reason were the only class, and drift now fails instead of
+// printing.
+const strict = process.argv.includes('--strict')
 const indexPath = resolve(
   args.index ?? join(repoRoot, '.pi', 'notes', 'capability-index.md')
 )
@@ -392,6 +396,8 @@ for (const page of pageComponents) {
 // --- the verdict -----------------------------------------------------------------------------------
 const summary = `capability-gate: ${rows.length} rows · present ${counted.present} · partial ${counted.partial} · untested ${counted.untested} · gated ${counted.gated ?? 0} · n/a ${counted['n/a'] ?? 0} · missing ${counted.missing} · orphan ${counted.orphan} · milestones ${milestones.length}`
 console.log(summary)
+if (warnings.length && strict)
+  for (const w of warnings) defects.push({ ...w, rule: w.rule + ' (strict)' })
 if (warnings.length) {
   console.log(
     `capability-gate: ${warnings.length} warning(s) — a citation inside a fixture rather than a test`
