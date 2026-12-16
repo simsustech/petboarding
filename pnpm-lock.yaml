@@ -348,8 +348,8 @@ importers:
         specifier: 66.14.0
         version: 66.14.0(@oxc-project/types@0.161.0)(cac@7.1.1)(rolldown@1.4.0)(rollup@4.70.0)(srvx@1.0.8)(vite@8.4.2(@types/node@26.6.11)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(yaml@2.9.1))
       unocss-preset-quasar:
-        specifier: 0.9.1
-        version: 0.9.1(@iconify-json/mdi@1.2.3)(@unocss/core@66.14.0)(animate.css@4.1.1)(quasar@2.36.0)(unocss@66.14.0(@oxc-project/types@0.161.0)(cac@7.1.1)(rolldown@1.4.0)(rollup@4.70.0)(srvx@1.0.8)(vite@8.4.2(@types/node@26.6.11)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(yaml@2.9.1)))(vite@8.4.2(@types/node@26.6.11)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(yaml@2.9.1))
+        specifier: 0.9.2
+        version: 0.9.2(@iconify-json/mdi@1.2.3)(@unocss/core@66.14.0)(animate.css@4.1.1)(quasar@2.36.0)(unocss@66.14.0(@oxc-project/types@0.161.0)(cac@7.1.1)(rolldown@1.4.0)(rollup@4.70.0)(srvx@1.0.8)(vite@8.4.2(@types/node@26.6.11)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(yaml@2.9.1)))(vite@8.4.2(@types/node@26.6.11)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(yaml@2.9.1))
       vite:
         specifier: 8.4.2
         version: 8.4.2(@types/node@26.6.11)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(yaml@2.9.1)
@@ -5638,6 +5638,41 @@ packages:
 
   unocss-preset-quasar@0.9.1:
     resolution: {integrity: sha512-n4f0ejdS1+z6WEND0+r+gUjCMyLeyjg9ceKowonMoZlcB1BcSWNNDXIlhnMMm83KrVTem8nWj+NNGTQthOg/qw==}
+    engines: {node: '>=20.0.0'}
+    peerDependencies:
+      '@iconify-json/bi': '*'
+      '@iconify-json/eva': '*'
+      '@iconify-json/fa7-solid': '*'
+      '@iconify-json/ic': '*'
+      '@iconify-json/ion': '*'
+      '@iconify-json/la': '*'
+      '@iconify-json/material-symbols': '*'
+      '@iconify-json/mdi': '*'
+      '@unocss/core': ^66.10.5
+      quasar: ^2.34.0
+      vite: '*'
+    peerDependenciesMeta:
+      '@iconify-json/bi':
+        optional: true
+      '@iconify-json/eva':
+        optional: true
+      '@iconify-json/fa7-solid':
+        optional: true
+      '@iconify-json/ic':
+        optional: true
+      '@iconify-json/ion':
+        optional: true
+      '@iconify-json/la':
+        optional: true
+      '@iconify-json/material-symbols':
+        optional: true
+      '@iconify-json/mdi':
+        optional: true
+      vite:
+        optional: true
+
+  unocss-preset-quasar@0.9.2:
+    resolution: {integrity: sha512-YYQXYQT/qhtWTxPmg1xZDlT6XDKPhOlfIDBWC4aZUIq9my+yAPjvmtyTD6nLwVqGz27hHCsU3ym4fYuvo9cJsQ==}
     engines: {node: '>=20.0.0'}
     peerDependencies:
       '@iconify-json/bi': '*'
@@ -11576,6 +11611,24 @@ snapshots:
   universalify@2.0.1: {}
 
   unocss-preset-quasar@0.9.1(@iconify-json/mdi@1.2.3)(@unocss/core@66.14.0)(animate.css@4.1.1)(quasar@2.36.0)(unocss@66.14.0(@oxc-project/types@0.161.0)(cac@7.1.1)(rolldown@1.4.0)(rollup@4.70.0)(srvx@1.0.8)(vite@8.4.2(@types/node@26.6.11)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(yaml@2.9.1)))(vite@8.4.2(@types/node@26.6.11)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(yaml@2.9.1)):
+    dependencies:
+      '@poupe/material-color-utilities': 0.4.1
+      '@unocss/core': 66.14.0
+      '@unocss/preset-icons': 66.14.0
+      '@unocss/preset-mini': 66.14.0
+      '@unocss/preset-web-fonts': 66.14.0
+      '@unocss/transformer-directives': 66.14.0
+      '@unocss/transformer-variant-group': 66.14.0
+      animated-unocss: 0.0.6(animate.css@4.1.1)(unocss@66.14.0(@oxc-project/types@0.161.0)(cac@7.1.1)(rolldown@1.4.0)(rollup@4.70.0)(srvx@1.0.8)(vite@8.4.2(@types/node@26.6.11)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(yaml@2.9.1)))
+      quasar: 2.36.0
+    optionalDependencies:
+      '@iconify-json/mdi': 1.2.3
+      vite: 8.4.2(@types/node@26.6.11)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(yaml@2.9.1)
+    transitivePeerDependencies:
+      - animate.css
+      - unocss
+
+  unocss-preset-quasar@0.9.2(@iconify-json/mdi@1.2.3)(@unocss/core@66.14.0)(animate.css@4.1.1)(quasar@2.36.0)(unocss@66.14.0(@oxc-project/types@0.161.0)(cac@7.1.1)(rolldown@1.4.0)(rollup@4.70.0)(srvx@1.0.8)(vite@8.4.2(@types/node@26.6.11)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(yaml@2.9.1)))(vite@8.4.2(@types/node@26.6.11)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(yaml@2.9.1)):
     dependencies:
       '@poupe/material-color-utilities': 0.4.1
       '@unocss/core': 66.14.0
