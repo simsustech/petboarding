@@ -65,18 +65,14 @@ onMounted(() => {
 </script>
 
 <style>
+/* `@page` sizes the printed sheet, not an element: no utility styles it and no rule can carry a
+   document-level at-rule. The label's size comes from the deployment's own env, so it cannot be a
+   single app-level declaration either — two label routes state two different page sizes. */
 @media print {
   @page {
     height: v-bind('LABEL_HEIGHT');
     width: v-bind('LABEL_WIDTH');
     margin: 0;
   }
-  .label {
-    break-after: page;
-  }
-}
-body {
-  -webkit-print-color-adjust: exact;
-  print-color-adjust: exact; /* For Firefox */
 }
 </style>

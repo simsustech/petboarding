@@ -201,17 +201,13 @@ onMounted(async () => {
 </script>
 
 <style>
+/* `@page` sizes the printed sheet, not an element: no utility styles it and no rule can carry a
+   document-level at-rule. The page's own insets (`p-1em print:p-0`) are utilities; this is only the
+   paper's margin, which two routes set differently. */
 @media print {
   @page {
     size: auto;
     margin: 15mm;
   }
-  .q-page {
-    padding: 0;
-  }
-}
-body {
-  -webkit-print-color-adjust: exact;
-  print-color-adjust: exact; /* For Firefox */
 }
 </style>
