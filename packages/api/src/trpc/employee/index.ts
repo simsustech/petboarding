@@ -6,6 +6,7 @@ import { employeeDaycareRoutes } from './daycare.js'
 import { t } from '../index.js'
 import type { FastifyInstance } from 'fastify'
 import { employeeKennelRoutes } from './kennels.js'
+import { employeeTaskRoutes } from './tasks.js'
 
 export const employeeRoutes = ({
   fastify,
@@ -19,5 +20,6 @@ export const employeeRoutes = ({
   ...employeeContactPeopleRoutes({ fastify, procedure }),
   ...employeeBookingRoutes({ fastify, procedure }),
   ...employeeDaycareRoutes({ fastify, procedure }),
-  ...employeeKennelRoutes({ fastify, procedure })
+  ...employeeKennelRoutes({ fastify, procedure }),
+  ...employeeTaskRoutes({ fastify, procedure })
 })

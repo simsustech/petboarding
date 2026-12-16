@@ -306,6 +306,16 @@ export interface Vacations {
   surchargePerDay: number
 }
 
+export interface Tasks {
+  id: Generated<number>
+  date: string
+  title: string
+  note: string | null
+  assignedAccountId: number | null
+  status: Generated<'open' | 'done'>
+  createdAt: Generated<string>
+}
+
 export interface DB {
   // accounts: Accounts
   // authenticationMethods: AuthenticationMethods
@@ -339,4 +349,5 @@ export interface DB {
   petRelations: PetRelations
   petAlerts: PetAlerts
   vacations: Vacations
+  tasks: Tasks
 }

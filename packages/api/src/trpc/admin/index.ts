@@ -8,6 +8,7 @@ import { t } from '../../trpc/index.js'
 import type { FastifyInstance } from 'fastify'
 import { adminSlimFactRoutes } from './slimfact.js'
 import { adminDocumentRoutes } from './documents.js'
+import { adminTaskRoutes } from './tasks.js'
 
 export const adminRoutes = ({
   fastify,
@@ -23,5 +24,6 @@ export const adminRoutes = ({
   ...adminOccupancyRoutes({ fastify, procedure }),
   ...adminPetRoutes({ fastify, procedure }),
   ...adminSlimFactRoutes({ fastify, procedure }),
-  ...adminDocumentRoutes({ fastify, procedure })
+  ...adminDocumentRoutes({ fastify, procedure }),
+  ...adminTaskRoutes({ fastify, procedure })
 })
