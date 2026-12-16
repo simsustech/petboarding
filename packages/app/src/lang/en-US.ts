@@ -4,6 +4,7 @@ const lang: Language = {
   isoName: 'en-US',
   edit: 'Edit',
   cancel: 'Cancel',
+  close: 'Close',
   undo: 'Undo',
   serverError: 'Something went wrong...',
   search: 'Search...',

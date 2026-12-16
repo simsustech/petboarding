@@ -4,6 +4,7 @@ const lang: Language = {
   isoName: 'nl',
   edit: 'Wijzigen',
   cancel: 'Annuleren',
+  close: 'Sluiten',
   undo: 'Ongedaan maken',
   serverError: 'Er ging iets fout...',
   search: 'Zoeken...',

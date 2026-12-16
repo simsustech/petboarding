@@ -29,7 +29,12 @@
                   @update:model-value="updateDate"
                 >
                   <div class="row items-center justify-end">
-                    <q-btn v-close-popup flat color="primary" label="Close" />
+                    <q-btn
+                      v-close-popup
+                      flat
+                      color="primary"
+                      :label="lang.close"
+                    />
                   </div>
                 </q-date>
               </q-popup-proxy>
