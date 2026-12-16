@@ -49,7 +49,10 @@ test.describe('The customer rail is the customer set', () => {
     await page.goto('/account')
     await page.waitForLoadState('networkidle')
 
-    const bar = page.locator('.raster-phone-footer')
+    // The phone projection is the frame's own footer: the kit's RasterLayout states it
+    // (`raster-layout__footer`, `hidden lt-md:block`), so the box the app used to draw is gone and
+    // the frame's is what a customer reads here.
+    const bar = page.locator('.raster-layout__footer')
     await expect(bar).toBeVisible({ timeout: 15000 })
     await expect(bar).toContainText('Account')
     await expect(bar).toContainText('Pets')
