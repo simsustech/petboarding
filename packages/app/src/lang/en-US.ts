@@ -783,6 +783,27 @@ const lang: Language = {
       }
     }
   },
+  // The day's plan: the staff's own board for one day, not a rolling backlog.
+  plan: {
+    title: "The day's plan",
+    empty: 'Nothing is planned for this day yet.',
+    mine: 'Assigned to me',
+    unclaimed: 'Nobody has taken these',
+    others: 'Held by someone else',
+    nothingMine: 'Nothing of this day is yours to do.',
+    nothingUnclaimed: 'Every task for this day has been taken.',
+    taken: 'Taken',
+    done: 'Done',
+    take: 'Take it',
+    release: 'Give it back',
+    addTask: 'Add a task',
+    fields: {
+      title: 'What has to be done',
+      note: 'A note (optional)',
+      assignToMe: 'Assign it to me',
+      titleRequired: 'A task needs something to do'
+    }
+  },
   overview: {
     title: 'Overview',
     period: 'Period',
@@ -843,7 +864,8 @@ const lang: Language = {
     arrivals: (n: number) => `${n} arrival${n === 1 ? '' : 's'} expected`,
     departures: (n: number) => `${n} departure${n === 1 ? '' : 's'} to prepare`,
     daycare: (n: number) => `${n} daycare visit${n === 1 ? '' : 's'} today`,
-    openAgenda: 'Open the agenda'
+    openAgenda: 'Open the agenda',
+    openPlan: 'Open the plan'
   },
   needsAttention: {
     title: 'Needs attention',

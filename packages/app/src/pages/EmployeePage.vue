@@ -7,6 +7,13 @@
            is the number in the band below, so the two cannot disagree. -->
       <template #actions>
         <q-btn
+          data-testid="hub-plan"
+          outline
+          no-caps
+          :label="lang.frontDesk.openPlan"
+          :to="`/employee/plan/${selectedDate}`"
+        />
+        <q-btn
           data-testid="hub-primary"
           unelevated
           no-caps

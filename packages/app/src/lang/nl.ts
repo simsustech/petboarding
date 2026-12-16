@@ -801,6 +801,27 @@ const lang: Language = {
       }
     }
   },
+  // De planning van de dag: het eigen bord van het team voor één dag, geen doorlopende lijst.
+  plan: {
+    title: 'Planning van de dag',
+    empty: 'Voor deze dag is nog niets gepland.',
+    mine: 'Aan mij toegewezen',
+    unclaimed: 'Nog door niemand opgepakt',
+    others: 'Bij iemand anders',
+    nothingMine: 'Deze dag heeft niets voor jou.',
+    nothingUnclaimed: 'Elke taak van deze dag is opgepakt.',
+    taken: 'Opgepakt',
+    done: 'Klaar',
+    take: 'Oppakken',
+    release: 'Terugleggen',
+    addTask: 'Taak toevoegen',
+    fields: {
+      title: 'Wat moet er gebeuren',
+      note: 'Een notitie (optioneel)',
+      assignToMe: 'Aan mij toewijzen',
+      titleRequired: 'Een taak heeft iets te doen nodig'
+    }
+  },
   overview: {
     title: 'Overzicht',
     period: 'Periode',
@@ -865,7 +886,8 @@ const lang: Language = {
     departures: (n: number) =>
       `${n} vertrek${n === 1 ? '' : 'ken'} voor te bereiden`,
     daycare: (n: number) => `${n} opvangbezoek${n === 1 ? '' : 'en'} vandaag`,
-    openAgenda: 'Open de agenda'
+    openAgenda: 'Open de agenda',
+    openPlan: 'Open de planning'
   },
   needsAttention: {
     title: 'Vraagt aandacht',

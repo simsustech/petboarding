@@ -274,6 +274,21 @@ const routes: RouteRecordRaw[] = [
             }
           },
           {
+            // The day's plan: what the staff said they would do, and who holds what. Same `:date`
+            // shape as the agenda beside it, so one day is one page whichever one a person opens.
+            path: 'plan/:date?',
+            component: () => import('../pages/employee/PlanPage.vue'),
+            beforeEnter: (route) => {
+              if (!route.params.date) {
+                return { path: route.path + '/' + today() }
+              }
+            },
+            meta: {
+              lang: 'plan',
+              pageHeader: true
+            }
+          },
+          {
             path: 'customers/:id?',
             component: () => import('../pages/employee/CustomersPage.vue'),
             meta: {
