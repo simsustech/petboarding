@@ -168,22 +168,3 @@ const options = (date: string) => {
   )
 }
 </script>
-
-<style scoped>
-/*
- * An empty range: QDate prints "—" twice, which reads as a broken value. The card hides both
- * placeholders and states what to do instead, in the same slot, so the calendar keeps its
- * geometry (the rule is on the card, not on the two labels).
- */
-.range-empty :deep(.q-date__header-title-label),
-.range-empty :deep(.q-date__header-subtitle) {
-  display: none;
-}
-.range-empty :deep(.q-date__header)::after {
-  content: var(--availability-hint);
-  display: block;
-  padding: 8px 16px 0;
-  font-size: var(--q-body-small-size);
-  color: var(--q-on-surface-variant);
-}
-</style>

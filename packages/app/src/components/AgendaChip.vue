@@ -187,36 +187,3 @@ const showsBadges = (index: number) =>
  * what a reader reaches for. */
 const openName = () => emit('openPets', petIds.value)
 </script>
-
-<style scoped>
-/* One line per pet. The row's own layout (the name yields last, the badges wrap below it) lives in
-   PetChip, where the compact variant is defined; this block only sizes a row to a day cell. */
-.agenda-chip :deep(.q-chip) {
-  margin: 0;
-  min-width: 0;
-  /* The row is the cell: a content-sized chip leaves 91px of a 127px column, which is where the
-     name and two badges stopped fitting on one line (measured 91 needed 94). */
-  width: 100%;
-  max-width: 100%;
-  padding-inline: var(--q-space-xs);
-}
-
-.agenda-chip :deep(.q-chip__content) {
-  min-width: 0;
-  /* the chip's 1.25em content bump is card scale; a row reads the chip's own label-large */
-  font-size: 1em;
-}
-
-.agenda-chip :deep(.q-chip__content > div) {
-  min-width: 0;
-  max-width: 100%;
-}
-
-/* The chip's overline carries a card's tracking, so in a row the time is set at its own
-   line box, or every line would be as tall as a heading. */
-.agenda-chip :deep(.q-chip__content .pet-chip__overline) {
-  font-size: 11px;
-  letter-spacing: 0;
-  line-height: 1.4;
-}
-</style>

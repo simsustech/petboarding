@@ -67,7 +67,7 @@
       dense
       flat
       round
-      class="agenda-nav"
+      class="agenda-nav w-[44px]! h-[44px]! min-w-[44px]! min-h-[44px]! p-0!"
       icon="i-mdi-chevron-left"
       :aria-label="lang.previous"
       @click="onPrev"
@@ -83,7 +83,7 @@
       dense
       flat
       round
-      class="agenda-nav"
+      class="agenda-nav w-[44px]! h-[44px]! min-w-[44px]! min-h-[44px]! p-0!"
       icon="i-mdi-chevron-right"
       :aria-label="lang.next"
       @click="onNext"
@@ -115,8 +115,11 @@
       tabindex="0"
     >
       <q-calendar-agenda
-        class="col agenda-canvas"
-        :class="{ 'agenda-canvas--week': view === 'week' }"
+        class="col agenda-canvas min-w-0"
+        :class="{
+          'agenda-canvas--week max-[599.98px]:min-w-[var(--agenda-week-min-width,0px)]':
+            view === 'week'
+        }"
         ref="calendar"
         v-model="date"
         :view="view"
@@ -565,36 +568,3 @@ defineExpose({
   setDate
 })
 </script>
-
-<style scoped>
-/* The two chevrons are icon-only controls whose glyph was wider than the box the dense round
-   variant gives them (content 36 > 28, measured at 1440 and 390). A 44px box is the size that
-   holds the icon and is the touch target the control already claims. */
-.agenda-nav {
-  width: 44px;
-  height: 44px;
-  min-width: 44px;
-  min-height: 44px;
-  padding: 0;
-}
-
-/* The head and the day columns are one canvas inside `.agenda-scroll`, so they pan together. The
-   preset's sticky-head rule also pins the head to the scrollport's left edge, which would leave
-   the labels behind while the columns moved: keep the vertical pin, drop the horizontal one. */
-.agenda-scroll :deep(.q-calendar-agenda__head.q-calendar__sticky) {
-  left: auto;
-}
-
-/* The week canvas keeps its seven 120px columns only where the container cannot hold them; from
-   600px the columns share the container, which is the tablet-fits rule the layout audit measures.
-   The min-width is scoped to the week view: the day view is one column, and applying it there
-   rendered an 840px canvas inside a 412px phone (the day-view spec's own measurement). */
-:deep(.agenda-canvas) {
-  min-width: 0;
-}
-@media (max-width: 599.98px) {
-  :deep(.agenda-canvas--week) {
-    min-width: var(--agenda-week-min-width, 0px);
-  }
-}
-</style>

@@ -21,7 +21,9 @@
                (same token pair the nav rail's active indicator uses,
                NavigationTabs.vue) plus a live count, while buildings stay
                plain rows with a warehouse icon. -->
-          <span class="picker-waitlist-pill flex items-center justify-center">
+          <span
+            class="picker-waitlist-pill flex items-center justify-center w-[32px] h-[32px] rounded-[16px] bg-$light-secondary-container text-[var(--q-on-secondary-container)] dark:bg-$dark-secondary-container"
+          >
             <q-icon name="i-mdi-timer-sand" size="1.25em" />
           </span>
         </q-item-section>
@@ -72,21 +74,21 @@
         <span class="col" />
         <span
           id="pickerSummary"
-          class="text-[12px] text-[var(--q-on-surface-variant)] picker-muted"
+          class="text-[12px] text-[var(--q-on-surface-variant)]"
         >
           {{ freeSummaryText }}
         </span>
       </div>
       <div
         v-if="!(selectedBuilding?.kennels?.length ?? 0)"
-        class="text-[12px] text-[var(--q-on-surface-variant)] q-pa-md picker-muted"
+        class="text-[12px] text-[var(--q-on-surface-variant)] q-pa-md"
       >
         {{ lang.kennellayout.dialog.noKennels }}
       </div>
       <div
         v-else
         id="pickerLegend"
-        class="text-[12px] text-[var(--q-on-surface-variant)] picker-muted q-px-md q-pb-sm"
+        class="text-[12px] text-[var(--q-on-surface-variant)] q-px-md q-pb-sm"
       >
         {{ legendText }}
       </div>
@@ -125,7 +127,7 @@
           <div v-else class="row items-center q-gutter-sm no-wrap">
             <q-item-label class="col-auto">{{ kennel.name }}</q-item-label>
             <q-item-label
-              class="text-[12px] text-[var(--q-on-surface-variant)] picker-muted col-auto"
+              class="text-[12px] text-[var(--q-on-surface-variant)] col-auto"
             >
               {{ lang.kennellayout.dialog.free }}
             </q-item-label>
@@ -319,30 +321,3 @@ const ratingBand = (rating: number) => {
   return bands.great
 }
 </script>
-
-<style lang="sass">
-// Focus must be visible on the picker's rows: Quasar's q-focus-helper renders at
-// opacity 0 for these q-items, which left keyboard focus completely invisible
-// (measured `outline: solid 0px`). Drawn from the primary token so it tracks the
-// runtime theme instead of a hardcoded colour.
-.picker-row:focus-visible
-  outline: 2px solid var(--q-primary)
-  outline-offset: -2px
-  border-radius: 8px
-
-// Muted text on the dialog's surfaces uses the MD3 on-surface-variant role
-// (DESIGN.md: secondary text, overlines) rather than a raw Quasar grey — the
-// neutral ramp carries a teal cast and switches with the theme.
-.picker-muted
-  color: var(--q-on-surface-variant)
-
-.picker-waitlist-pill
-  width: 32px
-  height: 32px
-  border-radius: 16px
-  background-color: var(--light-secondary-container)
-  color: var(--q-on-secondary-container)
-
-.body--dark .picker-waitlist-pill
-  background-color: var(--dark-secondary-container)
-</style>

@@ -1,6 +1,6 @@
 <template>
   <div
-    class="text-[13px] label"
+    class="text-[13px] label print:break-after-page"
     :style="{
       width: width + 'mm',
       height: height + 'mm'
@@ -20,7 +20,7 @@
         stack-label
         dense
         :filled="false"
-        class="col-span-24"
+        class="col-span-24 sheet-field"
       >
         <template #control>
           <div
@@ -37,7 +37,7 @@
         stack-label
         dense
         :filled="false"
-        class="col-span-24"
+        class="col-span-24 sheet-field"
       >
         <template #control>
           <div
@@ -55,7 +55,7 @@
         stack-label
         dense
         :filled="false"
-        class="col-span-24"
+        class="col-span-24 sheet-field"
       >
         <template #control>
           <div
@@ -133,12 +133,3 @@ defineExpose({
   functions
 })
 </script>
-
-<style scoped>
-/* A display variant this app chose (transparent standard-field control), not a
-   Quasar defect — making standard controls transparent by default would change every
-   consumer of the preset. */
-:deep(.q-field--standard) .q-field__control {
-  background: transparent;
-}
-</style>
