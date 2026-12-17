@@ -1,5 +1,214 @@
 # @petboarding/api
 
+## 0.8.1
+
+### Patch Changes
+
+- f48bb61: Take every dependency to its current release, and let the server render what the client hydrates.
+  
+  The refresh (vite 8.4.4, vue-router 5.7.1, Playwright 1.66, oxlint 1.98 / oxfmt 0.83, `@trpc/*`
+  11.36.15, fastify 5.12.9, pg-boss 12.42.1, `@pinia/colada` 2.0.3, `@types/node` 26.6.12, `@types/oidc-provider`
+  9.16.1, `unocss-preset-quasar` 0.9.2) changes no behaviour here: the suite and every unit test run as
+  before.
+  
+  The hydration fix is the app's own: twelve queries declared `placeholderData`, and Pinia Colada hands that
+  placeholder to a *disabled* query — which is every query on the server (`enabled: !import.meta.env.SSR`) —
+  while a client query that has not started yet gets `null`. Every `v-if` over that data rendered an element
+  server-side and a comment at hydration, so each authenticated page logged "Hydration completed but contains
+  mismatches". The placeholder is now client-only.
+- e1f34fb: Make the app bootable and the e2e suite usable on a dev server.
+  
+  `loadConfiguration` ran before `app.use(Quasar)` installed the plugin, so its loading overlay was
+  built with no parent app and `createChildApp(undefined).config` threw on every boot and every route.
+  The overlay is gone: the server-rendered shell is already on screen while the configuration arrives.
+  
+  `auth-state.ts` now saves and replays `sessionStorage` alongside cookies and `localStorage`, because a
+  dev build keeps the OIDC tokens there and Playwright's `storageState` never serialises it — every
+  saved login used to replay a cookie and no token, leaving the suite signed out.
+  
+  `EndDateOpeningTimeSelect` accepts a null `date` (the booking form starts without an end date) instead
+  of warning on every render and pushing `null` into a query ref that wants a string.
+- 93542b3: Bring every dependency to its current release: `@fastify/static` 11, `@pinia/colada` 2,
+  `@trpc/client`/`@trpc/server` 11.35.1, `date-holidays` 4, `oidc-provider` 9.16, `vue-router` 5.6,
+  `oxlint` 1.96 and `oxfmt` 0.81. Lint, format and the production build pass; the repository tests that
+  read seeded rows still expect the test seed and are unaffected by the bump.
+- 59794b1: fix: one chip per pet on the kennel board
+  
+  A date named twice in one `createDaycareDates` payload passed the snapshot check
+  both times and inserted two rows under different subscriptions, and the board
+  mapped every row to a chip. The payload now collapses repeated dates inside the
+  transaction that also reads the existing rows, and the board merges the booking
+  and daycare lists to one entry per pet.
+- 00198b7: Take `vitrify` 0.35.0, the release that exports `ReviewReporter`
+  
+  `packages/api/tests/e2e/review-reporter.ts` re-exports `ReviewReporter` from `vitrify/plugins`, and
+  Playwright loads it as a reporter, so a missing export fails the run before a single test is
+  collected: `0.34.0` answered `SyntaxError: The requested module 'vitrify/plugins' does not provide
+  an export named 'ReviewReporter'`. `0.35.0` also carries the `e2e` option that
+  `packages/app/vitrify.config.ts` already passes to `ReviewPlugin`. Both manifests move to 0.35.0,
+  and `minimumReleaseAgeExclude` gains the version: it was published minutes before the install, so
+  the 1440-minute release-age policy would have refused it.
+- 892a67d: fix: match a search phrase that spans a pet and its owner
+  
+  `searchPets()` AND-joins the typed terms into one `tsquery` but compared it with two
+  separate `tsvector`s: the `main` branch against the pet's text, the `relation` branch
+  against the owner's. `@@` never crosses two vectors, so a phrase whose terms are split
+  between them — `Moos Kratom`, which is exactly the option label the pet select shows
+  (`${pet.name} ${pet.lastName}`) — matched neither branch and returned nothing, while
+  each word on its own found the pet. The same gap existed in `searchCustomers()`.
+  
+  - Add `petAndCustomerSearchVector()` and match it in the `relation` branch for phrases
+    with more than one term. Single-term phrases keep the indexed per-table expression,
+    and the emitted strings for both indexes are unchanged (asserted against migrations
+    07/10), so `customers_search_idx` and `pets_search_idx` still apply.
+  - Split the phrase on every non-alphanumeric instead of gluing it: the vector tokenises
+    `O'Brien` as `o` + `brien` and `Peters-de Wit` as `peters`/`de`/`wit`, so the old
+    `obrien:*` and `petersde:*` terms matched nothing.
+  - Cover all of it in `packages/api/src/repositories/search.test.ts`, including
+    `searchPets`, which had no test that searched by customer name at all.
+- 79d16e3: fix: sort a customer's pets with the deceased last
+  
+  The customer's pet list came back in heap order, so a deceased pet could lead the
+  list and shift as rows were rewritten. The query now orders by `deceased`, then
+  `name`, and the test seed carries one of each to pin it.
+- 7b86e57: fix: log a queue error instead of exiting the server
+  
+  `PgBoss` is an event emitter and Node rethrows an `error` emission nobody listens
+  to, so a transient database failure during a queue poll took the API down
+  mid-request. The error is logged and the queue's own retry takes it from there.
+- 4ccc483: fix(api): charge daycare days to the pack that expires soonest
+  
+  A customer booking went to the earliest-*effective* paid pack, not the first-expiring one:
+  `findCustomerDaycareSubscriptions` returns candidates ordered by `effectiveDate`, and
+  `createDaycareDate` took the first with days left. A pack bought earlier but valid for a year
+  absorbed days while a pack expiring in three weeks sat untouched, so the customer's remaining
+  days on the expiring pack never moved.
+  
+  Candidates are now sorted by `expirationDate` (then id) before the pick, in `createDaycareDate`
+  and in `updateDaycareDate` (the admin approve path). The ±1 month tolerance around the booked
+  date stays as it was: a pack that expired up to a month ago, or starts up to a month ahead,
+  still pays for the day, so a late or early booking is not rejected. Because an expired pack
+  expires before a valid one, its unused days are spent first and the deduction is not visible on
+  the account page, which lists only `expirationDate >= today`; that gap is recorded, not changed.
+  
+  `updateDaycareDate` no longer queries without a customer or date filter when it has neither: it
+  refuses to guess instead of being able to link an unrelated customer's pack.
+  
+  The pick is transactional: `createDaycareDate` and `updateDaycareDate` lock the customer's
+  paid packs (`SELECT … FOR UPDATE`, ordered by id) before reading the days left and inserting,
+  so two bookings cannot both spend the last remaining day. The lock is taken through a new
+  optional `trx` on `findCustomerDaycareSubscriptions`.
+  
+  The account page now shows a pack that expired inside the slack window while it still has
+  days left, marked `Expired`, instead of filtering it out (`user.getCustomerDaycareSubscriptions`
+  kept only `expirationDate >= today`). A deduction into such a pack was invisible to the
+  customer, which was half of the report. The form's remaining-days counter counts those packs
+  too, so it no longer caps the customer below what the server accepts;
+  `DAYCARE_SUBSCRIPTION_SLACK_MONTHS` in `@petboarding/tools/constants` is the single source for
+  the window on both sides.
+  
+  `setCustomerDaycareSubscriptionStatus` backfilled unlinked dates with
+  `limit(numberOfDays)` rows while a date costs one day per pet, so a two-pet date charged two
+  days against a one-row budget. It now spends the budget per pet, in date order.
+- 2704fb9: Resolve the frontend kits from the registry at their current releases
+  
+  `@simsustech/quasar-components` 0.13.1, `vitrify` 0.34.0 and `unocss-preset-quasar` 0.9.1 in both
+  `packages/api` and `packages/app` (the app also moves `@simsustech/quasar-components-preset` to
+  0.13.1). The linked local checkouts are gone: every entry now resolves to a registry tarball under
+  `node_modules/.pnpm`. Lint, format, the production build and the api unit suite pass.
+- 1b80d62: Capture the e2e auth state where the build actually puts the tokens
+  
+  `auth-state.ts` waited for an `accessToken` key in `sessionStorage` and checked freshness there. A dev
+  build keeps the OIDC tokens in `sessionStorage`, the built image keeps them in `localStorage`
+  (measured: `localStorage` holds `<origin>/oidc-…-accessToken`, `sessionStorage` holds only
+  `vue-router:scroll`), so every capture against the image timed out three times (3 × 30 s, twice over)
+  and every test paid a full OIDC round-trip. Both places are now searched and replayed: the suite
+  captures all three roles in seconds and replays their logins.
+- 91e4996: Name each rail FAB's placement, on `@simsustech/quasar-components` 0.14.1
+  
+  0.14.1 fixed the backdrop spec and made `NavigationRailFabs` render both placements; the layout's
+  `fabs` slot renders twice, so a page carried two `#fabAdd` buttons until the component was told which
+  copy it was. Every `*Fabs.vue` in `packages/app/src/pages` now forwards the slot's `show-sticky`, and
+  both manifests move to 0.14.1 (`minimumReleaseAgeExclude` gains it, published minutes before the
+  install).
+- f3df2fa: Declare `replaceTypedLines` in the SlimFact type mirror.
+  
+  `packages/api/src/slimfact/slimfact.d.ts` is the hand-maintained mirror of
+  SlimFact's router types, and it had drifted: SlimFact's `invoiceValidation`
+  declares `replaceTypedLines: string | string[]` (optional, nullable) on both
+  `admin.createInvoice` and `admin.updateInvoice`, while the mirror still ended at
+  `reminderSentDates`. The call site has been sending the key since "replace the
+  billed lines when a booking is canceled" (`slimfactInvoice.ts:152`), so the local
+  type described a payload the app does not send — and anything written against
+  this mirror could not pass the key without a cast.
+  
+  Patched field-for-field against SlimFact's `packages/api/src/zod/invoice.ts`
+  (`replaceTypedLines` is forwarded to `@modular-api/fastify-checkout`'s
+  `updateInvoice`; on `createInvoice` the shared validation accepts it but the
+  router does not forward it, which the mirror now says).
+  
+  No runtime change: `packages/api` never type-checks `src` (`build:api` is
+  `vitrify build -m fastify`, `tsc` runs only for migrations), which is why the
+  drift was invisible. Verified that the repo's type-error count is unchanged by
+  this edit — 82 before and 82 after `tsc -p tsconfig.json --noEmit` — and that the
+  mirror now accepts the key the call site passes.
+- 210d9b0: Resolve the app directory of a built api
+  
+  `setup.ts` named `new URL('../../app/', import.meta.url)` as the SSR plugin's `appDir`, which a dev
+  server resolves to `packages/app` but a built api resolves to `/app/app` — a directory the image does
+  not ship, so the server answered `ENOENT /app/app/dist/ssr/client/index.html` on every page and the
+  stack's healthcheck failed (`docker compose up -d --wait` never returned). A built api now takes the
+  app directory from the injected package's own entry; the workspace sibling is still used whenever it
+  holds `vitrify.config.ts`, which is what the dev server needs.
+- 75db197: Bring every dependency to its current release: `vite` 8.4.2, `vue` 3.5.47, `vue-router` 5.6.1,
+  `vue-tsc` 3.4.1, `unocss` 66.14.0 with `unocss-preset-quasar` 0.9.0, `@trpc/client`/`@trpc/server`
+  11.36.8, `@pinia/colada` 2.0.1, `pg-boss` 12.41.0, `oidc-provider` 9.16.1, `@modular-api/*` 0.6.43 /
+  0.12.1 / 0.9.32 / 0.3.46, `@playwright/test` 1.65.2, `oxlint` 1.97.0, `oxfmt` 0.82.0 and `vitepress`
+  2.0.0-alpha.21, across the four workspace packages. `typescript` stays at 6.0.3: vue-tsc 3.4.1 crashes on
+  7.0.2 (`ERR_PACKAGE_PATH_NOT_EXPORTED` for `./lib/tsc`) and TS 7 removed `baseUrl`, which both tsconfigs
+  use. Lint, format:check, the production build, the debug build and the 155 unit tests pass.
+- 7126e58: A deployment's language now reaches the page, and the language has to be one it ships
+  
+  The app's layout seeded its locale at Quasar's `en-US` and loaded a language only from a `watch`
+  that never fired, so the `LANG` it fetches from the server was ignored and the page stayed English.
+  The router guard now loads the deployment's strings before the first render, server render included.
+  
+  `VITE_LANG` must be a full supported locale — `nl-NL` or `en-US` — and the api refuses to start on
+  anything else:
+  
+  ```
+  VITE_LANG="nl" is not a supported locale. Set VITE_LANG to one of: nl-NL, en-US
+  ```
+  
+  A base code used to be tolerated in some places and missing in others: the app's string files, the
+  language bundles and `@modular-api/fastify-oidc`'s `lang/<code>.js` import all key off the full locale,
+  so `nl` rendered English and then crashed the oidc import. Unset still means `en-US`.
+- a7973a8: refactor: name the vaccination status field for what it holds
+  
+  The computed field that reported whether an animal had its required vaccinations
+  now reads as a question (`hasRequiredVaccinations`), and the configuration keys
+  carrying the species' list read as the list (`requiredVaccinations`,
+  `REQUIRED_VACCINATIONS_DOG` / `_CAT`). No behaviour change.
+- Updated dependencies [f48bb61]
+- Updated dependencies [e1f34fb]
+- Updated dependencies [d7c9466]
+- Updated dependencies [93542b3]
+- Updated dependencies [73c23b3]
+- Updated dependencies [11c4bcb]
+- Updated dependencies [f82a17e]
+- Updated dependencies [00198b7]
+- Updated dependencies [6e80f7a]
+- Updated dependencies [2704fb9]
+- Updated dependencies [df14c50]
+- Updated dependencies [91e4996]
+- Updated dependencies [d3e45ff]
+- Updated dependencies [75db197]
+- Updated dependencies [7126e58]
+- Updated dependencies [06a2322]
+- Updated dependencies [a7973a8]
+  - @petboarding/app@0.8.1
+  - @petboarding/tools@0.8.1
+
 ## 0.8.0
 
 ### Minor Changes
