@@ -6,12 +6,12 @@ packages:
 minimumReleaseAge: 1440
 
 minimumReleaseAgeExclude:
-  - '@modular-api/api@0.6.39 || 0.6.41 || 0.6.42'
+  - '@modular-api/api@0.6.39 || 0.6.41 || 0.6.42 || 0.6.43'
   - '@modular-api/fastify-cart@0.3.23 || 0.3.24'
-  - '@modular-api/fastify-checkout@0.11.1 || 0.12.0'
-  - '@modular-api/fastify-oidc@0.9.29 || 0.9.30 || 0.9.31'
+  - '@modular-api/fastify-checkout@0.11.1 || 0.12.0 || 0.12.1'
+  - '@modular-api/fastify-oidc@0.9.29 || 0.9.30 || 0.9.31 || 0.9.32'
   - '@modular-api/oidc-interactions@0.7.25 || 0.7.26 || 0.7.27'
-  - '@modular-api/quasar-components@0.3.44 || 0.3.45'
+  - '@modular-api/quasar-components@0.3.44 || 0.3.45 || 0.3.46'
   - 'unocss-preset-quasar@0.9.1 || 0.9.2'
   - '@rolldown/binding-android-arm-eabi@1.2.12'
   - '@rolldown/binding-android-arm64@1.2.12'
