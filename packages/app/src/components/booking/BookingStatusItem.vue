@@ -4,7 +4,17 @@
       <q-item-label overline>
         {{ lang.booking.status[modelValue.status] }}
       </q-item-label>
-      <q-item-label v-if="modelValue.startTime && modelValue.endTime">
+      <!-- The history row used to be one nowrap label holding the dates, the day
+           count, the pets and the comment, joined by dashes: at a phone width the
+           label was ellipsized and every fact after the dates disappeared. Each
+           fact gets its own line now — dates and comment wrap through the preset's
+           For now they keep the app's own wrap utilities; `unocss-preset-quasar`
+           ships the documented `q-item__label--wrap` variant, and the classes move
+           there in the commit that pins that release. -->
+      <q-item-label
+        v-if="modelValue.startTime && modelValue.endTime"
+        class="whitespace-normal overflow-visible"
+      >
         {{
           formatDates(
             modelValue.startDate,
@@ -13,21 +23,27 @@
             modelValue.endTime!.name
           )
         }}
-        -
+      </q-item-label>
+      <q-item-label v-if="modelValue.startTime && modelValue.endTime" caption>
         <a class="text-italic">
           {{ `${modelValue.days} ${lang.booking.days}` }}
         </a>
-        -
-        <a v-if="petNames" class="text-italic">
-          {{ petNames.join(',') }}
-        </a>
-        -
-        <a v-if="modelValue.comments" class="text-italic">
-          {{ modelValue.comments }}
-        </a>
-        <q-item-label caption>
-          {{ formatDate(modelValue.modifiedAt) }}
-        </q-item-label>
+        <template v-if="petNames.length">
+          -
+          <a class="text-italic">
+            {{ petNames.join(', ') }}
+          </a>
+        </template>
+      </q-item-label>
+      <q-item-label
+        v-if="modelValue.comments"
+        caption
+        class="whitespace-normal overflow-visible"
+      >
+        {{ modelValue.comments }}
+      </q-item-label>
+      <q-item-label v-if="modelValue.startTime && modelValue.endTime" caption>
+        {{ formatDate(modelValue.modifiedAt) }}
       </q-item-label>
     </q-item-section>
   </q-item>
