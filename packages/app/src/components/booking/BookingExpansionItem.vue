@@ -30,7 +30,7 @@
     <q-list>
       <q-item :inset-level="1">
         <q-item-section>
-          <q-item-label class="whitespace-normal overflow-visible">
+          <q-item-label class="q-item__label--wrap">
             <a
               >{{
                 formatDates(

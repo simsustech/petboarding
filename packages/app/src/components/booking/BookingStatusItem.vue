@@ -8,12 +8,11 @@
            count, the pets and the comment, joined by dashes: at a phone width the
            label was ellipsized and every fact after the dates disappeared. Each
            fact gets its own line now — dates and comment wrap through the preset's
-           For now they keep the app's own wrap utilities; `unocss-preset-quasar`
-           ships the documented `q-item__label--wrap` variant, and the classes move
-           there in the commit that pins that release. -->
+           They wrap through the preset's `q-item__label--wrap`, the documented variant
+           for a label that carries prose rather than one fact. -->
       <q-item-label
         v-if="modelValue.startTime && modelValue.endTime"
-        class="whitespace-normal overflow-visible"
+        class="q-item__label--wrap"
       >
         {{
           formatDates(
@@ -38,7 +37,7 @@
       <q-item-label
         v-if="modelValue.comments"
         caption
-        class="whitespace-normal overflow-visible"
+        class="q-item__label--wrap"
       >
         {{ modelValue.comments }}
       </q-item-label>

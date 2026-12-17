@@ -20,7 +20,7 @@
         {{ modelValue.customer?.lastName ? modelValue.customer.lastName : '' }}
       </a>
     </q-item-label>
-    <q-item-label class="whitespace-normal overflow-visible">
+    <q-item-label class="q-item__label--wrap">
       <a
         >{{
           formatDates(
@@ -65,7 +65,7 @@
     </q-item-label>
     <q-item-label
       v-if="modelValue.comments"
-      class="text-bold whitespace-normal overflow-visible"
+      class="text-bold q-item__label--wrap"
       caption
     >
       {{ modelValue.comments }}

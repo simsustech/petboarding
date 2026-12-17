@@ -6,7 +6,7 @@
         <q-item-label overline>
           {{ service.name }}
         </q-item-label>
-        <q-item-label>
+        <q-item-label class="q-item__label--wrap">
           {{ service.description }}
         </q-item-label>
         <q-item-label caption>
