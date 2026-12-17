@@ -34,10 +34,7 @@ test('drawer Vacations item links to the route that exists', async ({
 
   await expandGroup(
     page,
-    drawer
-      .locator('.q-expansion-item')
-      .filter({ hasText: 'Administrator' })
-      .first()
+    drawer.locator('.q-expansion-item').filter({ hasText: 'Admin' }).first()
   )
   await expandGroup(
     page,
