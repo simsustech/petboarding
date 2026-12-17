@@ -44,7 +44,10 @@
           </q-icon>
         </q-item-section>
         <q-item-section>
-          <q-item-label overline class="row items-center q-gutter-xs">
+          <q-item-label
+            overline
+            class="row items-center q-gutter-xs q-item__label--wrap"
+          >
             <span>
               {{
                 `${formatDate(customerDaycareSubscription.effectiveDate)} ${lang.booking.until} ${formatDate(customerDaycareSubscription.expirationDate)}`

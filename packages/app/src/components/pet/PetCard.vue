@@ -242,7 +242,7 @@
                to one line, and a hidden window is the defect this row exists to
                fix. -->
           <q-item-label
-            class="whitespace-normal overflow-visible"
+            class="q-item__label--wrap"
             overline
             data-testid="pet-alert-window"
           >
@@ -323,7 +323,7 @@
             <!-- The preset's list rule ellipsizes `q-item__label`, which hid
                  the tail of a rating group on a phone. -->
             <q-item-label
-              class="whitespace-normal overflow-visible"
+              class="q-item__label--wrap"
               data-testid="pet-relations-names"
             >
               {{

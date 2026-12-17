@@ -90,7 +90,7 @@
           <q-list v-if="upcomingBookings" class="col-12 col-md-6">
             <q-item>
               <q-item-section>
-                <q-item-label header>{{
+                <q-item-label header class="q-item__label--wrap">{{
                   `${lang.booking.title} ${todayFormatted} – ${untilFormatted}`
                 }}</q-item-label>
               </q-item-section>
@@ -112,7 +112,7 @@
           </q-list>
           <q-expansion-item v-if="otherBookings" class="col-12 col-md-6">
             <template #header>
-              <q-item-label header>
+              <q-item-label header class="q-item__label--wrap">
                 {{
                   `${lang.booking.title} ${fromFormatted} – ${todayFormatted}`
                 }}

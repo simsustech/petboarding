@@ -420,7 +420,11 @@
     </template>
 
     <template #footer>
-      <div class="column fit items-center justify-center">
+      <!-- `items-stretch`, not `items-center`: on a column the centring axis is horizontal, so
+           `items-center` sized the tab bar to its content (317px of a 390px phone) and every
+           label lost a sixth of its width to nothing — measured `Account` 52px into 47,
+           `Employee` 60 into 47. -->
+      <div class="column fit items-stretch justify-center">
         <navigation-tabs dense class="col-12 lt-md navigation-tabs-footer" />
       </div>
     </template>
