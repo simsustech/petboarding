@@ -22,8 +22,10 @@ test.beforeAll(async ({ browser }) => {
 
   await expect(
     page
-      .getByRole('tab', { name: 'Administrator' })
-      .or(page.getByText('Administrator').locator(':scope.q-item__label'))
+      .getByRole('tab', { name: 'Admin', exact: true })
+      .or(
+        page.getByText('Admin', { exact: true }).locator(':scope.q-item__label')
+      )
   ).toBeVisible()
 })
 

@@ -9,7 +9,8 @@ const lang: Language = {
   search: 'Zoeken...',
   open: 'Openen',
   goTo: 'Ga naar',
-  administrator: 'Administrator',
+  // `Admin` is the destination label; the role name stays `Administrator`.
+  administrator: 'Admin',
   employee: 'Medewerker',
   dayOverview: 'Dag overzicht',
   customers: 'Klanten',
