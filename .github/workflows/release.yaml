@@ -20,6 +20,7 @@ env:
   LINKED_BUILD_CONTEXTS: |
     linked-quasar-components=.docker/empty
     linked-vitrify=.docker/empty
+    linked-vitrify-tools=.docker/empty
     linked-unocss-preset-quasar=.docker/empty
     linked-modular-api-api=.docker/empty
     linked-modular-api-fastify-oidc=.docker/empty
