@@ -1,5 +1,135 @@
 # @petboarding/app
 
+## 0.8.1
+
+### Patch Changes
+
+- f48bb61: Take every dependency to its current release, and let the server render what the client hydrates.
+  
+  The refresh (vite 8.4.4, vue-router 5.7.1, Playwright 1.66, oxlint 1.98 / oxfmt 0.83, `@trpc/*`
+  11.36.15, fastify 5.12.9, pg-boss 12.42.1, `@pinia/colada` 2.0.3, `@types/node` 26.6.12, `@types/oidc-provider`
+  9.16.1, `unocss-preset-quasar` 0.9.2) changes no behaviour here: the suite and every unit test run as
+  before.
+  
+  The hydration fix is the app's own: twelve queries declared `placeholderData`, and Pinia Colada hands that
+  placeholder to a *disabled* query — which is every query on the server (`enabled: !import.meta.env.SSR`) —
+  while a client query that has not started yet gets `null`. Every `v-if` over that data rendered an element
+  server-side and a comment at hydration, so each authenticated page logged "Hydration completed but contains
+  mismatches". The placeholder is now client-only.
+- e1f34fb: Make the app bootable and the e2e suite usable on a dev server.
+  
+  `loadConfiguration` ran before `app.use(Quasar)` installed the plugin, so its loading overlay was
+  built with no parent app and `createChildApp(undefined).config` threw on every boot and every route.
+  The overlay is gone: the server-rendered shell is already on screen while the configuration arrives.
+  
+  `auth-state.ts` now saves and replays `sessionStorage` alongside cookies and `localStorage`, because a
+  dev build keeps the OIDC tokens there and Playwright's `storageState` never serialises it — every
+  saved login used to replay a cookie and no token, leaving the suite signed out.
+  
+  `EndDateOpeningTimeSelect` accepts a null `date` (the booking form starts without an end date) instead
+  of warning on every render and pushing `null` into a query ref that wants a string.
+- d7c9466: fix: load the page's data before the first render
+  
+  The first render fired before its configuration and queries had resolved, so a
+  hard load of a deep link painted an empty shell and then re-rendered. Bootstrap
+  now settles the initial navigation before the app mounts.
+- 93542b3: Bring every dependency to its current release: `@fastify/static` 11, `@pinia/colada` 2,
+  `@trpc/client`/`@trpc/server` 11.35.1, `date-holidays` 4, `oidc-provider` 9.16, `vue-router` 5.6,
+  `oxlint` 1.96 and `oxfmt` 0.81. Lint, format and the production build pass; the repository tests that
+  read seeded rows still expect the test seed and are unaffected by the bump.
+- 73c23b3: Stop a booking-history row from ellipsizing away facts.
+  
+  The history row was one nowrap label holding the date range, the day count, the pets and the
+  comment, joined by dashes — at a phone width the label clipped after the dates, so the rest of the
+  row was invisible. Each fact now has its own label line, so only the date range and the comment can
+  ever need to wrap, and the day count, pets and modification date are always readable.
+- 11c4bcb: Keep every item label readable at a phone width.
+  
+  The item anatomy ellipsizes `.q-item__label` to one line, so a row that carried more — a booking's
+  date range, a service description, a daycare window, a customer's booking period — lost its tail to
+  `…`, and the history row lost everything after the dates. `unocss-preset-quasar` 0.9.3 ships
+  `q-item__label--wrap` (and lets Quasar's own `lines` prop wrap), so the labels that carry prose ask
+  for it instead of the local utility overrides the app used before.
+  
+  The phone bottom bar now spans the footer (`items-stretch`, not `items-center`): centring on a
+  column sized the tab bar to its content, 317px of 390, and `Account`/`Employee` lost a sixth of
+  their width to nothing.
+- f82a17e: fix: bind the configuration the layouts read
+  
+  The layouts imported the configuration object before bootstrap had filled it, so
+  they read the module default while the rest of the app read the loaded value.
+  They now take it from the same reactive source.
+- 00198b7: Take `vitrify` 0.35.0, the release that exports `ReviewReporter`
+  
+  `packages/api/tests/e2e/review-reporter.ts` re-exports `ReviewReporter` from `vitrify/plugins`, and
+  Playwright loads it as a reporter, so a missing export fails the run before a single test is
+  collected: `0.34.0` answered `SyntaxError: The requested module 'vitrify/plugins' does not provide
+  an export named 'ReviewReporter'`. `0.35.0` also carries the `e2e` option that
+  `packages/app/vitrify.config.ts` already passes to `ReviewPlugin`. Both manifests move to 0.35.0,
+  and `minimumReleaseAgeExclude` gains the version: it was published minutes before the install, so
+  the 1440-minute release-age policy would have refused it.
+- 6e80f7a: Keep a print page light in a dark session. The generated theme states its tokens on `body.body--dark *`,
+  whose specificity outranks PrintLayout's bare `.print-root` pin, so the print surface stayed
+  `rgb(25, 28, 28)` with near-black text on it; the pin now matches the same body class so it wins.
+- 2704fb9: Resolve the frontend kits from the registry at their current releases
+  
+  `@simsustech/quasar-components` 0.13.1, `vitrify` 0.34.0 and `unocss-preset-quasar` 0.9.1 in both
+  `packages/api` and `packages/app` (the app also moves `@simsustech/quasar-components-preset` to
+  0.13.1). The linked local checkouts are gone: every entry now resolves to a registry tarball under
+  `node_modules/.pnpm`. Lint, format, the production build and the api unit suite pass.
+- df14c50: Paint the kennel picker's rating fills again.
+  
+  `unocss-preset-quasar` replaced the engine's stepped colour ladders for every name Quasar also
+  owns, so the picker's `bg-red-600` … `bg-emerald-600` chips resolved to no CSS and nine of the ten
+  ratings rendered blank (only `emerald` survived, because Quasar has no such palette). 0.9.2 merges
+  both ladders, so the ten steps carry their DESIGN.md values again.
+- 91e4996: Name each rail FAB's placement, on `@simsustech/quasar-components` 0.14.1
+  
+  0.14.1 fixed the backdrop spec and made `NavigationRailFabs` render both placements; the layout's
+  `fabs` slot renders twice, so a page carried two `#fabAdd` buttons until the component was told which
+  copy it was. Every `*Fabs.vue` in `packages/app/src/pages` now forwards the slot's `show-sticky`, and
+  both manifests move to 0.14.1 (`minimumReleaseAgeExclude` gains it, published minutes before the
+  install).
+- d3e45ff: Give `nostics` and `vue-router` one SSR chunk. Split apart, the `vendor` chunk and `vueRouter.mjs`
+  import each other, and nostics' non-hoisted `var createRegistryIs` was read before it was assigned,
+  which killed every debug build (`pnpm run build:debug`) at boot with
+  `TypeError: createRegistryIs is not a function`.
+- 75db197: Bring every dependency to its current release: `vite` 8.4.2, `vue` 3.5.47, `vue-router` 5.6.1,
+  `vue-tsc` 3.4.1, `unocss` 66.14.0 with `unocss-preset-quasar` 0.9.0, `@trpc/client`/`@trpc/server`
+  11.36.8, `@pinia/colada` 2.0.1, `pg-boss` 12.41.0, `oidc-provider` 9.16.1, `@modular-api/*` 0.6.43 /
+  0.12.1 / 0.9.32 / 0.3.46, `@playwright/test` 1.65.2, `oxlint` 1.97.0, `oxfmt` 0.82.0 and `vitepress`
+  2.0.0-alpha.21, across the four workspace packages. `typescript` stays at 6.0.3: vue-tsc 3.4.1 crashes on
+  7.0.2 (`ERR_PACKAGE_PATH_NOT_EXPORTED` for `./lib/tsc`) and TS 7 removed `baseUrl`, which both tsconfigs
+  use. Lint, format:check, the production build, the debug build and the 155 unit tests pass.
+- 7126e58: A deployment's language now reaches the page, and the language has to be one it ships
+  
+  The app's layout seeded its locale at Quasar's `en-US` and loaded a language only from a `watch`
+  that never fired, so the `LANG` it fetches from the server was ignored and the page stayed English.
+  The router guard now loads the deployment's strings before the first render, server render included.
+  
+  `VITE_LANG` must be a full supported locale — `nl-NL` or `en-US` — and the api refuses to start on
+  anything else:
+  
+  ```
+  VITE_LANG="nl" is not a supported locale. Set VITE_LANG to one of: nl-NL, en-US
+  ```
+  
+  A base code used to be tolerated in some places and missing in others: the app's string files, the
+  language bundles and `@modular-api/fastify-oidc`'s `lang/<code>.js` import all key off the full locale,
+  so `nl` rendered English and then crashed the oidc import. Unset still means `en-US`.
+- 06a2322: fix: apply the configured theme on the first render
+  
+  The configuration is loaded before the app mounts, so the watcher that writes the
+  theme's custom properties never fired — the product stayed on the preset's
+  build-time colours and the status tones never applied. The watcher now runs
+  immediately and only in the browser, because `setThemeColors` writes a stylesheet.
+- a7973a8: refactor: name the vaccination status field for what it holds
+  
+  The computed field that reported whether an animal had its required vaccinations
+  now reads as a question (`hasRequiredVaccinations`), and the configuration keys
+  carrying the species' list read as the list (`requiredVaccinations`,
+  `REQUIRED_VACCINATIONS_DOG` / `_CAT`). No behaviour change.
+
 ## 0.8.0
 
 ### Minor Changes
